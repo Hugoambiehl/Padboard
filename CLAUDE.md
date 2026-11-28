@@ -315,7 +315,16 @@ SM-T580, always measure in release builds.
   `remote-desktop-token`), the pointer through **EIS** (`screen/eis.rs`,
   `reis` crate, MIT): the portal's `NotifyPointerMotionAbsolute` refuses
   every position on a virtual monitor (no stream size). Windows:
-  SendInput absolute (to do).
+  `SendInput` absolute on the virtual desktop (`screen/windows.rs`).
+- **Second screen on Windows** (`screen/windows.rs`, behind
+  `PADBOARD_SCREEN_SOURCE=screen` too): Desktop Duplication of the main
+  monitor, fitted to the picture and converted to NV12 on the CPU
+  (`screen/picture.rs`, pure, tested on Linux), the pointer drawn
+  (duplication leaves it out), Microsoft's software H.264 MFT (low
+  latency, CBR; `screen/h264.rs` repeats SPS/PPS before key frames).
+  Cannot be checked on the Linux PC through the desktop crate (`ring`):
+  type-check the module in a scratch crate for `x86_64-pc-windows-msvc`;
+  CI's Windows job builds and tests it; Windows test plan section 20.
 - **Second screen on the tablet** (`screen/`, `ui/screen/`): `hello`
   announces the hardware decoders (`ScreenDecoders`); an offer
   (`ConnectionManager.screen`, cleared by `screen:stopped` or the end of

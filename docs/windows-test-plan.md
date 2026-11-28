@@ -1301,6 +1301,40 @@ action: *Lancer une application*, *Ouvrir un fichier ou un dossier*
 
 Microsoft Store apps have no `.exe` to pick: #47 (0.6) lists installed apps instead.
 
+## 20. 0.5: the second screen and touch as mouse (#20)
+
+The tablet shows the PC's **main monitor** (a mirror until the extended
+screen, step 4) and its touches move the mouse. Built blind on Linux
+(type-checked against Windows, built and unit-tested by CI's Windows
+job): this section is its first real run. Needs a tablet with Padboard
+0.5 (rc or development build) and Padboard started with the second
+screen on:
+
+```powershell
+$env:PADBOARD_SCREEN_SOURCE = 'screen'
+& "$env:LOCALAPPDATA\Padboard\padboard-desktop.exe"
+```
+
+Then add *Second écran* from the library to a button. Note the numbers
+of `padboard.log` (lines *second screen stream*: fps, ack; *second
+screen touches*; *second screen pointer*) in the results.
+
+| Step | Do | Expected |
+|---|---|---|
+| Encoder | Start as above | `padboard.log`: *second screen encoders [H264]* (Windows N without the Media Feature Pack: none, and the button says which package is missing) |
+| Question | Press *Second écran* on the tablet | Padboard's window shows *Second écran* « … veut afficher… » (*Refuser* selected); if it stays behind, its taskbar button flashes. *Autoriser* |
+| Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer drawn as a white dot ringed with black; a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
+| Still screen | Leave the PC still for 10 s | The picture stays (sent again twice a second); no stall |
+| Lock and UAC | Win+L then unlock; a UAC prompt | The picture freezes meanwhile, then comes back by itself (`padboard.log`: *duplication lost, starting it again*) |
+| CPU | Task Manager while a video plays | Padboard's CPU % (software encoder and CPU conversion: to note; the GPU path is the next step if it is high) |
+| Tap | Tap a button of a window on the tablet | Clicked, where the finger is (check at 100 % and 150 % display scaling) |
+| Hold | Hold still ~0.5 s | Right click menu under the finger |
+| Drag | Drag a window by its title bar | It follows the finger |
+| Two fingers | Two fingers up and down in a long page | It scrolls, the content following the fingers |
+| Second monitor | With a monitor left of the main one (negative coordinates) | Touches still land on the main monitor at the right place |
+| Elevated window | Tap an administrator window (Task Manager run as admin) | Nothing (Windows refuses input from a normal app to elevated windows: known limit) |
+| Stop | *Arrêter* in the header, then in the tray menu; a long press on a volume key | Back to the buttons each time |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
