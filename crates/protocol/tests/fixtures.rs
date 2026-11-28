@@ -10,7 +10,9 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use padboard_protocol::{Message, StreamFrame, StreamFrameError, short_fingerprint, spki_sha256};
+use padboard_protocol::{
+    Message, StreamFrame, StreamFrameError, TouchAction, short_fingerprint, spki_sha256,
+};
 use serde_json::Value;
 
 fn fixtures_dir() -> PathBuf {
@@ -256,11 +258,30 @@ fn stream_vectors() {
                 decode_us: u32::try_from(case["decodeUs"].as_u64().unwrap()).unwrap(),
             },
             "keyFrameRequest" => StreamFrame::KeyFrameRequest,
+            "touch" => {
+                let number = |key: &str| case[key].as_u64().unwrap();
+                StreamFrame::Touch {
+                    action: match case["action"].as_str().unwrap() {
+                        "down" => TouchAction::Down,
+                        "move" => TouchAction::Move,
+                        "up" => TouchAction::Up,
+                        "cancel" => TouchAction::Cancel,
+                        other => panic!("unknown action {other}"),
+                    },
+                    finger: u8::try_from(number("finger")).unwrap(),
+                    x: u16::try_from(number("x")).unwrap(),
+                    y: u16::try_from(number("y")).unwrap(),
+                    age_us: u32::try_from(number("ageUs")).unwrap(),
+                }
+            }
             other => panic!("unknown kind {other}"),
         };
         assert_eq!(StreamFrame::decode(&bytes), Ok(expected.clone()), "{case}");
-        let encoded = expected.encode();
-        assert!(bytes.starts_with(&encoded), "{case}");
+        // An unknown touch action is read as cancel: it encodes as 03.
+        if case["note"].is_null() {
+            let encoded = expected.encode();
+            assert!(bytes.starts_with(&encoded), "{case}");
+        }
     }
     for case in vector["refused"].as_array().unwrap() {
         let bytes = hex(case["hex"].as_str().unwrap());

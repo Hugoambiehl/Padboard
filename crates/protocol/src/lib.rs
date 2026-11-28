@@ -70,7 +70,7 @@ pub use layout::{ButtonIcon, ButtonView, Category, Folder, GridSize, Layout, Pag
 pub use screen::{
     STREAM_PATH, STREAM_TICKET_HEADER, ScreenCapability, ScreenDecoder, ScreenOfferPayload,
     ScreenStopPayload, ScreenStopReason, ScreenStoppedPayload, ScreenStoppedReason, StreamFrame,
-    StreamFrameError, VideoCodec,
+    StreamFrameError, TouchAction, VideoCodec,
 };
 
 /// Version of the wire protocol. Checked during the `hello` / `welcome` handshake.

@@ -147,6 +147,40 @@ mod kind {
     pub const VIDEO: u8 = 1;
     pub const ACK: u8 = 2;
     pub const KEY_FRAME_REQUEST: u8 = 3;
+    pub const TOUCH: u8 = 4;
+}
+
+/// What a finger did ([`StreamFrame::Touch`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TouchAction {
+    Down,
+    Move,
+    Up,
+    /// The gesture was taken away (the system, the second screen closing):
+    /// release whatever it held.
+    Cancel,
+}
+
+impl TouchAction {
+    fn byte(self) -> u8 {
+        match self {
+            Self::Down => 0,
+            Self::Move => 1,
+            Self::Up => 2,
+            Self::Cancel => 3,
+        }
+    }
+
+    /// An action this side does not know (a newer tablet) is read as
+    /// `Cancel`: whatever it held is released.
+    fn from_byte(byte: u8) -> Self {
+        match byte {
+            0 => Self::Down,
+            1 => Self::Move,
+            2 => Self::Up,
+            _ => Self::Cancel,
+        }
+    }
 }
 
 /// `flags` bit of a video frame: it starts a group (decodable alone).
@@ -159,6 +193,12 @@ const KEY_FRAME: u8 = 1;
 /// | video (PC → tablet) | `01`, flags (`01` = key frame), capture time µs (u64), access unit |
 /// | ack (tablet → PC) | `02`, capture time µs (u64) of the frame shown, decode time µs (u32) |
 /// | key frame request (tablet → PC) | `03` |
+/// | touch (tablet → PC) | `04`, action (`00` down, `01` move, `02` up, `03` cancel), finger (u8), x (u16), y (u16), age µs (u32) |
+///
+/// A touch's `x` and `y` are its position on the picture, 0 (left, top)
+/// to 65535 (right, bottom); `age_us` is how long ago the tablet saw it,
+/// when sent (latency measurements). Touches that start in the tablet's
+/// kiosk exit corner are never sent.
 ///
 /// Test vectors: `fixtures/vectors/stream.json` (Rust and Kotlin).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -174,6 +214,14 @@ pub enum StreamFrame<'a> {
     Ack { capture_us: u64, decode_us: u32 },
     /// The decoder lost the picture: send a key frame.
     KeyFrameRequest,
+    /// A finger on the picture (only when the tablet announced `touch`).
+    Touch {
+        action: TouchAction,
+        finger: u8,
+        x: u16,
+        y: u16,
+        age_us: u32,
+    },
 }
 
 /// Why a stream message was not read.
@@ -226,11 +274,27 @@ impl<'a> StreamFrame<'a> {
                 out
             }
             Self::KeyFrameRequest => vec![kind::KEY_FRAME_REQUEST],
+            Self::Touch {
+                action,
+                finger,
+                x,
+                y,
+                age_us,
+            } => {
+                let mut out = Vec::with_capacity(11);
+                out.push(kind::TOUCH);
+                out.push(action.byte());
+                out.push(*finger);
+                out.extend_from_slice(&x.to_be_bytes());
+                out.extend_from_slice(&y.to_be_bytes());
+                out.extend_from_slice(&age_us.to_be_bytes());
+                out
+            }
         }
     }
 
-    /// Reads a message. Bytes after an ack's or a request's fields are
-    /// ignored (room for later fields).
+    /// Reads a message. Bytes after an ack's, a request's or a touch's
+    /// fields are ignored (room for later fields).
     ///
     /// # Errors
     /// Empty, unknown kind, or shorter than the kind's header.
@@ -261,6 +325,19 @@ impl<'a> StreamFrame<'a> {
                 })
             }
             kind::KEY_FRAME_REQUEST => Ok(Self::KeyFrameRequest),
+            kind::TOUCH => {
+                let (fields, _) = rest
+                    .split_first_chunk::<10>()
+                    .ok_or(StreamFrameError::Truncated)?;
+                let [action, finger, x0, x1, y0, y1, a0, a1, a2, a3] = *fields;
+                Ok(Self::Touch {
+                    action: TouchAction::from_byte(action),
+                    finger,
+                    x: u16::from_be_bytes([x0, x1]),
+                    y: u16::from_be_bytes([y0, y1]),
+                    age_us: u32::from_be_bytes([a0, a1, a2, a3]),
+                })
+            }
             other => Err(StreamFrameError::UnknownKind(other)),
         }
     }
@@ -289,6 +366,13 @@ mod tests {
                 decode_us: 4242,
             },
             StreamFrame::KeyFrameRequest,
+            StreamFrame::Touch {
+                action: TouchAction::Move,
+                finger: 1,
+                x: 65535,
+                y: 0x1234,
+                age_us: 1500,
+            },
         ] {
             let bytes = frame.encode();
             assert_eq!(StreamFrame::decode(&bytes), Ok(frame));
