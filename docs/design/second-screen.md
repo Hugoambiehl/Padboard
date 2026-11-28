@@ -581,25 +581,38 @@ PipeWire gives BGRA in system memory (no DMA-BUF asked yet);
 (part of its cost). A still screen costs nothing but the 2 repeats a
 second.
 
-### Remaining
+### Remaining (2026-11-28)
 
-1. **GPU and drivers on Windows**: hybrid laptops (Duplication on the
-   wrong adapter), hardware MFT quirks (some refuse low latency or CBR);
-   the software MFT is the fallback, CPU cost to measure.
+1. **Windows, first real run** (Windows test plan, section 20): the
+   CPU path built first (software MFT, CPU conversion) to measure; then
+   the GPU video processor and the hardware MFTs (hybrid laptops:
+   Duplication on the adapter that owns the output; some hardware MFTs
+   refuse low latency or CBR); the real pointer shape instead of a dot.
 2. **Linux encoders**: VA-API H.264 encode missing on some setups; VP8
-   fallback costs about half a core at 60 fps (measured above). `VIRTUAL` source on GNOME and KDE 6 only.
+   costs about half a core at 60 fps (measured). `VIRTUAL` source on
+   GNOME and KDE 6 only.
 3. **Latency over Wi-Fi** and with the TLS + WebSocket path on the
-   SM-T580 (OkHttp copies each message; 1.5 MB/s is small, to measure).
-4. **Decoder holding one frame**: the repeat-last-frame trick (section 3)
-   to confirm on the real tablet.
-5. **Volume keys**: that LineageOS 19.1 delivers the long press to the
-   app in lock task mode with the screen on (to try on the SM-T580).
+   SM-T580 (only USB measured so far).
+4. **Decoder holding one frame**: a still screen's picture is sent again
+   every 500 ms (Linux `keepalive-time`, Windows `STILL`); a faster
+   single repeat after the last change, if the last change is seen late
+   on the tablet.
+5. **Kiosk mode**: the volume key long press and the kiosk corner on the
+   second screen, with the 0.5 release candidate (Hugo; tablet test
+   plan).
 6. **Audio**: not in scope (the PC keeps its sound).
-7. **gstreamer-rs MSRV** against Rust 1.88, and its size in the `.deb`.
-8. **Antivirus**: a program that captures the screen and injects input
+7. **Antivirus**: a program that captures the screen and injects input
    looks like remote-control software; VirusTotal checks of the rc
    builds, as usual.
-9. **VDD checks on Windows** (section 7).
+8. **VDD checks on Windows** (section 7; commands in the Windows test
+   plan, section 21), then the extended screen on Windows.
+9. **Portal bug** (absolute pointer refused on a virtual stream): to
+   report upstream; EIS meanwhile.
+
+Done since: gstreamer-rs 0.24 on Rust 1.88 and its `.deb` cost (0 MiB
+added, plugins-extra only recommended); the H.264 ceiling (57–58 fps on
+the tablet); the first-time confirmation on the PC; touch as mouse on
+Linux; the volume key exit out of kiosk mode (real key).
 
 ## 11. Tests
 
