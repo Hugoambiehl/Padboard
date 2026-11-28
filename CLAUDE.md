@@ -304,6 +304,18 @@ SM-T580, always measure in release builds.
   removable in *Second écran autorisé*, forgotten on `revoke_device`. In
   simulated test mode (no peer check) it asks every time; the `--screen`
   option of `fake-tablet` and `e2e/screen` answer it.
+- **Touch as mouse** (#20 step 3): the tablet reports raw touches on
+  the stream connection (`StreamFrame` 04, `TouchFrames`: fingers
+  numbered from 0, position 0–65535 on the picture, never a finger that
+  went down in the kiosk corner); the PC recognises gestures
+  (`screen/touch.rs`: tap = left click, hold 500 ms = right click, drag,
+  two fingers = scroll; a drag held at the stream's end is released) and
+  feeds `FrameSource::pointer`. Linux: a RemoteDesktop portal session
+  holding the ScreenCast source (one question; its token in
+  `remote-desktop-token`), the pointer through **EIS** (`screen/eis.rs`,
+  `reis` crate, MIT): the portal's `NotifyPointerMotionAbsolute` refuses
+  every position on a virtual monitor (no stream size). Windows:
+  SendInput absolute (to do).
 - **Second screen on the tablet** (`screen/`, `ui/screen/`): `hello`
   announces the hardware decoders (`ScreenDecoders`); an offer
   (`ConnectionManager.screen`, cleared by `screen:stopped` or the end of
