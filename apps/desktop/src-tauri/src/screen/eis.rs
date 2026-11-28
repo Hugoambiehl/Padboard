@@ -31,6 +31,9 @@ struct Targets {
 pub struct EisPointer {
     connection: Connection,
     targets: Arc<Mutex<Targets>>,
+    /// The picture's size when it mirrors a monitor (scaled, black bars):
+    /// touches are mapped back to the monitor through the same fit.
+    mirror: Option<(u32, u32)>,
 }
 
 impl std::fmt::Debug for EisPointer {
@@ -41,8 +44,9 @@ impl std::fmt::Debug for EisPointer {
 
 impl EisPointer {
     /// Connects through `fd` (from `ConnectToEIS`); `mapping_id` names our
-    /// stream's region, `size` (logical pixels) picks it when the server
-    /// gives no mapping.
+    /// stream's region, `size` (the picture's) picks it when the server
+    /// gives no mapping; `mirror`: the picture shows a monitor scaled into
+    /// it (touches mapped back through the same fit).
     ///
     /// # Errors
     /// The socket or the handshake failed.
@@ -50,6 +54,7 @@ impl EisPointer {
         fd: OwnedFd,
         mapping_id: Option<String>,
         size: (u32, u32),
+        mirror: bool,
     ) -> Result<Self, String> {
         let targets = Arc::new(Mutex::new(Targets::default()));
         let shared = Arc::clone(&targets);
@@ -83,6 +88,7 @@ impl EisPointer {
         Ok(Self {
             connection,
             targets,
+            mirror: mirror.then_some(size),
         })
     }
 
@@ -100,6 +106,14 @@ impl EisPointer {
                 };
                 let Some(pointer) = device.interface::<ei::PointerAbsolute>() else {
                     return Ok(false);
+                };
+                let (x, y) = match self.mirror {
+                    Some((w, h)) => {
+                        let fit =
+                            super::picture::fit(region.width as u32, region.height as u32, w, h);
+                        super::picture::to_screen(x, y, fit, w, h)
+                    }
+                    None => (x, y),
                 };
                 pointer.motion_absolute(
                     (region.x + x * region.width) as f32,

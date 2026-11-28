@@ -41,13 +41,15 @@ const ANSWER_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Source type bit of a virtual monitor (1 monitor, 2 window, 4 virtual).
 const VIRTUAL: u32 = 4;
+/// Source type bit of an existing monitor (the mirror fallback).
+const MONITOR: u32 = 1;
 
 /// Why a session could not start.
 #[derive(Debug, thiserror::Error)]
 pub enum PortalError {
     #[error("no screen sharing portal on this desktop ({0})")]
     Unavailable(String),
-    #[error("this desktop cannot add a virtual screen")]
+    #[error("this desktop cannot share a screen")]
     Unsupported,
     #[error("screen sharing refused on the PC")]
     Cancelled,
@@ -77,6 +79,9 @@ pub struct Session {
     pub restore_token: Option<String>,
     /// Matches the stream with its EIS region (portal ScreenCast 5+).
     pub mapping_id: Option<String>,
+    /// An existing monitor mirrored (the desktop cannot add a virtual
+    /// one): its picture is scaled into the stream's, black bars around.
+    pub mirror: bool,
 }
 
 impl std::fmt::Debug for Session {
@@ -143,7 +148,25 @@ impl Session {
     }
 }
 
-/// Starts sharing a new virtual monitor, the cursor drawn in the picture;
+/// What the desktop's portal can share: `Some(false)` a virtual monitor,
+/// `Some(true)` only an existing monitor (mirror), `None` nothing (no
+/// portal, no ScreenCast).
+#[must_use]
+pub fn support() -> Option<bool> {
+    let kinds: u32 = Connection::session()
+        .and_then(|c| Proxy::new(&c, DEST, PATH, SCREEN_CAST)?.get_property("AvailableSourceTypes"))
+        .ok()?;
+    if kinds & VIRTUAL != 0 {
+        Some(false)
+    } else if kinds & MONITOR != 0 {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// Starts sharing a new virtual monitor (else, mirrored, an existing one
+/// the user picks), the cursor drawn in the picture;
 /// with `pointer`, the pointer may be moved on it too. Blocks until the
 /// user answers the desktop's dialog (none with a valid `restore` token).
 ///
@@ -156,9 +179,16 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
     let available: u32 = portal
         .get_property("AvailableSourceTypes")
         .map_err(|e| PortalError::Unavailable(e.to_string()))?;
-    if available & VIRTUAL == 0 {
+    // A virtual monitor (an extended screen), else a mirror of one the
+    // user picks in the desktop's dialog.
+    let source = if available & VIRTUAL != 0 {
+        VIRTUAL
+    } else if available & MONITOR != 0 {
+        MONITOR
+    } else {
         return Err(PortalError::Unsupported);
-    }
+    };
+    let mirror = source == MONITOR;
 
     let remote = if pointer {
         let remote = Proxy::new(&connection, DEST, PATH, REMOTE_DESKTOP)
@@ -218,7 +248,7 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
     request(&connection, |handle_token| {
         let mut options = HashMap::from([
             ("handle_token", Value::from(handle_token)),
-            ("types", Value::from(VIRTUAL)),
+            ("types", Value::from(source)),
             ("multiple", Value::from(false)),
             // Embedded: the tablet shows the pointer.
             ("cursor_mode", Value::from(2_u32)),
@@ -256,7 +286,7 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
         "OpenPipeWireRemote",
         &(&open.handle, HashMap::<&str, Value>::new()),
     )?;
-    tracing::info!(node, pointer, "second screen: virtual screen shared");
+    tracing::info!(node, pointer, mirror, "second screen: screen shared");
     Ok(Session {
         open,
         remote,
@@ -264,6 +294,7 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
         node,
         restore_token,
         mapping_id,
+        mirror,
     })
 }
 
