@@ -126,6 +126,15 @@ fn pipeline(input: &Input, format: StreamFormat) -> String {
         // A virtual monitor takes the size the caps ask for; a picture
         // comes when the screen changes (`keepalive-time` sends the last
         // one again meanwhile, set in `start`), at most `fps`.
+        Input::Screen(session) if session.mirror => format!(
+            // A monitor has its own size: scaled into the picture, its
+            // shape kept (black bars).
+            "pipewiresrc name=src fd={fd} path={node} do-timestamp=true ! \
+             videoscale add-borders=true ! \
+             video/x-raw,width={w},height={h},pixel-aspect-ratio=1/1",
+            fd = session.fd.as_raw_fd(),
+            node = session.node,
+        ),
         Input::Screen(session) => format!(
             "pipewiresrc name=src fd={fd} path={node} do-timestamp=true ! \
              video/x-raw,width={w},height={h},max-framerate={fps}/1",
@@ -291,6 +300,7 @@ fn pointer_thread(
                         fd,
                         session.mapping_id.clone(),
                         (format.width, format.height),
+                        session.mirror,
                     )
                 });
             let pointer = match pointer {
