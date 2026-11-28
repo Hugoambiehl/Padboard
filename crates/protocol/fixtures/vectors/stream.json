@@ -30,6 +30,43 @@
     {
       "hex": "03",
       "kind": "keyFrameRequest"
+    },
+    {
+      "hex": "0400000000000000000000",
+      "kind": "touch",
+      "action": "down",
+      "finger": 0,
+      "x": 0,
+      "y": 0,
+      "ageUs": 0
+    },
+    {
+      "hex": "040102ffff1234000005dc",
+      "kind": "touch",
+      "action": "move",
+      "finger": 2,
+      "x": 65535,
+      "y": 4660,
+      "ageUs": 1500
+    },
+    {
+      "hex": "0402008000800000002710",
+      "kind": "touch",
+      "action": "up",
+      "finger": 0,
+      "x": 32768,
+      "y": 32768,
+      "ageUs": 10000
+    },
+    {
+      "hex": "04090100010002000000ff",
+      "kind": "touch",
+      "action": "cancel",
+      "finger": 1,
+      "x": 1,
+      "y": 2,
+      "ageUs": 255,
+      "note": "unknown action 09: read as cancel"
     }
   ],
   "refused": [
@@ -51,6 +88,10 @@
     },
     {
       "hex": "020000000000000000000000",
+      "error": "truncated"
+    },
+    {
+      "hex": "0401000000000000",
       "error": "truncated"
     }
   ]

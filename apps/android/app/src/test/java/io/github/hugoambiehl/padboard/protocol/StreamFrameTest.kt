@@ -58,8 +58,21 @@ class StreamFrameTest {
                         frame
                     )
                 "keyFrameRequest" -> assertEquals(StreamFrame.KeyFrameRequest, frame)
+                "touch" ->
+                    assertEquals(
+                        StreamFrame.Touch(
+                            StreamFrame.TouchAction.valueOf(case.text("action").replaceFirstChar { it.uppercase() }),
+                            case.getValue("finger").jsonPrimitive.int,
+                            case.getValue("x").jsonPrimitive.int,
+                            case.getValue("y").jsonPrimitive.int,
+                            case.getValue("ageUs").jsonPrimitive.int.toUInt()
+                        ),
+                        frame
+                    )
                 else -> error("unknown kind in $case")
             }
+            // An unknown touch action is read as cancel: it encodes as 03.
+            if ("note" in case) continue
             val encoded = frame.encode()
             assertArrayEquals("$case", bytes.copyOf(encoded.size), encoded)
         }
