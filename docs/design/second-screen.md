@@ -82,6 +82,23 @@ at 1728×1080, so no bars.
 - **Cursor**: composited into the frame by us (Duplication gives it apart).
 - Everything through the `windows` crate already in use (MIT/Apache-2.0).
   Patents: the H.264 encoders are licensed with Windows.
+- **Built first** (2026-11-28, `screen/windows.rs`), the simple path,
+  to measure before the GPU one: Desktop Duplication of output 0 (the
+  main monitor, a mirror until step 4), copied to a staging texture,
+  fitted and converted to NV12 **on the CPU** (`picture.rs`, tested on
+  Linux), the pointer drawn as a dot (`draw_pointer`, from the frame's
+  pointer position), Microsoft's **software** H.264 MFT (synchronous;
+  low latency, CBR, GOP 120; parameter sets repeated before key frames,
+  `h264.rs`); a still screen's picture sent again every 500 ms; lost
+  duplication (lock screen, UAC, mode change) started again. Touches:
+  `SendInput` absolute on the virtual desktop
+  (`MOUSEEVENTF_VIRTUALDESK`), through the same fit. Type-checked on the
+  Linux PC against `x86_64-pc-windows-msvc` (a scratch crate around the
+  module; the desktop crate itself cannot be checked there: `ring`
+  needs MSVC), built and unit-tested by CI's Windows job (an encoder
+  test that skips when the runner has no Media Foundation). Next, after
+  Hugo's measurements (Windows test plan, section 20): the GPU video
+  processor and the hardware MFTs, the real pointer shape.
 
 ### Linux
 
