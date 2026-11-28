@@ -22,6 +22,7 @@ pub mod notice;
 pub mod portal;
 pub mod stream;
 pub mod ticket;
+pub mod touch;
 
 use std::fmt;
 use std::future::Future;
@@ -75,6 +76,11 @@ pub trait FrameSource: Send {
     fn next_frame(&mut self) -> Pin<Box<dyn Future<Output = Option<EncodedFrame>> + Send + '_>>;
     /// The tablet's decoder lost the picture: the next frame is a key frame.
     fn request_key_frame(&mut self);
+    /// Mouse input from the tablet's touches (`touch`); ignored by a
+    /// source that cannot inject it. Must not block (queue it).
+    fn pointer(&mut self, input: touch::Pointer) {
+        let _ = input;
+    }
 }
 
 /// Starts a source for a stream (may block: the PC's user may be asked).
@@ -175,6 +181,8 @@ pub struct Job {
     /// Set when the stream must stop (replaced, stopped on the PC or by
     /// the tablet).
     pub stop: watch::Receiver<bool>,
+    /// The tablet's touches, turned into mouse input.
+    pub gestures: touch::Gestures,
     serial: u64,
 }
 
@@ -279,6 +287,7 @@ impl Screens {
             format,
             source,
             stop,
+            gestures: touch::Gestures::new(format.width, format.height),
             serial,
         };
         let ticket = inner.tickets.issue(job, now)?;

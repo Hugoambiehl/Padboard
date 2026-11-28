@@ -83,11 +83,51 @@ impl Stats {
     }
 }
 
+/// Touches between two lines of statistics in the log.
+const TOUCH_REPORT_EVERY: usize = 100;
+
+/// How old the tablet's touches were when they arrived (tablet: from the
+/// touch to its message; the network's share is half a ping).
+#[derive(Debug, Default)]
+struct TouchStats {
+    age_us: Vec<u32>,
+}
+
+impl TouchStats {
+    fn touched(&mut self, age_us: u32) {
+        self.age_us.push(age_us);
+        if self.age_us.len() < TOUCH_REPORT_EVERY {
+            return;
+        }
+        let mut ages = std::mem::take(&mut self.age_us);
+        ages.sort_unstable();
+        let pick = |q: f64| f64::from(ages[((ages.len() - 1) as f64 * q) as usize]) / 1000.0;
+        tracing::info!(
+            tablet_p50_ms = format!("{:.1}", pick(0.5)),
+            tablet_p90_ms = format!("{:.1}", pick(0.9)),
+            "second screen touches"
+        );
+    }
+}
+
 /// Serves `job` on `ws` until it ends.
 pub async fn serve<S>(ws: &mut WebSocketStream<S>, mut job: Job) -> StreamEnd
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
+    let end = run(ws, &mut job).await;
+    // A button still held by a drag is released, whatever ended it.
+    for input in job.gestures.release_all() {
+        job.source.pointer(input);
+    }
+    end
+}
+
+async fn run<S>(ws: &mut WebSocketStream<S>, job: &mut Job) -> StreamEnd
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut touches = TouchStats::default();
     let mut flow = Flow::default();
     let mut stats = Stats::default();
     let mut last_progress = Instant::now();
@@ -112,6 +152,12 @@ where
                         last_progress = Instant::now();
                     }
                     Ok(StreamFrame::KeyFrameRequest) => job.source.request_key_frame(),
+                    Ok(StreamFrame::Touch { action, finger, x, y, age_us }) => {
+                        touches.touched(age_us);
+                        for input in job.gestures.touch(action, finger, x, y, std::time::Instant::now()) {
+                            job.source.pointer(input);
+                        }
+                    }
                     // A video frame from the tablet, or a kind from a newer
                     // tablet: ignored.
                     Ok(StreamFrame::Video { .. }) | Err(_) => {}
@@ -139,10 +185,21 @@ where
                 flow.sent(frame.capture_us);
                 stats.sent(frame.capture_us, frame.encoded_at);
             }
+            () = sleep_until_opt(job.gestures.deadline()), if job.gestures.deadline().is_some() => {
+                for input in job.gestures.tick(std::time::Instant::now()) {
+                    job.source.pointer(input);
+                }
+            }
             () = tokio::time::sleep_until(stall_deadline), if flow.in_flight() > 0 => {
                 let _ = ws.close(None).await;
                 return StreamEnd::Stalled;
             }
         }
+    }
+}
+
+async fn sleep_until_opt(deadline: Option<std::time::Instant>) {
+    if let Some(deadline) = deadline {
+        tokio::time::sleep_until(deadline.into()).await;
     }
 }
