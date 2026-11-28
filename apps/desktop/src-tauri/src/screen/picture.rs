@@ -113,6 +113,36 @@ pub fn bgra_to_nv12(screen: Screen<'_>, dst_w: u32, dst_h: u32, fit: Fit, out: &
     }
 }
 
+/// Radius of the pointer drawn in the picture (Desktop Duplication leaves
+/// the pointer out of its pictures): a white dot ringed with black.
+const POINTER_RADIUS: i64 = 7;
+
+/// Draws the pointer at (`x`, `y`) pixels of the NV12 `picture`
+/// (`width` × `height`), clipped to it.
+pub fn draw_pointer(picture: &mut [u8], width: u32, height: u32, x: i64, y: i64) {
+    let (w, h) = (i64::from(width), i64::from(height));
+    if picture.len() < (w * h * 3 / 2) as usize {
+        return;
+    }
+    let (luma, chroma) = picture.split_at_mut((w * h) as usize);
+    for dy in -POINTER_RADIUS..=POINTER_RADIUS {
+        for dx in -POINTER_RADIUS..=POINTER_RADIUS {
+            let d2 = dx * dx + dy * dy;
+            let (px, py) = (x + dx, y + dy);
+            if d2 > POINTER_RADIUS * POINTER_RADIUS || px < 0 || py < 0 || px >= w || py >= h {
+                continue;
+            }
+            let inner = POINTER_RADIUS - 2;
+            luma[(py * w + px) as usize] = if d2 <= inner * inner { 235 } else { 16 };
+            // No colour under the pointer.
+            let at = ((py / 2) * w + (px & !1)) as usize;
+            if let Some(uv) = chroma.get_mut(at..at + 2) {
+                uv.fill(128);
+            }
+        }
+    }
+}
+
 /// A point of the picture (0 to 1 on each axis) back on the screen (0 to
 /// 1), through `fit` in a `dst_w` × `dst_h` picture; a point on the black
 /// bars goes to the screen's nearest edge.
@@ -198,6 +228,19 @@ mod tests {
         let mut out = Vec::new();
         bgra_to_nv12(screen(&[255; 7], 4, 4, 16), 4, 4, fit(4, 4, 4, 4), &mut out);
         assert_eq!(out.len(), 24);
+    }
+
+    #[test]
+    fn the_pointer_is_drawn_and_clipped() {
+        let mut picture = vec![100u8; 32 * 32 * 3 / 2];
+        draw_pointer(&mut picture, 32, 32, 16, 16);
+        assert_eq!(picture[16 * 32 + 16], 235, "white centre");
+        assert_eq!(picture[16 * 32 + 16 + 7], 16, "black ring");
+        assert_eq!(picture[0], 100, "untouched far away");
+        // Half outside: no panic, the visible part drawn.
+        draw_pointer(&mut picture, 32, 32, 0, 31);
+        assert_eq!(picture[31 * 32], 235);
+        draw_pointer(&mut picture, 32, 32, -100, 500);
     }
 
     #[test]

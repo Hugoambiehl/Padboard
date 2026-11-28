@@ -29,6 +29,8 @@ pub mod portal;
 pub mod stream;
 pub mod ticket;
 pub mod touch;
+#[cfg(windows)]
+pub mod windows;
 
 use std::fmt;
 use std::future::Future;
@@ -174,6 +176,22 @@ pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
     }
 }
 
+/// The screen (Windows: the main monitor through Desktop Duplication,
+/// encoded by Media Foundation; touches with `SendInput`).
+#[cfg(windows)]
+#[must_use]
+pub fn screen_factory() -> SourceFactory {
+    SourceFactory {
+        name: "screen",
+        encoders: windows::encoders,
+        missing: windows::missing,
+        start: Arc::new(|format, pointer| {
+            windows::DuplicationSource::start(format, pointer)
+                .map(|s| Box::new(s) as Box<dyn FrameSource>)
+        }),
+    }
+}
+
 /// The source the second screen uses on this PC, if any: for now only
 /// on request (`PADBOARD_SCREEN_SOURCE=screen` or `pattern`, Linux), until
 /// the tablet shows it.
@@ -185,7 +203,14 @@ pub fn factory(config: &crate::storage::ConfigDir) -> Option<SourceFactory> {
         Ok("screen") => return Some(screen_factory(config.clone())),
         _ => {}
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        let _ = config;
+        if std::env::var("PADBOARD_SCREEN_SOURCE").is_ok_and(|v| v == "screen") {
+            return Some(screen_factory());
+        }
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     let _ = config;
     None
 }
