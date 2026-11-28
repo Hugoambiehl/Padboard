@@ -125,6 +125,11 @@ Fixes, from the simplest:
 - The **screensaver** (set on the PC: *Connections* → *Tablet screensaver*)
   dims the tablet to a clock after a while; the first touch only wakes it.
 - If the PC goes away, the grid stays, dimmed, while the tablet looks for it.
+- **Second screen**: a *Second écran* button shows the PC; touch the
+  picture to use the mouse (tap, hold for a right click, drag, two
+  fingers to scroll). **Hold a volume key** to go back to the buttons. In
+  kiosk mode the bottom-left corner still leaves kiosk mode (touches that
+  start there never reach the PC).
 - *About and licenses*: from the setup screen, or the menu of the pill.
 
 ## Kiosk mode

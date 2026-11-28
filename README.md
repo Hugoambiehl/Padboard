@@ -65,11 +65,12 @@ Ethernet cable, or put both on the same access point. Details:
 | Media | Play/pause, next, previous, stop: the player that is playing, else the media key |
 | Volume | Up, down, set to a level, mute the sound output |
 | Microphone | Mute or unmute the default microphone |
-| Open | A website, a file, a folder or a program |
+| Open | Launch an application, open a file or a folder, or a website |
 | Lock | Lock the session |
 | Pages and folders | Swipe between pages; a button opens a folder of more buttons |
 | Multi action | Several actions in a row, with pauses |
 | OBS Studio | Switch scenes, start or stop recording and streaming, mute an audio input |
+| Second screen | The tablet shows the PC and works as a touch mouse: an extra screen on Linux (GNOME; other desktops with screen sharing should work, a mirror where no virtual screen is available), the main monitor mirrored on Windows. The PC asks before a device shows its screen for the first time |
 
 Buttons show the PC's state live: the microphone or the sound muted, the
 media playing, the active OBS scene, REC and LIVE. Each button has a label,
