@@ -60,6 +60,10 @@ to the tablet
   in through adb could claim it. Allowed devices are listed in
   *Connexions* → *Second écran autorisé*, where they can be removed;
   revoking a pairing removes it too.
+- A tablet that reports touches moves and clicks the PC's pointer on the
+  shared screen (Linux: the desktop asks once for both the picture and
+  remote control; touches that start in the tablet's kiosk exit corner
+  are never sent).
 - While the screen is shared, the tray icon shows it, with "Arrêter le
   second écran".
 - On Windows, the extended screen uses

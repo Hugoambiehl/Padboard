@@ -347,10 +347,34 @@ the picture (0–1), so the PC maps them to the right monitor:
   (`InjectSyntheticPointerInput`, Windows 10 1809+) is a later option.
   Elevated windows ignore it (known limit, already documented for keys).
 - **Linux**: the **RemoteDesktop portal**, in the same session as
-  ScreenCast (one consent dialog): `NotifyPointerMotionAbsolute` on the
-  stream, `NotifyPointerButton`, `NotifyPointerAxis`. `uinput` cannot aim
-  at one monitor on Wayland, so it is not used here.
+  ScreenCast (one consent dialog), the pointer driven through **EIS**
+  (`ConnectToEIS`, libei protocol with the `reis` crate, MIT, pure Rust).
+  `uinput` cannot aim at one monitor on Wayland, so it is not used here.
+  The portal's own `NotifyPointerMotionAbsolute` was tried first and
+  **refused every position** on a virtual monitor (GNOME 50,
+  xdg-desktop-portal 1.21.1: it checks positions against the stream's
+  `size`, which a virtual stream does not have in `Start`'s results; only
+  `id`, `source_type`, `mapping_id`): "Invalid position". Relative moves
+  passed. EIS gives the absolute pointer one region per stream, matched
+  by `mapping_id` (`screen/eis.rs`). To report upstream.
 - Input travels on the stream connection: it ends with the stream.
+
+**Built** (2026-11-28): the tablet reports touches (`StreamFrame` 04:
+action, finger, position 0–65535 on the picture, age µs; never a finger
+that went down in the kiosk exit corner, `TouchFrames`); the PC
+recognises the gestures (`screen/touch.rs`, pure, unit-tested) and
+injects them. Checked with the SM-T580 on GNOME 50 (`adb shell input`):
+tap = click, hold = the desktop's context menu under the finger, drag =
+rubber band, all through one GNOME question (picture and pointer).
+
+**Latency** (touch → pointer moved on the PC), measured: the tablet
+takes **9–13 ms p50** from the touch to its message (`MotionEvent` time
+to send; Android delivers input once per frame), USB adds about a
+millisecond, the PC sends the input to EIS in **0.04 ms p50**, then the
+compositor moves the pointer at its next frame (≤ 16 ms at 60 Hz): about
+**20 ms** to the PC's screen; seeing it on the tablet adds the stream's
+~20 ms (capture to display). Two-finger scroll is checked by hand
+(`adb shell input` has one finger).
 
 ## 7. Windows extended screen (step 4): Virtual Display Driver
 
