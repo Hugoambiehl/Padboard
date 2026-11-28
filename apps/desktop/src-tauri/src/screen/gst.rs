@@ -284,7 +284,8 @@ fn pointer_thread(
         .name("screen-pointer".into())
         .spawn(move || {
             let mut times_us: Vec<u64> = Vec::new();
-            let mut failed = false;
+            let mut failures = 0_usize;
+            let mut last_error = String::new();
             for input in rx {
                 let started = std::time::Instant::now();
                 let done = match input {
@@ -294,11 +295,14 @@ fn pointer_thread(
                     // The content follows the fingers: down = scroll up.
                     Pointer::Scroll { dx, dy } => session.scroll(-dx * w, -dy * h),
                 };
-                if let Err(e) = done
-                    && !failed
-                {
-                    failed = true;
-                    tracing::warn!(error = %e, "second screen: the pointer cannot be moved");
+                if let Err(e) = done {
+                    failures += 1;
+                    let error = e.to_string();
+                    // Each new error once; the count in the statistics.
+                    if error != last_error {
+                        tracing::warn!(?input, %error, "second screen: the pointer cannot be moved");
+                        last_error = error;
+                    }
                 }
                 times_us.push(u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX));
                 if times_us.len() >= POINTER_REPORT_EVERY {
@@ -309,9 +313,11 @@ fn pointer_thread(
                     tracing::info!(
                         call_p50_ms = format!("{:.2}", pick(0.5)),
                         call_p90_ms = format!("{:.2}", pick(0.9)),
+                        failures,
                         "second screen pointer"
                     );
                     times_us.clear();
+                    failures = 0;
                 }
             }
         })
