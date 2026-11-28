@@ -373,8 +373,10 @@ to send; Android delivers input once per frame), USB adds about a
 millisecond, the PC sends the input to EIS in **0.04 ms p50**, then the
 compositor moves the pointer at its next frame (≤ 16 ms at 60 Hz): about
 **20 ms** to the PC's screen; seeing it on the tablet adds the stream's
-~20 ms (capture to display). Two-finger scroll is checked by hand
-(`adb shell input` has one finger).
+~20 ms (capture to display). With real fingers (Hugo, a Files window
+moved to the virtual monitor): tap, hold, drag and two-finger scroll all
+work; tablet 8–9 ms p50 (10–14 ms p90), EIS 0.01–0.05 ms, nothing
+dropped.
 
 ## 7. Windows extended screen (step 4): Virtual Display Driver
 
