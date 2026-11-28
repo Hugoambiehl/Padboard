@@ -292,8 +292,15 @@ SM-T580, always measure in release builds.
   in `server::press`, never a multi step nor "Tester l'action"): offers
   a stream (`ServerContext::offer_screen`, `screen/`) to the tablet that
   pressed. Listed in the library only where `ServerContext.screen_source`
-  exists: for now only on request, `PADBOARD_SCREEN_SOURCE=screen`
-  (virtual monitor) or `pattern` (Linux), until the tablet shows it. While it runs the header and the tray show it with
+  exists: by default the screen (`screen::factory`), each source saying
+  once whether it can run (`SourceFactory::support`, `ScreenSupport`:
+  encoders, the portal's source types; Windows' Media Feature Pack); the
+  library keeps the entry greyed out with the reason (`Preset.screen`,
+  `editor/screenSupport.ts`) and says when it is a mirror (Linux without
+  virtual monitors: a `MONITOR` source scaled with black bars; Windows
+  until VDD). `PADBOARD_SCREEN_SOURCE` = `screen`, `pattern` or `none`
+  overrides; simulated test mode has none unless asked (e2e never opens
+  screen sharing). While it runs the header and the tray show it with
   "Arrêter" (`Snapshot.second_screen`, `stop_second_screen`). The first
   time a device starts one the PC's user is asked (`screen/consent.rs`,
   `Snapshot.screen_request`, window shown and asking for attention, on
@@ -316,8 +323,7 @@ SM-T580, always measure in release builds.
   `reis` crate, MIT): the portal's `NotifyPointerMotionAbsolute` refuses
   every position on a virtual monitor (no stream size). Windows:
   `SendInput` absolute on the virtual desktop (`screen/windows.rs`).
-- **Second screen on Windows** (`screen/windows.rs`, behind
-  `PADBOARD_SCREEN_SOURCE=screen` too): Desktop Duplication of the main
+- **Second screen on Windows** (`screen/windows.rs`): Desktop Duplication of the main
   monitor, fitted to the picture and converted to NV12 on the CPU
   (`screen/picture.rs`, pure, tested on Linux), the pointer drawn
   (duplication leaves it out), Microsoft's software H.264 MFT (low

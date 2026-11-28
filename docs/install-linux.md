@@ -140,17 +140,29 @@ command, which cuts the USB connection (and the other tools' devices).
 - The configuration and the log of the last launch (`padboard.log`, the
   launch before it in `padboard.log.1`) are in
   `~/.config/io.github.hugoambiehl.padboard/`.
-- **Shared PCs**: any program running on the PC can connect to the USB port
-  without pairing, like the tablet does through adb. On a PC used by several
-  accounts at the same time, another account could send keyboard shortcuts
-  into your session while Padboard runs.
+- **Shared PCs**: only the adb server may connect to the USB port, but
+  adb itself accepts commands from any local account: on a PC used by
+  several accounts at the same time, another account could reach the
+  tablet, and through it Padboard, while it runs ([SECURITY.md](../SECURITY.md)).
 
-## Second screen (from 0.5)
+## Second screen
 
-The tablet can show a second screen of the PC (a new monitor, on GNOME
-and KDE Plasma 6). The first time, the desktop asks whether Padboard may
-share the screen; the answer is remembered until you revoke it in the
+The *Second écran* button shows the PC on the tablet that pressed it:
+an extra screen on GNOME (other desktops with screen sharing should
+work; where the desktop cannot add a virtual screen, the tablet mirrors
+an existing one, and the library says so). Touch the picture to use the
+mouse: tap to click, hold for a right click, drag, two fingers to
+scroll. Hold a volume key on the tablet, or press *Arrêter* on the PC,
+to go back to the buttons.
+
+Two questions the first time: Padboard asks on the PC whether this
+device may show your screen (a notification and its window), then the
+desktop asks whether Padboard may share the screen and control the
+pointer. The desktop remembers its answer until you revoke it in the
 system settings.
+
+When the button is greyed out in the library, it says why and what to
+install.
 
 The picture is encoded in **H.264 by the graphics card** when it can,
 else in VP8 by the processor (about half a core at 60 frames per second).
@@ -168,7 +180,8 @@ For H.264 you need:
 
 Check with `gst-inspect-1.0 vah264enc`: if it prints the element's
 details, H.264 is used; *No such element* means VP8. Padboard writes
-which encoders it found in its log at startup (`second screen encoders`).
+what it found in its log at startup (`second screen available`, with
+the encoders, or `second screen unavailable` and why).
 
 ## Uninstall
 

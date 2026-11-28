@@ -204,6 +204,22 @@ it (see *Updates*), but if it happens:
   [open an issue](https://github.com/Hugoambiehl/Padboard/issues) so the
   maintainer reports it too.
 
+## Second screen
+
+The *Second écran* button shows the PC's **main monitor** on the tablet
+that pressed it (a mirror; an extra screen comes in a later version).
+Touch the picture to use the mouse: tap to click, hold for a right
+click, drag, two fingers to scroll. Hold a volume key on the tablet, or
+press *Arrêter* on the PC (window or notification area), to go back to
+the buttons. The first time a device asks, Padboard's window asks you
+first (its taskbar button flashes if it stays behind).
+
+- Touches do not reach windows run as administrator (the same Windows
+  rule as for keyboard shortcuts).
+- Windows N editions need the **Media Feature Pack** (*Settings* →
+  *Apps* → *Optional features*) for the video encoder: without it the
+  button is greyed out in the library and says so.
+
 ## Good to know
 
 - Keyboard shortcuts do not reach windows run as administrator (a Windows
@@ -211,10 +227,10 @@ it (see *Updates*), but if it happens:
 - The log of the last launch is `padboard.log` in
   `%APPDATA%\io.github.hugoambiehl.padboard\`, with the configuration;
   the launch before it is in `padboard.log.1`.
-- **Shared PCs**: any program running on the PC can connect to the USB
-  port without pairing, like the tablet does through adb. On a PC used by
-  several accounts at the same time, another account could send keyboard
-  shortcuts into your session while Padboard runs.
+- **Shared PCs**: only the adb server may connect to the USB port, but
+  adb itself accepts commands from any local account: on a PC used by
+  several accounts at the same time, another account could reach the
+  tablet, and through it Padboard, while it runs ([SECURITY.md](../SECURITY.md)).
 
 ## Uninstall
 

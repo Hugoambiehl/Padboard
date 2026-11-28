@@ -123,14 +123,18 @@ cargo run -p padboard-actions --example audio-snapshot -- restore /tmp/audio.jso
 cargo run -p padboard-actions --example fake-player   # an MPRIS player for media buttons
 ```
 
-### Second screen (in development, #20)
+### Second screen (#20)
 
-The *Second écran* action is listed only where the PC has a picture
-source, for now only on request (Linux, GStreamer):
-`PADBOARD_SCREEN_SOURCE=screen` (a virtual monitor through the
-ScreenCast portal: GNOME asks the first time, then remembers it with the
-token in `screen-cast-token` in the config dir) or
-`PADBOARD_SCREEN_SOURCE=pattern` (a test pattern, no portal, any mode). `PADBOARD_SCREEN_ENCODERS=vp8` keeps only
+The *Second écran* action is in the library on Linux and Windows,
+greyed out with the reason when the PC cannot run it (missing GStreamer
+packages, no screen sharing, Windows N without the Media Feature Pack),
+and marked as a mirror where it is one. `PADBOARD_SCREEN_SOURCE` chooses
+the source: `screen` (default; Linux: a virtual monitor through the
+ScreenCast portal, else a mirror; GNOME asks the first time, then
+remembers it with the token in `screen-cast-token` /
+`remote-desktop-token` in the config dir), `pattern` (a test pattern,
+no portal, Linux) or `none`. In simulated test mode there is none unless
+it is set (the e2e tests never open screen sharing). `PADBOARD_SCREEN_ENCODERS=vp8` keeps only
 these encoders (a PC without VA-API H.264, as Ubuntu 22.04). A tablet whose app announces the capability then gets the
 stream; the PC shows "Second écran : <tablet>" with *Arrêter* in the
 header and in the tray menu.

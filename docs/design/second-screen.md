@@ -127,8 +127,11 @@ at 1728×1080, so no bars.
   stream's size from the caps after `pipewiresrc` (1728×1080 for the
   SM-T580, `max-framerate` 60). Starting runs on a blocking thread
   outside the sessions lock, in its own task; a second press while the
-  dialog is open is ignored. Available with
-  `PADBOARD_SCREEN_SOURCE=screen` until the tablet shows it.
+  dialog is open is ignored. On by default since the 0.5.0-rc.1 work
+  (`ScreenSupport`: greyed out in the library with the reason when it
+  cannot run); where the portal has no `VIRTUAL` source, a `MONITOR`
+  source is mirrored (scaled with black bars, touches mapped back),
+  and the library says it is a mirror.
 - Wayland and X11 GNOME, KDE Plasma: the portal works on all three; the
   `VIRTUAL` source is GNOME (mutter) and KDE 6 only. Elsewhere: mirror
   only, said so.

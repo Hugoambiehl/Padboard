@@ -48,7 +48,7 @@ account can still drive the tablet through adb, and through it reach
 Padboard. Do not use USB debugging on a PC whose other accounts you do not
 trust.
 
-**Second screen (Padboard 0.5, in development).** It sends the PC's picture
+**Second screen (from Padboard 0.5).** It sends the PC's picture
 to the tablet
 ([design](docs/design/second-screen.md#usb-check-the-process-on-the-other-end)):
 
@@ -66,7 +66,8 @@ to the tablet
   are never sent).
 - While the screen is shared, the tray icon shows it, with "Arrêter le
   second écran".
-- On Windows, the extended screen uses
+- On Windows, the extended screen (a later 0.5 release candidate; until
+  then the main monitor is mirrored) will use
   [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver),
   downloaded on request. Its control channel (a named pipe) is open to every
   local account: any of them can change its settings while it is installed.
