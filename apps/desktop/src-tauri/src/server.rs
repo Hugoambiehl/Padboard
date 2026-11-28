@@ -1480,22 +1480,23 @@ async fn start_second_screen(ctx: &Arc<ServerContext>, client_id: u64) -> Action
         );
         return ActionOutcome::Ok;
     };
-    let capable = ctx
+    // What the tablet announced: `None` if it cannot show a second screen.
+    let touch = ctx
         .sessions
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get(&client_id)
-        .is_some_and(|h| h.screen.is_some());
-    if !capable {
+        .and_then(|h| h.screen.as_ref().map(|c| c.touch));
+    let Some(pointer) = touch else {
         // Never ask the PC's user for a tablet that cannot show it.
         return unavailable("this tablet's Padboard cannot show a second screen: update it".into());
-    }
+    };
     if let Err(refused) = confirm_second_screen(ctx, client_id).await {
         return refused;
     }
     let start = Arc::clone(&source.start);
     match ctx
-        .offer_screen(client_id, &encoders, move |format| start(format))
+        .offer_screen(client_id, &encoders, move |format| start(format, pointer))
         .await
     {
         Ok(format) => {
@@ -2259,6 +2260,76 @@ mod tests {
             }
             .encode(),
         )
+    }
+
+    /// Touches on the stream become mouse input on the source; a drag held
+    /// when the stream ends is released.
+    #[tokio::test]
+    async fn touches_on_the_stream_reach_the_source_as_mouse_input() {
+        use crate::screen::touch::{Button, Pointer};
+        use padboard_protocol::{StreamFrame, TouchAction};
+        let mut h = start(Transport::Usb, false).await;
+        let (mut client, id) = screen_tablet(&mut h).await;
+        let pointers = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let shared = Arc::clone(&pointers);
+        h.ctx
+            .offer_screen(id, &[VideoCodec::H264], move |_| {
+                Ok(Box::new(crate::screen::testing::FakeSource {
+                    interval: Duration::from_millis(5),
+                    pointers: shared,
+                    ..Default::default()
+                }) as Box<dyn FrameSource>)
+            })
+            .await
+            .unwrap();
+        let offer = next_offer(&mut client).await;
+        let mut stream = open_stream(&h, Some(&offer.ticket)).await;
+        let touch = |action, x| {
+            WsMessage::binary(
+                StreamFrame::Touch {
+                    action,
+                    finger: 0,
+                    x,
+                    y: 32768,
+                    age_us: 2000,
+                }
+                .encode(),
+            )
+        };
+        // A tap, then a drag left held.
+        stream.send(touch(TouchAction::Down, 32768)).await.unwrap();
+        stream.send(touch(TouchAction::Up, 32768)).await.unwrap();
+        stream.send(touch(TouchAction::Down, 1000)).await.unwrap();
+        stream.send(touch(TouchAction::Move, 20000)).await.unwrap();
+        let wanted = [
+            Pointer::Press(Button::Left),
+            Pointer::Release(Button::Left),
+            Pointer::Press(Button::Left),
+        ];
+        let clicks = || -> Vec<Pointer> {
+            pointers
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|p| !matches!(p, Pointer::MoveTo { .. }))
+                .copied()
+                .collect()
+        };
+        timeout(Duration::from_secs(5), async {
+            while clicks() != wanted {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("got {:?}", clicks()));
+        assert!(h.ctx.stop_screen());
+        timeout(Duration::from_secs(5), async {
+            while clicks().last() != Some(&Pointer::Release(Button::Left)) {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the drag was not released when the stream ended");
     }
 
     #[tokio::test]

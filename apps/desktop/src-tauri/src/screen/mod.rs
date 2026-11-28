@@ -83,9 +83,11 @@ pub trait FrameSource: Send {
     }
 }
 
-/// Starts a source for a stream (may block: the PC's user may be asked).
+/// Starts a source for a stream (may block: the PC's user may be asked);
+/// `pointer`: the tablet sends touches, the source should take mouse
+/// input too.
 pub type StartSource =
-    Arc<dyn Fn(StreamFormat) -> Result<Box<dyn FrameSource>, String> + Send + Sync>;
+    Arc<dyn Fn(StreamFormat, bool) -> Result<Box<dyn FrameSource>, String> + Send + Sync>;
 
 /// A kind of source this PC has (the screen, or the test pattern), with
 /// what it can encode here.
@@ -118,17 +120,21 @@ pub fn pattern_factory() -> SourceFactory {
         name: "test pattern",
         encoders: gst::encoders,
         missing: gst::missing,
-        start: Arc::new(|format| {
+        start: Arc::new(|format, _pointer| {
             gst::GstSource::start(gst::Input::Pattern, format)
                 .map(|s| Box::new(s) as Box<dyn FrameSource>)
         }),
     }
 }
 
-/// File keeping the ScreenCast portal's restore token (owner-only): the
-/// PC's user is asked once, until they revoke it in the desktop's settings.
+/// Files keeping the portal's restore tokens (owner-only): the PC's user
+/// is asked once, until they revoke it in the desktop's settings. The
+/// picture alone (ScreenCast) and with the pointer (RemoteDesktop) are
+/// separate permissions.
 #[cfg(target_os = "linux")]
 const RESTORE_TOKEN_FILE: &str = "screen-cast-token";
+#[cfg(target_os = "linux")]
+const REMOTE_TOKEN_FILE: &str = "remote-desktop-token";
 
 /// The screen (Linux: a virtual monitor through the ScreenCast portal).
 #[cfg(target_os = "linux")]
@@ -138,16 +144,21 @@ pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
         name: "screen",
         encoders: gst::encoders,
         missing: gst::missing,
-        start: Arc::new(move |format| {
+        start: Arc::new(move |format, pointer| {
+            let file = if pointer {
+                REMOTE_TOKEN_FILE
+            } else {
+                RESTORE_TOKEN_FILE
+            };
             let restore = config
-                .read_raw(RESTORE_TOKEN_FILE)
+                .read_raw(file)
                 .ok()
                 .flatten()
                 .and_then(|bytes| String::from_utf8(bytes).ok());
-            let session = portal::start(restore.as_deref()).map_err(|e| e.to_string())?;
+            let session = portal::start(restore.as_deref(), pointer).map_err(|e| e.to_string())?;
             // Each token is good once: keep the new one.
             if let Some(token) = &session.restore_token
-                && let Err(e) = config.write_secret(RESTORE_TOKEN_FILE, token.as_bytes())
+                && let Err(e) = config.write_secret(file, token.as_bytes())
             {
                 tracing::warn!(error = %e, "second screen: cannot keep the sharing permission");
             }
@@ -372,6 +383,8 @@ pub mod testing {
         /// Frames before the source ends (`None`: never).
         pub ends_after: Option<u64>,
         pub interval: Duration,
+        /// Mouse input received (shared with the test).
+        pub pointers: std::sync::Arc<Mutex<Vec<super::touch::Pointer>>>,
     }
 
     /// A factory of fake sources (H.264 only).
@@ -381,7 +394,7 @@ pub mod testing {
             name: "fake",
             encoders: || vec![VideoCodec::H264],
             missing: Vec::new,
-            start: Arc::new(|_| {
+            start: Arc::new(|_, _| {
                 Ok(Box::new(FakeSource {
                     interval: Duration::from_millis(5),
                     ..FakeSource::default()
@@ -411,6 +424,13 @@ pub mod testing {
 
         fn request_key_frame(&mut self) {
             self.key_frames_asked += 1;
+        }
+
+        fn pointer(&mut self, input: super::touch::Pointer) {
+            self.pointers
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(input);
         }
     }
 }

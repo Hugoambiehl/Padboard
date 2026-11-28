@@ -8,6 +8,12 @@
 //! without asking, until the user revokes it. Closing the session (or the
 //! D-Bus connection) removes the virtual monitor.
 //!
+//! With `pointer` (touch as mouse, #20 step 3) the session is a
+//! **RemoteDesktop** one holding the ScreenCast source: one question from
+//! the desktop for both, its restore token given to `SelectDevices`; the
+//! pointer then moves on the stream (`NotifyPointerMotionAbsolute`, in the
+//! stream's pixels), clicks and scrolls.
+//!
 //! Every portal call answers through a `Request` object's `Response`
 //! signal; its path is known in advance (sender + `handle_token`), so it is
 //! watched before the call (no race).
@@ -23,6 +29,10 @@ use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 const DEST: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
 const SCREEN_CAST: &str = "org.freedesktop.portal.ScreenCast";
+const REMOTE_DESKTOP: &str = "org.freedesktop.portal.RemoteDesktop";
+
+/// Device type bit of a pointer (1 keyboard, 2 pointer, 4 touchscreen).
+const POINTER: u32 = 2;
 
 /// How long the user has to answer the desktop's dialog.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(120);
@@ -54,7 +64,9 @@ impl From<zbus::Error> for PortalError {
 /// A started session: PipeWire's connection and node to read. Dropping it
 /// closes the session (a virtual monitor disappears).
 pub struct Session {
-    _open: Open,
+    open: Open,
+    /// RemoteDesktop: the pointer may be moved.
+    remote: Option<Proxy<'static>>,
     /// PipeWire remote for `pipewiresrc fd=…` (which duplicates it).
     pub fd: OwnedFd,
     /// The stream's node, `pipewiresrc path=…`.
@@ -100,13 +112,77 @@ impl Drop for Open {
     }
 }
 
-/// Starts sharing a new virtual monitor, the cursor drawn in the picture. Blocks until
-/// the user answers the desktop's dialog (none with a valid `restore`
-/// token).
+impl Session {
+    /// Whether the pointer can be moved (a RemoteDesktop session).
+    #[must_use]
+    pub fn has_pointer(&self) -> bool {
+        self.remote.is_some()
+    }
+
+    fn remote(&self) -> zbus::Result<&Proxy<'static>> {
+        self.remote
+            .as_ref()
+            .ok_or_else(|| zbus::Error::Failure("no pointer in this session".into()))
+    }
+
+    /// Moves the pointer to (`x`, `y`) pixels of the stream.
+    ///
+    /// # Errors
+    /// Not a RemoteDesktop session, or the portal refused it.
+    pub fn move_to(&self, x: f64, y: f64) -> zbus::Result<()> {
+        self.remote()?
+            .call_method(
+                "NotifyPointerMotionAbsolute",
+                &(
+                    &self.open.handle,
+                    HashMap::<&str, Value>::new(),
+                    self.node,
+                    x,
+                    y,
+                ),
+            )
+            .map(|_| ())
+    }
+
+    /// Presses or releases a button (evdev code: `BTN_LEFT` 0x110…).
+    ///
+    /// # Errors
+    /// Not a RemoteDesktop session, or the portal refused it.
+    pub fn button(&self, code: i32, pressed: bool) -> zbus::Result<()> {
+        self.remote()?
+            .call_method(
+                "NotifyPointerButton",
+                &(
+                    &self.open.handle,
+                    HashMap::<&str, Value>::new(),
+                    code,
+                    u32::from(pressed),
+                ),
+            )
+            .map(|_| ())
+    }
+
+    /// Scrolls by (`dx`, `dy`) pixels (positive `dy`: the content moves up).
+    ///
+    /// # Errors
+    /// Not a RemoteDesktop session, or the portal refused it.
+    pub fn scroll(&self, dx: f64, dy: f64) -> zbus::Result<()> {
+        self.remote()?
+            .call_method(
+                "NotifyPointerAxis",
+                &(&self.open.handle, HashMap::<&str, Value>::new(), dx, dy),
+            )
+            .map(|_| ())
+    }
+}
+
+/// Starts sharing a new virtual monitor, the cursor drawn in the picture;
+/// with `pointer`, the pointer may be moved on it too. Blocks until the
+/// user answers the desktop's dialog (none with a valid `restore` token).
 ///
 /// # Errors
 /// No portal, refused or unanswered, or a portal failure.
-pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
+pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalError> {
     let connection = Connection::session().map_err(|e| PortalError::Unavailable(e.to_string()))?;
     let portal = Proxy::new(&connection, DEST, PATH, SCREEN_CAST)
         .map_err(|e| PortalError::Unavailable(e.to_string()))?;
@@ -117,13 +193,31 @@ pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
         return Err(PortalError::Unsupported);
     }
 
+    let remote = if pointer {
+        let remote = Proxy::new(&connection, DEST, PATH, REMOTE_DESKTOP)
+            .map_err(|e| PortalError::Unavailable(e.to_string()))?;
+        let devices: u32 = remote
+            .get_property("AvailableDeviceTypes")
+            .map_err(|e| PortalError::Unavailable(e.to_string()))?;
+        if devices & POINTER == 0 {
+            return Err(PortalError::Unsupported);
+        }
+        Some(remote)
+    } else {
+        None
+    };
+    // The session belongs to RemoteDesktop when the pointer is wanted.
+    let creator = remote.as_ref().unwrap_or(&portal);
+
     let session_token = token();
     let created = request(&connection, |handle_token| {
         let options = HashMap::from([
             ("handle_token", Value::from(handle_token)),
             ("session_handle_token", Value::from(session_token.as_str())),
         ]);
-        portal.call_method("CreateSession", &(options,)).map(|_| ())
+        creator
+            .call_method("CreateSession", &(options,))
+            .map(|_| ())
     })?;
     let handle: String = take(&created, "session_handle")?;
     let handle =
@@ -134,6 +228,26 @@ pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
         handle,
     };
 
+    // Kept until revoked: in SelectDevices for a RemoteDesktop session
+    // (where SelectSources must not carry it), else in SelectSources.
+    let persist = |options: &mut HashMap<&str, Value<'_>>| {
+        options.insert("persist_mode", Value::from(2_u32));
+        if let Some(restore) = restore {
+            options.insert("restore_token", Value::from(restore.to_owned()));
+        }
+    };
+    if let Some(remote) = &remote {
+        request(&connection, |handle_token| {
+            let mut options = HashMap::from([
+                ("handle_token", Value::from(handle_token)),
+                ("types", Value::from(POINTER)),
+            ]);
+            persist(&mut options);
+            remote
+                .call_method("SelectDevices", &(&open.handle, options))
+                .map(|_| ())
+        })?;
+    }
     request(&connection, |handle_token| {
         let mut options = HashMap::from([
             ("handle_token", Value::from(handle_token)),
@@ -141,11 +255,9 @@ pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
             ("multiple", Value::from(false)),
             // Embedded: the tablet shows the pointer.
             ("cursor_mode", Value::from(2_u32)),
-            // Until revoked.
-            ("persist_mode", Value::from(2_u32)),
         ]);
-        if let Some(restore) = restore {
-            options.insert("restore_token", Value::from(restore));
+        if remote.is_none() {
+            persist(&mut options);
         }
         portal
             .call_method("SelectSources", &(&open.handle, options))
@@ -154,10 +266,17 @@ pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
 
     let started = request(&connection, |handle_token| {
         let options = HashMap::from([("handle_token", Value::from(handle_token))]);
-        portal
+        creator
             .call_method("Start", &(&open.handle, "", options))
             .map(|_| ())
     })?;
+    let mut remote = remote;
+    if remote.is_some() && take::<u32>(&started, "devices").unwrap_or(0) & POINTER == 0 {
+        // Refused in the dialog ("allow remote interaction" off): picture only.
+        tracing::warn!("second screen: the pointer was not granted");
+        remote = None;
+    }
+    let pointer = remote.is_some();
     let streams: Vec<(u32, HashMap<String, OwnedValue>)> = take(&started, "streams")?;
     let (node, _) = streams
         .into_iter()
@@ -168,9 +287,10 @@ pub fn start(restore: Option<&str>) -> Result<Session, PortalError> {
         "OpenPipeWireRemote",
         &(&open.handle, HashMap::<&str, Value>::new()),
     )?;
-    tracing::info!(node, "second screen: virtual screen shared");
+    tracing::info!(node, pointer, "second screen: virtual screen shared");
     Ok(Session {
-        _open: open,
+        open,
+        remote,
         fd: fd.into(),
         node,
         restore_token,
