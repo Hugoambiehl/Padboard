@@ -373,7 +373,12 @@ the picture (0–1), so the PC maps them to the right monitor:
   `size`, which a virtual stream does not have in `Start`'s results; only
   `id`, `source_type`, `mapping_id`): "Invalid position". Relative moves
   passed. EIS gives the absolute pointer one region per stream, matched
-  by `mapping_id` (`screen/eis.rs`). To report upstream.
+  by `mapping_id` (`screen/eis.rs`). Known upstream:
+  [flatpak/xdg-desktop-portal#2077](https://github.com/flatpak/xdg-desktop-portal/issues/2077)
+  (same versions, the frontend's `check_position()` rejects a virtual
+  stream's unknown `(0, 0)` size), fixed by
+  [#2078](https://github.com/flatpak/xdg-desktop-portal/pull/2078) (open
+  on 2026-11-28); EIS stays, it works on both.
 - Input travels on the stream connection: it ends with the stream.
 
 **Built** (2026-11-28): the tablet reports touches (`StreamFrame` 04:
@@ -606,8 +611,11 @@ second.
    builds, as usual.
 8. **VDD checks on Windows** (section 7; commands in the Windows test
    plan, section 21), then the extended screen on Windows.
-9. **Portal bug** (absolute pointer refused on a virtual stream): to
-   report upstream; EIS meanwhile.
+9. **Portal bug** (absolute pointer refused on a virtual stream):
+   [xdg-desktop-portal#2077](https://github.com/flatpak/xdg-desktop-portal/issues/2077),
+   fix in [#2078](https://github.com/flatpak/xdg-desktop-portal/pull/2078);
+   EIS meanwhile (our versions and the EIS workaround to add there as a
+   comment).
 
 Done since: gstreamer-rs 0.24 on Rust 1.88 and its `.deb` cost (0 MiB
 added, plugins-extra only recommended); the H.264 ceiling (57–58 fps on
