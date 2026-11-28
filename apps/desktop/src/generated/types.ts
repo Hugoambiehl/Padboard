@@ -465,6 +465,32 @@ export enum PresetGroup {
 	Obs = "obs",
 }
 
+/**
+ * Why this PC cannot show a second screen (the library shows the action
+ * greyed out, with what to do).
+ */
+export enum ScreenUnavailable {
+	/** GStreamer elements missing (Linux): `packages` says which. */
+	MissingPackages = "missingPackages",
+	/** No screen sharing on this desktop (no portal, no ScreenCast). */
+	NoScreenSharing = "noScreenSharing",
+	/** No H.264 encoder in Windows (N editions without the Media Feature Pack). */
+	MediaFeaturePack = "mediaFeaturePack",
+}
+
+/** Whether this PC can show a second screen, and how. */
+export interface ScreenSupport {
+	/** `None`: ready. */
+	unavailable?: ScreenUnavailable;
+	/**
+	 * A mirror of an existing monitor, not an extra screen (Windows until
+	 * the extended screen; Linux desktops without virtual monitors).
+	 */
+	mirror: boolean;
+	/** Packages to install, for [`ScreenUnavailable::MissingPackages`]. */
+	packages: string[];
+}
+
 export interface Preset {
 	/** Stable id; also the i18n key of the label and description. */
 	id: string;
@@ -473,6 +499,11 @@ export interface Preset {
 	/** Lucide icon name (the frontend resolves its paths). */
 	icon: string;
 	action: Action;
+	/**
+	 * The second screen's entry: whether this PC can show it (greyed
+	 * out with the reason when it cannot), and whether it is a mirror.
+	 */
+	screen?: ScreenSupport;
 }
 
 /**

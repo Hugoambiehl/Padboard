@@ -22,7 +22,7 @@ pub mod gst;
 pub mod h264;
 #[cfg(target_os = "linux")]
 pub mod notice;
-#[cfg_attr(not(windows), allow(dead_code, reason = "used by the Windows capture"))]
+#[cfg_attr(not(windows), allow(dead_code, reason = "partly: the Windows capture"))]
 pub mod picture;
 #[cfg(target_os = "linux")]
 pub mod portal;
@@ -97,6 +97,8 @@ pub trait FrameSource: Send {
 pub type StartSource =
     Arc<dyn Fn(StreamFormat, bool) -> Result<Box<dyn FrameSource>, String> + Send + Sync>;
 
+pub use crate::config::presets::{ScreenSupport, ScreenUnavailable};
+
 /// A kind of source this PC has (the screen, or the test pattern), with
 /// what it can encode here.
 #[derive(Clone)]
@@ -105,8 +107,8 @@ pub struct SourceFactory {
     pub name: &'static str,
     /// Codecs it can produce on this PC, best first (empty: missing pieces).
     pub encoders: fn() -> Vec<VideoCodec>,
-    /// Packages to install when `encoders` is empty.
-    pub missing: fn() -> Vec<&'static str>,
+    /// Whether it can run here (looked up once, then cached).
+    pub support: fn() -> ScreenSupport,
     /// Starts a source for a stream.
     pub start: StartSource,
 }
@@ -127,12 +129,44 @@ pub fn pattern_factory() -> SourceFactory {
     SourceFactory {
         name: "test pattern",
         encoders: gst::encoders,
-        missing: gst::missing,
+        support: || {
+            if gst::encoders().is_empty() {
+                gst_missing()
+            } else {
+                ScreenSupport::ready(false)
+            }
+        },
         start: Arc::new(|format, _pointer| {
             gst::GstSource::start(gst::Input::Pattern, format)
                 .map(|s| Box::new(s) as Box<dyn FrameSource>)
         }),
     }
+}
+
+#[cfg(target_os = "linux")]
+fn gst_missing() -> ScreenSupport {
+    ScreenSupport::unavailable(
+        ScreenUnavailable::MissingPackages,
+        gst::missing().into_iter().map(str::to_owned).collect(),
+    )
+}
+
+/// The Linux screen: encoders, then the portal (a virtual monitor, else a
+/// mirror). Looked up once: the first GStreamer scan takes a moment.
+#[cfg(target_os = "linux")]
+fn linux_support() -> ScreenSupport {
+    static SUPPORT: std::sync::OnceLock<ScreenSupport> = std::sync::OnceLock::new();
+    SUPPORT
+        .get_or_init(|| {
+            if gst::encoders().is_empty() {
+                return gst_missing();
+            }
+            match portal::support() {
+                Some(mirror) => ScreenSupport::ready(mirror),
+                None => ScreenSupport::unavailable(ScreenUnavailable::NoScreenSharing, Vec::new()),
+            }
+        })
+        .clone()
 }
 
 /// Files keeping the portal's restore tokens (owner-only): the PC's user
@@ -151,7 +185,7 @@ pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
     SourceFactory {
         name: "screen",
         encoders: gst::encoders,
-        missing: gst::missing,
+        support: linux_support,
         start: Arc::new(move |format, pointer| {
             let file = if pointer {
                 REMOTE_TOKEN_FILE
@@ -184,7 +218,14 @@ pub fn screen_factory() -> SourceFactory {
     SourceFactory {
         name: "screen",
         encoders: windows::encoders,
-        missing: windows::missing,
+        support: || {
+            if windows::encoders().is_empty() {
+                ScreenSupport::unavailable(ScreenUnavailable::MediaFeaturePack, Vec::new())
+            } else {
+                // The main monitor, mirrored, until the extended screen.
+                ScreenSupport::ready(true)
+            }
+        },
         start: Arc::new(|format, pointer| {
             windows::DuplicationSource::start(format, pointer)
                 .map(|s| Box::new(s) as Box<dyn FrameSource>)
@@ -192,27 +233,33 @@ pub fn screen_factory() -> SourceFactory {
     }
 }
 
-/// The source the second screen uses on this PC, if any: for now only
-/// on request (`PADBOARD_SCREEN_SOURCE=screen` or `pattern`, Linux), until
-/// the tablet shows it.
+/// The source the second screen uses on this PC: the screen, found by
+/// itself (`support` says whether it can run); `PADBOARD_SCREEN_SOURCE`
+/// chooses (`screen`, `pattern`: a test pattern, `none`). An app in
+/// simulated test mode (`test`) has none unless asked: the e2e tests must
+/// never open the desktop's screen sharing.
 #[must_use]
-pub fn factory(config: &crate::storage::ConfigDir) -> Option<SourceFactory> {
-    #[cfg(target_os = "linux")]
-    match std::env::var("PADBOARD_SCREEN_SOURCE").as_deref() {
-        Ok("pattern") => return Some(pattern_factory()),
-        Ok("screen") => return Some(screen_factory(config.clone())),
+pub fn factory(config: &crate::storage::ConfigDir, test: bool) -> Option<SourceFactory> {
+    let chosen = std::env::var("PADBOARD_SCREEN_SOURCE").ok();
+    match chosen.as_deref() {
+        Some("none") => return None,
+        None if test => return None,
+        #[cfg(target_os = "linux")]
+        Some("pattern") => return Some(pattern_factory()),
         _ => {}
     }
+    #[cfg(target_os = "linux")]
+    return Some(screen_factory(config.clone()));
     #[cfg(windows)]
     {
         let _ = config;
-        if std::env::var("PADBOARD_SCREEN_SOURCE").is_ok_and(|v| v == "screen") {
-            return Some(screen_factory());
-        }
+        return Some(screen_factory());
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
-    let _ = config;
-    None
+    #[allow(unreachable_code, reason = "other systems have no screen source")]
+    {
+        let _ = config;
+        None
+    }
 }
 
 /// What a ticket stands for: a stream ready to be served.
@@ -424,7 +471,7 @@ pub mod testing {
         SourceFactory {
             name: "fake",
             encoders: || vec![VideoCodec::H264],
-            missing: Vec::new,
+            support: || ScreenSupport::ready(false),
             start: Arc::new(|_, _| {
                 Ok(Box::new(FakeSource {
                     interval: Duration::from_millis(5),

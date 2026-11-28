@@ -439,6 +439,12 @@
         "label": "Source OBS",
         "desc": "Coupe ou rétablit une source audio"
       }
+    },
+    "screen": {
+      "missingPackages": "Indisponible sur ce PC : installe {packages}, puis relance Padboard.",
+      "noScreenSharing": "Indisponible sur ce PC : ce bureau ne sait pas partager son écran (pas de portail de partage d’écran). GNOME le permet.",
+      "mediaFeaturePack": "Indisponible sur ce PC : installe le Media Feature Pack de Windows (Paramètres → Applications → Fonctionnalités facultatives), puis relance Padboard.",
+      "mirror": "Miroir : la tablette montre un écran existant du PC, car ce PC ne sait pas encore en ajouter un."
     }
   },
   "inspector": {

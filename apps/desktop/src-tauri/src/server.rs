@@ -1464,15 +1464,25 @@ where
 async fn start_second_screen(ctx: &Arc<ServerContext>, client_id: u64) -> ActionOutcome {
     let unavailable = |m: String| ActionOutcome::from_error(&ActionError::Unavailable(m));
     let Some(source) = ctx.screen_source.clone() else {
-        return unavailable("the second screen is not available on this PC yet".into());
+        return unavailable("the second screen is not available on this PC".into());
     };
-    let encoders = (source.encoders)();
-    if encoders.is_empty() {
-        return unavailable(format!(
-            "the second screen needs these packages on the PC: {}",
-            (source.missing)().join(", ")
-        ));
+    let support = (source.support)();
+    if let Some(reason) = support.unavailable {
+        use crate::screen::ScreenUnavailable;
+        return unavailable(match reason {
+            ScreenUnavailable::MissingPackages => format!(
+                "the second screen needs these packages on the PC: {}",
+                support.packages.join(", ")
+            ),
+            ScreenUnavailable::NoScreenSharing => {
+                "this PC's desktop cannot share its screen".into()
+            }
+            ScreenUnavailable::MediaFeaturePack => {
+                "the second screen needs Windows' Media Feature Pack on the PC".into()
+            }
+        });
     }
+    let encoders = (source.encoders)();
     let Some(_starting) = ctx.screens.starting() else {
         tracing::debug!(
             client = client_id,

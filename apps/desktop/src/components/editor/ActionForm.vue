@@ -9,6 +9,7 @@ import { isWindows } from "../../editor/keys";
 import { useEditor } from "../../composables/useEditor";
 import { useObs } from "../../composables/useObs";
 import { useLibrary } from "../../composables/useLibrary";
+import { screenNote } from "../../editor/screenSupport";
 import { defaultAction, ACTION_KINDS, type ActionKind } from "../../editor/actionDefaults";
 import { appSuggestion } from "../../editor/appSuggestion";
 import type { Action, MultiStep } from "../../generated/types";
@@ -33,6 +34,10 @@ const secondScreen = computed(
   () =>
     props.action.type === "secondScreen" ||
     (props.allowMulti && (presets.value ?? []).some((p) => p.id === "secondScreen")),
+);
+/** What this PC can do for the second screen (unavailable, mirror). */
+const secondScreenNote = computed(() =>
+  screenNote((presets.value ?? []).find((p) => p.id === "secondScreen")?.screen),
 );
 const kinds = computed(() =>
   ACTION_KINDS.filter(
@@ -251,6 +256,14 @@ function delay(event: Event): number {
 
     <p v-else-if="action.type === 'secondScreen'" class="text-sm text-muted-2">
       {{ t("actions.form.secondScreenHint") }}
+      <span
+        v-if="secondScreenNote"
+        class="mt-1.5 block"
+        :class="secondScreenNote.unavailable ? 'text-cat-orange' : ''"
+        data-screen-note
+      >
+        {{ t(`library.${secondScreenNote.key}`, secondScreenNote.params) }}
+      </span>
     </p>
 
     <template v-else-if="action.type === 'navigate'">

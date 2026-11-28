@@ -12,6 +12,7 @@ import { buttonAt, useSelection } from "../../editor/selection";
 import { startDrag } from "../../editor/drag";
 import { useEditor } from "../../composables/useEditor";
 import type { Preset, PresetGroup } from "../../generated/types";
+import { screenNote } from "../../editor/screenSupport";
 
 const emit = defineEmits<{ icons: [Record<string, string[]>] }>();
 const { t } = useI18n();
@@ -50,7 +51,12 @@ const groups = computed(() => {
 });
 
 /** Click (or Enter): into the selected empty cell, else the first free one. */
+/** The second screen's note on this PC (unavailable, mirror), if any. */
+const note = (p: Preset) => screenNote(p.screen);
+const unavailable = (p: Preset) => note(p)?.unavailable ?? false;
+
 function place(preset: Preset) {
+  if (unavailable(preset)) return;
   const p = page.value;
   const grid = editedProfile.value?.grid;
   if (!p || !grid) return;
@@ -63,6 +69,7 @@ function place(preset: Preset) {
 }
 
 function pointerdown(event: PointerEvent, preset: Preset) {
+  if (unavailable(preset)) return;
   startDrag(event, { kind: "preset", preset }, (cell) => void addPreset(preset, cell));
 }
 </script>
@@ -93,13 +100,21 @@ function pointerdown(event: PointerEvent, preset: Preset) {
           v-for="p in g.items"
           :key="p.id"
           type="button"
-          class="flex cursor-grab items-center gap-2.5 rounded-[10px] border border-transparent px-2 py-[7px] text-left transition-colors hover:bg-surface-active active:scale-[.97]"
-          :title="t('library.clickHint')"
+          class="flex items-center gap-2.5 rounded-[10px] border border-transparent px-2 py-[7px] text-left transition-colors"
+          :class="
+            unavailable(p)
+              ? 'cursor-not-allowed'
+              : 'cursor-grab hover:bg-surface-active active:scale-[.97]'
+          "
+          :aria-disabled="unavailable(p)"
+          :data-unavailable="unavailable(p) || undefined"
+          :title="note(p) ? t(`library.${note(p)!.key}`, note(p)!.params) : t('library.clickHint')"
           @pointerdown="pointerdown($event, p)"
           @click="place(p)"
         >
           <span
             class="flex size-[30px] shrink-0 items-center justify-center rounded-[9px]"
+            :class="{ 'opacity-50': unavailable(p) }"
             :style="{ background: categoryColors[p.color].bg }"
           >
             <IconPaths
@@ -109,8 +124,20 @@ function pointerdown(event: PointerEvent, preset: Preset) {
             />
           </span>
           <span class="flex min-w-0 flex-1 flex-col gap-px">
-            <span class="text-sm font-medium">{{ label(p) }}</span>
-            <span class="truncate text-xs text-muted">{{ description(p) }}</span>
+            <span class="text-sm font-medium" :class="{ 'opacity-50': unavailable(p) }">
+              {{ label(p) }}
+            </span>
+            <span class="truncate text-xs text-muted" :class="{ 'opacity-50': unavailable(p) }">
+              {{ description(p) }}
+            </span>
+            <span
+              v-if="note(p)"
+              class="text-xs"
+              :class="note(p)!.unavailable ? 'text-cat-orange' : 'text-muted-2'"
+              data-screen-note
+            >
+              {{ t(`library.${note(p)!.key}`, note(p)!.params) }}
+            </span>
           </span>
           <GripVertical :size="14" class="shrink-0 text-[#4A4E5A]" aria-hidden="true" />
         </button>
