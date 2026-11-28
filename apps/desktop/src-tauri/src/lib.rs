@@ -781,7 +781,7 @@ fn stop_second_screen(backend: tauri::State<'_, Backend>) -> bool {
 /// screen only where a picture source exists).
 #[tauri::command]
 fn library(backend: tauri::State<'_, Backend>) -> Vec<config::presets::Preset> {
-    config::presets::presets(backend.server.screen_source.is_some())
+    config::presets::presets(backend.server.screen_source.as_ref().map(|s| (s.support)()))
 }
 
 /// OBS settings (password left out) and connection status.
@@ -1013,22 +1013,6 @@ pub fn run() {
                 auth.paired_devices(),
             )));
 
-            // Second screen: what this PC can encode (GStreamer on Linux,
-            // looked up once in the background: the first scan of the
-            // plugins can take a moment). Missing pieces are said here.
-            #[cfg(target_os = "linux")]
-            std::thread::spawn(|| {
-                let encoders = screen::gst::encoders();
-                if encoders.is_empty() {
-                    tracing::warn!(
-                        missing = ?screen::gst::missing(),
-                        "second screen encoders: none (install the missing packages)"
-                    );
-                } else {
-                    tracing::info!(?encoders, "second screen encoders");
-                }
-            });
-
             // The tray shows the connected tablets. An app in test mode has
             // none unless a test needs it (PADBOARD_TEST_TRAY=1, e2e/tray):
             // it would sit next to the user's own Padboard, and be taken for
@@ -1118,10 +1102,34 @@ pub fn run() {
                     }
                 },
                 screens: screen::Screens::default(),
-                screen_source: screen::factory(&config),
+                screen_source: screen::factory(
+                    &config,
+                    test_mode.as_ref().is_some_and(|m| !m.system()),
+                ),
                 screen_consents: screen::consent::Consents::load(config.clone()),
             });
             let _ = events_tx.send(ServerEvent::ScreenDevices(ctx.screen_consents.devices()));
+            // Second screen: whether this PC can show one, looked up once in
+            // the background (the first GStreamer scan takes a moment), so
+            // the library has it ready; logged.
+            if let Some(source) = ctx.screen_source.clone() {
+                std::thread::spawn(move || {
+                    let support = (source.support)();
+                    match support.unavailable {
+                        None => tracing::info!(
+                            source = source.name,
+                            mirror = support.mirror,
+                            encoders = ?(source.encoders)(),
+                            "second screen available"
+                        ),
+                        Some(reason) => tracing::warn!(
+                            ?reason,
+                            packages = ?support.packages,
+                            "second screen unavailable"
+                        ),
+                    }
+                });
+            }
             // OBS: real in normal and system test modes (and with
             // PADBOARD_TEST_OBS); otherwise its state comes from state.json.
             if test_mode.as_ref().is_none_or(TestMode::obs) {

@@ -439,6 +439,12 @@
         "label": "OBS source",
         "desc": "Mutes or unmutes an audio source"
       }
+    },
+    "screen": {
+      "missingPackages": "Not available on this PC: install {packages}, then start Padboard again.",
+      "noScreenSharing": "Not available on this PC: this desktop cannot share its screen (no screen sharing portal). GNOME can.",
+      "mediaFeaturePack": "Not available on this PC: install Windows' Media Feature Pack (Settings → Apps → Optional features), then start Padboard again.",
+      "mirror": "Mirror: the tablet shows one of the PC's existing screens, as this PC cannot add one yet."
     }
   },
   "inspector": {

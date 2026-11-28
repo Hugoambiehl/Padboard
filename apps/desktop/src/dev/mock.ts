@@ -173,6 +173,25 @@ const presets = [
   },
   { id: "screenshot", group: "system", color: "teal", icon: "Camera", action: hk("PrintScreen") },
   { id: "lock", group: "system", color: "red", icon: "Lock", action: hk("MetaLeft", "KeyL") },
+  // `&screen=missing|sharing|pack|mirror`: how the library shows the second
+  // screen on a PC that cannot run it, or mirrors.
+  {
+    id: "secondScreen",
+    group: "system",
+    color: "blue",
+    icon: "MonitorSmartphone",
+    action: { type: "secondScreen" },
+    screen: {
+      missing: {
+        unavailable: "missingPackages",
+        mirror: false,
+        packages: ["gstreamer1.0-pipewire"],
+      },
+      sharing: { unavailable: "noScreenSharing", mirror: false, packages: [] },
+      pack: { unavailable: "mediaFeaturePack", mirror: false, packages: [] },
+      mirror: { mirror: true, packages: [] },
+    }[new URLSearchParams(location.search).get("screen") ?? ""] ?? { mirror: false, packages: [] },
+  },
   { id: "playPause", group: "media", color: "orange", icon: "Play", action: hk("MediaPlayPause") },
   { id: "volumeUp", group: "media", color: "violet", icon: "Volume2", action: hk("AudioVolumeUp") },
   { id: "mute", group: "media", color: "violet", icon: "VolumeX", action: hk("AudioVolumeMute") },

@@ -22,6 +22,57 @@ pub enum PresetGroup {
     Obs,
 }
 
+/// Why this PC cannot show a second screen (the library shows the action
+/// greyed out, with what to do).
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenUnavailable {
+    /// GStreamer elements missing (Linux): `packages` says which.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
+    MissingPackages,
+    /// No screen sharing on this desktop (no portal, no ScreenCast).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
+    NoScreenSharing,
+    /// No H.264 encoder in Windows (N editions without the Media Feature Pack).
+    #[cfg_attr(not(windows), allow(dead_code, reason = "Windows only"))]
+    MediaFeaturePack,
+}
+
+/// Whether this PC can show a second screen, and how.
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenSupport {
+    /// `None`: ready.
+    pub unavailable: Option<ScreenUnavailable>,
+    /// A mirror of an existing monitor, not an extra screen (Windows until
+    /// the extended screen; Linux desktops without virtual monitors).
+    pub mirror: bool,
+    /// Packages to install, for [`ScreenUnavailable::MissingPackages`].
+    pub packages: Vec<String>,
+}
+
+impl ScreenSupport {
+    #[must_use]
+    pub fn ready(mirror: bool) -> Self {
+        Self {
+            unavailable: None,
+            mirror,
+            packages: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn unavailable(reason: ScreenUnavailable, packages: Vec<String>) -> Self {
+        Self {
+            unavailable: Some(reason),
+            mirror: false,
+            packages,
+        }
+    }
+}
+
 #[typeshare]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +84,10 @@ pub struct Preset {
     /// Lucide icon name (the frontend resolves its paths).
     pub icon: String,
     pub action: Action,
+    /// The second screen's entry: whether this PC can show it (greyed
+    /// out with the reason when it cannot), and whether it is a mirror.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub screen: Option<ScreenSupport>,
 }
 
 fn preset(id: &str, group: PresetGroup, color: Category, icon: &str, keys: &[Key]) -> Preset {
@@ -52,6 +107,7 @@ fn with_action(
         color,
         icon: icon.to_owned(),
         action,
+        screen: None,
     }
 }
 
@@ -103,7 +159,9 @@ fn volume(id: &str, icon: &str, command: VolumeCommand) -> Preset {
 
 /// The library for this operating system.
 #[must_use]
-pub fn presets(second_screen: bool) -> Vec<Preset> {
+/// The library; `second_screen`: what the PC's second screen source can
+/// do (`None`: no source here, the entry is left out).
+pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
     use Category::{Blue, Grey, Red, Teal, Violet};
     use Key::{AltLeft, ControlLeft, KeyC, KeyD, KeyV, KeyX, KeyZ, MetaLeft, ShiftLeft};
     use PresetGroup::{Media, System};
@@ -195,15 +253,19 @@ pub fn presets(second_screen: bool) -> Vec<Preset> {
             &[ControlLeft, AltLeft, Key::KeyT],
         ));
     }
-    if second_screen {
-        // Shows the PC on the tablet that pressed it (#20).
-        list.push(with_action(
-            "secondScreen",
-            System,
-            Blue,
-            "MonitorSmartphone",
-            Action::SecondScreen,
-        ));
+    if let Some(support) = second_screen {
+        // Shows the PC on the tablet that pressed it (#20); listed even
+        // when it cannot run here, greyed out with the reason.
+        list.push(Preset {
+            screen: Some(support),
+            ..with_action(
+                "secondScreen",
+                System,
+                Blue,
+                "MonitorSmartphone",
+                Action::SecondScreen,
+            )
+        });
     }
     list.extend([
         // The mockup's main button: microphone on/off, its state shown.
@@ -299,7 +361,7 @@ mod tests {
 
     #[test]
     fn presets_are_valid_and_unique() {
-        let list = presets(true);
+        let list = presets(Some(crate::screen::ScreenSupport::ready(false)));
         let ids: HashSet<_> = list.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids.len(), list.len());
         for p in &list {
@@ -325,16 +387,30 @@ mod tests {
     }
 
     #[test]
-    fn the_second_screen_is_listed_only_with_a_source() {
-        let has = |listed: bool| presets(listed).iter().any(|p| p.id == "secondScreen");
-        assert!(has(true));
-        assert!(!has(false));
+    fn the_second_screen_is_listed_with_its_support_when_there_is_a_source() {
+        use crate::screen::{ScreenSupport, ScreenUnavailable};
+        let entry = |support: Option<ScreenSupport>| {
+            presets(support)
+                .into_iter()
+                .find(|p| p.id == "secondScreen")
+        };
+        assert!(entry(None).is_none());
+        let missing =
+            ScreenSupport::unavailable(ScreenUnavailable::MissingPackages, vec!["x".into()]);
+        assert_eq!(entry(Some(missing.clone())).unwrap().screen, Some(missing));
+        assert!(
+            entry(Some(ScreenSupport::ready(true)))
+                .unwrap()
+                .screen
+                .unwrap()
+                .mirror
+        );
     }
 
     #[test]
     fn shortcuts_follow_the_operating_system() {
         let keys = |id: &str| {
-            let p = presets(true).into_iter().find(|p| p.id == id).unwrap();
+            let p = presets(None).into_iter().find(|p| p.id == id).unwrap();
             let Action::Hotkey(h) = p.action else {
                 unreachable!()
             };
@@ -348,7 +424,7 @@ mod tests {
         } else {
             assert_eq!(keys("screenshot"), [Key::PrintScreen]);
         }
-        let lock = presets(true).into_iter().find(|p| p.id == "lock").unwrap();
+        let lock = presets(None).into_iter().find(|p| p.id == "lock").unwrap();
         assert_eq!(lock.action, Action::Lock);
     }
 }
