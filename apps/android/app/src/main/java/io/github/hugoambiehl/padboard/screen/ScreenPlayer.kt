@@ -46,6 +46,11 @@ class ScreenPlayer(
         feeder.start()
     }
 
+    /** Sends a touch to the PC (touch as mouse); dropped once closed. */
+    fun send(touch: StreamFrame.Touch) {
+        if (open.get()) socket.send(touch.encode().toByteString())
+    }
+
     /** Stops everything (the second screen left); [onEnd] is not called. */
     fun close() {
         if (!open.getAndSet(false)) return
