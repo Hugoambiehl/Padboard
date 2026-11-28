@@ -73,6 +73,9 @@ pub struct Session {
     pub node: u32,
     /// Token to start the same sharing next time without asking.
     pub restore_token: Option<String>,
+    /// The stream's properties from the portal (diagnostics).
+    #[cfg(test)]
+    properties: HashMap<String, OwnedValue>,
 }
 
 impl std::fmt::Debug for Session {
@@ -158,6 +161,20 @@ impl Session {
                     code,
                     u32::from(pressed),
                 ),
+            )
+            .map(|_| ())
+    }
+
+    /// Moves the pointer by (`dx`, `dy`) pixels (diagnostics).
+    ///
+    /// # Errors
+    /// Not a RemoteDesktop session, or the portal refused it.
+    #[cfg(test)]
+    pub fn move_by(&self, dx: f64, dy: f64) -> zbus::Result<()> {
+        self.remote()?
+            .call_method(
+                "NotifyPointerMotion",
+                &(&self.open.handle, HashMap::<&str, Value>::new(), dx, dy),
             )
             .map(|_| ())
     }
@@ -278,10 +295,11 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
     }
     let pointer = remote.is_some();
     let streams: Vec<(u32, HashMap<String, OwnedValue>)> = take(&started, "streams")?;
-    let (node, _) = streams
+    let (node, properties) = streams
         .into_iter()
         .next()
         .ok_or_else(|| PortalError::Failed("no stream".into()))?;
+    tracing::debug!(?properties, "second screen: the portal's stream");
     let restore_token = take::<String>(&started, "restore_token").ok();
     let fd: zbus::zvariant::OwnedFd = portal.call(
         "OpenPipeWireRemote",
@@ -294,6 +312,8 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
         fd: fd.into(),
         node,
         restore_token,
+        #[cfg(test)]
+        properties,
     })
 }
 
@@ -370,4 +390,47 @@ where
             .map_err(|e| PortalError::Failed(e.to_string()))?,
     )
     .map_err(|e| PortalError::Failed(format!("{key}: {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    /// Diagnostics of the pointer on a virtual monitor, with the restore
+    /// token in `PADBOARD_PORTAL_TOKEN` (a file; rewritten with the new
+    /// token). Run by hand:
+    /// `cargo test -p padboard-desktop --lib pointer_probe -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "uses the desktop's portal"]
+    fn pointer_probe() {
+        let file = std::env::var("PADBOARD_PORTAL_TOKEN").unwrap();
+        let token = std::fs::read_to_string(&file).unwrap();
+        let session = super::start(Some(token.trim()), true).unwrap();
+        if let Some(new) = &session.restore_token {
+            std::fs::write(&file, new).unwrap();
+        }
+        eprintln!("PROBE node {} pointer {}", session.node, session.has_pointer());
+        eprintln!("PROBE properties {:?}", session.properties);
+        let session = std::sync::Arc::new(session);
+        let try_at = |label: &str| {
+            for (x, y) in [(864.0, 540.0), (10.0, 10.0), (0.5, 0.5)] {
+                eprintln!("PROBE {label} abs ({x},{y}): {:?}", session.move_to(x, y));
+            }
+            eprintln!("PROBE {label} rel (5,5): {:?}", session.move_by(5.0, 5.0));
+        };
+        try_at("no consumer");
+        let source = crate::screen::gst::GstSource::start(
+            crate::screen::gst::Input::Screen(std::sync::Arc::clone(&session)),
+            crate::screen::StreamFormat {
+                codec: padboard_protocol::VideoCodec::Vp8,
+                width: 1728,
+                height: 1080,
+                fps: 60,
+            },
+        )
+        .unwrap();
+        for wait in [200, 1000, 3000] {
+            std::thread::sleep(std::time::Duration::from_millis(wait));
+            try_at(&format!("streaming +{wait} ms"));
+        }
+        drop(source);
+    }
 }
