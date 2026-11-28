@@ -53,7 +53,8 @@ object ScreenDecoders {
             displayWidth = maxOf(metrics.widthPixels, metrics.heightPixels).toUInt(),
             displayHeight = minOf(metrics.widthPixels, metrics.heightPixels).toUInt(),
             decoders = decoders,
-            touch = false
+            // Touches go to the PC as mouse input (TouchFrames).
+            touch = true
         )
     }
 
