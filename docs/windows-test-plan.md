@@ -1256,6 +1256,57 @@ installer was started and run by the tester.
   *Confirmer : quitter le mode kiosque*, and the screen-off release was
   done again from the start.
 
+## 0.5 session: preparation (sections 17 to 21)
+
+**The build**, without installing it (installing would replace the
+installed 0.4): run CI with the installer (GitHub → *Actions* → *CI* →
+*Run workflow*, branch `main`, *Also build the Windows installer*; or
+`gh workflow run ci.yml --ref main -f installer=true`), download the
+`padboard-windows-installer` artefact, and extract
+`padboard-desktop.exe` from the installer with 7-Zip (it opens NSIS
+installers) into a folder of its own, e.g. `C:\PadboardTest`.
+
+**Test mode**: a separate configuration, never yours
+(`%APPDATA%\io.github.hugoambiehl.padboard` is not touched), no tray
+icon, its log in `<dir>\app.log`:
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test"     # an absolute folder
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+Add `$env:PADBOARD_TEST_SYSTEM = '1'` when a section needs real
+actions, real adb and the USB peer check (17, 18); the configuration
+stays in the test folder, but **adb's downloaded copy is shared** with
+the installed Padboard
+(`%LOCALAPPDATA%\io.github.hugoambiehl.padboard\platform-tools`):
+section 17 removes and installs it again (*Installer adb* puts it back).
+Quit the installed Padboard first for 17 and 18 (two Padboard managing
+the same tablet over adb). In test mode the log is the test folder's `app.log`:
+read it wherever a section says `padboard.log`.
+
+**The tablet** for 20: the *Padboard (dev)* build
+(`io.github.hugoambiehl.padboard.dev`, beside the real app, never device
+owner, out of kiosk mode) connects to the PC's port **47390**; the
+installed Padboard and the tablet's real app are not involved:
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-screen"
+$env:PADBOARD_PORT = '47390'
+$env:PADBOARD_SCREEN_SOURCE = 'screen'
+& C:\PadboardTest\padboard-desktop.exe
+# in another PowerShell, adb of the installed Padboard:
+$adb = "$env:LOCALAPPDATA\io.github.hugoambiehl.padboard\platform-tools\adb.exe"
+& $adb reverse tcp:47390 tcp:47390
+& $adb shell am start -n io.github.hugoambiehl.padboard.dev/io.github.hugoambiehl.padboard.MainActivity
+# afterwards
+& $adb shell am force-stop io.github.hugoambiehl.padboard.dev
+& $adb reverse --remove tcp:47390
+```
+
+In this simulated test mode the PC asks *Second écran* every time
+(no USB peer check: never remembered), which is expected.
+
 ## 17. 0.5: "Supprimer adb" while our adb runs (#35)
 
 0.4.0-rc.2 refused *Supprimer adb* with *Accès refusé. (os error 5)*
@@ -1306,26 +1357,20 @@ Microsoft Store apps have no `.exe` to pick: #47 (0.6) lists installed apps inst
 The tablet shows the PC's **main monitor** (a mirror until the extended
 screen, step 4) and its touches move the mouse. Built blind on Linux
 (type-checked against Windows, built and unit-tested by CI's Windows
-job): this section is its first real run. Needs a tablet with Padboard
-0.5 (rc or development build) and Padboard started with the second
-screen on:
+job): this section is its first real run.
 
-```powershell
-$env:PADBOARD_SCREEN_SOURCE = 'screen'
-& "$env:LOCALAPPDATA\Padboard\padboard-desktop.exe"
-```
-
-Then add *Second écran* from the library to a button. Note the numbers
-of `padboard.log` (lines *second screen stream*: fps, ack; *second
+Started as in the preparation (test mode on port 47390, the *Padboard
+(dev)* tablet app). Add *Second écran* from the library to a button. Note the numbers
+of the test folder's `app.log` (lines *second screen stream*: fps, ack; *second
 screen touches*; *second screen pointer*) in the results.
 
 | Step | Do | Expected |
 |---|---|---|
-| Encoder | Start as above | `padboard.log`: *second screen encoders [H264]* (Windows N without the Media Feature Pack: none, and the button says which package is missing) |
+| Encoder | Start as above | `app.log`: *second screen encoders [H264]* (Windows N without the Media Feature Pack: none, and the button says which package is missing) |
 | Question | Press *Second écran* on the tablet | Padboard's window shows *Second écran* « … veut afficher… » (*Refuser* selected); if it stays behind, its taskbar button flashes. *Autoriser* |
 | Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer drawn as a white dot ringed with black; a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
 | Still screen | Leave the PC still for 10 s | The picture stays (sent again twice a second); no stall |
-| Lock and UAC | Win+L then unlock; a UAC prompt | The picture freezes meanwhile, then comes back by itself (`padboard.log`: *duplication lost, starting it again*) |
+| Lock and UAC | Win+L then unlock; a UAC prompt | The picture freezes meanwhile, then comes back by itself (`app.log`: *duplication lost, starting it again*) |
 | CPU | Task Manager while a video plays | Padboard's CPU % (software encoder and CPU conversion: to note; the GPU path is the next step if it is high) |
 | Tap | Tap a button of a window on the tablet | Clicked, where the finger is (check at 100 % and 150 % display scaling) |
 | Hold | Hold still ~0.5 s | Right click menu under the finger |
@@ -1334,6 +1379,42 @@ screen touches*; *second screen pointer*) in the results.
 | Second monitor | With a monitor left of the main one (negative coordinates) | Touches still land on the main monitor at the right place |
 | Elevated window | Tap an administrator window (Task Manager run as admin) | Nothing (Windows refuses input from a normal app to elevated windows: known limit) |
 | Stop | *Arrêter* in the header, then in the tray menu; a long press on a volume key | Back to the buttons each time |
+
+## 21. Before any VDD code: its control pipe (#20, step 4)
+
+What `docs/design/second-screen.md` (section 7) needs answered on
+Windows before Padboard drives Virtual Display Driver. Install VDD by
+hand from its official release (`VirtualDrivers/Virtual-Display-Driver`,
+note the version and the file used), as its README says; remove it at
+the end (Device Manager, then `pnputil /delete-driver <oem#.inf>`).
+
+A PowerShell helper (one command per connection, UTF-16, message mode):
+
+```powershell
+function Send-Vdd([string]$cmd, [switch]$answer) {
+  $p = New-Object IO.Pipes.NamedPipeClientStream('.', 'MTTVirtualDisplayPipe', [IO.Pipes.PipeDirection]::InOut)
+  $p.Connect(2000); $p.ReadMode = [IO.Pipes.PipeTransmissionMode]::Message
+  $b = [Text.Encoding]::Unicode.GetBytes($cmd); $p.Write($b, 0, $b.Length); $p.Flush()
+  if ($answer) { $buf = New-Object byte[] 4096; $n = $p.Read($buf, 0, $buf.Length); [Text.Encoding]::Unicode.GetString($buf, 0, $n) }
+  $p.Dispose()
+}
+Send-Vdd 'PING' -answer   # PONG
+```
+
+| Step | Do | Expected / to note |
+|---|---|---|
+| Reachable | `Send-Vdd 'PING' -answer` in a normal (not elevated) PowerShell | `PONG`: no administrator rights needed |
+| Off | `Measure-Command { Send-Vdd 'SETDISPLAYCOUNT 0' }`; watch *Settings → Display* and `Get-PnpDevice -Class Monitor` | Does the virtual monitor disappear? How long until it does? Do its windows come back to the main monitor? Or does the driver fail (`MaxMonitorsSupported = 0`)? |
+| On | `Measure-Command { Send-Vdd 'SETDISPLAYCOUNT 1' }` | The monitor comes back; time; its resolution (1728×1080 to add to the mode list later) |
+| Reload | `Send-Vdd 'RELOAD_DRIVER'` with the monitor on | Unplugged and plugged back, or nothing? (no `IddCxMonitorDeparture` seen in the reload path) |
+| ACL | Sysinternals `accesschk.exe -lv \pipe\MTTVirtualDisplayPipe` (or `[System.IO.Directory]::GetAccessControl('\\.\pipe\MTTVirtualDisplayPipe')`) | `Everyone` full access, as read in the source? |
+| Other account | `runas /user:<a standard account> powershell`, then `Send-Vdd 'PING' -answer` | Works from another account too (the security note of section 7) |
+| Windows 10 and 11 | The steps above on both, Secure Boot on | Same results; the driver installs with Secure Boot |
+| Bitdefender | During the install and the pipe commands | Any alert, ATC detection or quarantine (note it exactly) |
+
+If `SETDISPLAYCOUNT` cannot turn the monitor off and on, the fallback
+is an administrator prompt at each start of the second screen (never a
+scheduled task running elevated).
 
 ## Known Windows limits
 
