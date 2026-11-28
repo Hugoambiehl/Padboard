@@ -10,9 +10,11 @@
 //!
 //! With `pointer` (touch as mouse, #20 step 3) the session is a
 //! **RemoteDesktop** one holding the ScreenCast source: one question from
-//! the desktop for both, its restore token given to `SelectDevices`; the
-//! pointer then moves on the stream (`NotifyPointerMotionAbsolute`, in the
-//! stream's pixels), clicks and scrolls.
+//! the desktop for both, its restore token given to `SelectDevices`. The
+//! pointer is then driven through **EIS** (`ConnectToEIS`, see `eis.rs`):
+//! `NotifyPointerMotionAbsolute` is refused on a virtual monitor
+//! (xdg-desktop-portal 1.21 checks positions against the stream's size,
+//! which a virtual stream does not have: "Invalid position").
 //!
 //! Every portal call answers through a `Request` object's `Response`
 //! signal; its path is known in advance (sender + `handle_token`), so it is
@@ -73,9 +75,8 @@ pub struct Session {
     pub node: u32,
     /// Token to start the same sharing next time without asking.
     pub restore_token: Option<String>,
-    /// The stream's properties from the portal (diagnostics).
-    #[cfg(test)]
-    properties: HashMap<String, OwnedValue>,
+    /// Matches the stream with its EIS region (portal ScreenCast 5+).
+    pub mapping_id: Option<String>,
 }
 
 impl std::fmt::Debug for Session {
@@ -128,68 +129,17 @@ impl Session {
             .ok_or_else(|| zbus::Error::Failure("no pointer in this session".into()))
     }
 
-    /// Moves the pointer to (`x`, `y`) pixels of the stream.
+    /// A connection to the session's EIS server (the libei protocol) to
+    /// move the pointer. Once used, the portal's `Notify*` methods are not.
     ///
     /// # Errors
     /// Not a RemoteDesktop session, or the portal refused it.
-    pub fn move_to(&self, x: f64, y: f64) -> zbus::Result<()> {
-        self.remote()?
-            .call_method(
-                "NotifyPointerMotionAbsolute",
-                &(
-                    &self.open.handle,
-                    HashMap::<&str, Value>::new(),
-                    self.node,
-                    x,
-                    y,
-                ),
-            )
-            .map(|_| ())
-    }
-
-    /// Presses or releases a button (evdev code: `BTN_LEFT` 0x110…).
-    ///
-    /// # Errors
-    /// Not a RemoteDesktop session, or the portal refused it.
-    pub fn button(&self, code: i32, pressed: bool) -> zbus::Result<()> {
-        self.remote()?
-            .call_method(
-                "NotifyPointerButton",
-                &(
-                    &self.open.handle,
-                    HashMap::<&str, Value>::new(),
-                    code,
-                    u32::from(pressed),
-                ),
-            )
-            .map(|_| ())
-    }
-
-    /// Moves the pointer by (`dx`, `dy`) pixels (diagnostics).
-    ///
-    /// # Errors
-    /// Not a RemoteDesktop session, or the portal refused it.
-    #[cfg(test)]
-    pub fn move_by(&self, dx: f64, dy: f64) -> zbus::Result<()> {
-        self.remote()?
-            .call_method(
-                "NotifyPointerMotion",
-                &(&self.open.handle, HashMap::<&str, Value>::new(), dx, dy),
-            )
-            .map(|_| ())
-    }
-
-    /// Scrolls by (`dx`, `dy`) pixels (positive `dy`: the content moves up).
-    ///
-    /// # Errors
-    /// Not a RemoteDesktop session, or the portal refused it.
-    pub fn scroll(&self, dx: f64, dy: f64) -> zbus::Result<()> {
-        self.remote()?
-            .call_method(
-                "NotifyPointerAxis",
-                &(&self.open.handle, HashMap::<&str, Value>::new(), dx, dy),
-            )
-            .map(|_| ())
+    pub fn connect_to_eis(&self) -> zbus::Result<OwnedFd> {
+        let fd: zbus::zvariant::OwnedFd = self.remote()?.call(
+            "ConnectToEIS",
+            &(&self.open.handle, HashMap::<&str, Value>::new()),
+        )?;
+        Ok(fd.into())
     }
 }
 
@@ -300,6 +250,7 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
         .next()
         .ok_or_else(|| PortalError::Failed("no stream".into()))?;
     tracing::debug!(?properties, "second screen: the portal's stream");
+    let mapping_id = take::<String>(&properties, "mapping_id").ok();
     let restore_token = take::<String>(&started, "restore_token").ok();
     let fd: zbus::zvariant::OwnedFd = portal.call(
         "OpenPipeWireRemote",
@@ -312,8 +263,7 @@ pub fn start(restore: Option<&str>, pointer: bool) -> Result<Session, PortalErro
         fd: fd.into(),
         node,
         restore_token,
-        #[cfg(test)]
-        properties,
+        mapping_id,
     })
 }
 
@@ -390,47 +340,4 @@ where
             .map_err(|e| PortalError::Failed(e.to_string()))?,
     )
     .map_err(|e| PortalError::Failed(format!("{key}: {e}")))
-}
-
-#[cfg(test)]
-mod tests {
-    /// Diagnostics of the pointer on a virtual monitor, with the restore
-    /// token in `PADBOARD_PORTAL_TOKEN` (a file; rewritten with the new
-    /// token). Run by hand:
-    /// `cargo test -p padboard-desktop --lib pointer_probe -- --ignored --nocapture`.
-    #[test]
-    #[ignore = "uses the desktop's portal"]
-    fn pointer_probe() {
-        let file = std::env::var("PADBOARD_PORTAL_TOKEN").unwrap();
-        let token = std::fs::read_to_string(&file).unwrap();
-        let session = super::start(Some(token.trim()), true).unwrap();
-        if let Some(new) = &session.restore_token {
-            std::fs::write(&file, new).unwrap();
-        }
-        eprintln!("PROBE node {} pointer {}", session.node, session.has_pointer());
-        eprintln!("PROBE properties {:?}", session.properties);
-        let session = std::sync::Arc::new(session);
-        let try_at = |label: &str| {
-            for (x, y) in [(864.0, 540.0), (10.0, 10.0), (0.5, 0.5)] {
-                eprintln!("PROBE {label} abs ({x},{y}): {:?}", session.move_to(x, y));
-            }
-            eprintln!("PROBE {label} rel (5,5): {:?}", session.move_by(5.0, 5.0));
-        };
-        try_at("no consumer");
-        let source = crate::screen::gst::GstSource::start(
-            crate::screen::gst::Input::Screen(std::sync::Arc::clone(&session)),
-            crate::screen::StreamFormat {
-                codec: padboard_protocol::VideoCodec::Vp8,
-                width: 1728,
-                height: 1080,
-                fps: 60,
-            },
-        )
-        .unwrap();
-        for wait in [200, 1000, 3000] {
-            std::thread::sleep(std::time::Duration::from_millis(wait));
-            try_at(&format!("streaming +{wait} ms"));
-        }
-        drop(source);
-    }
 }

@@ -26,7 +26,7 @@ use gstreamer_app as gst_app;
 use padboard_protocol::VideoCodec;
 use tokio::sync::mpsc;
 
-use super::touch::{Button, Pointer};
+use super::touch::Pointer;
 use super::{ENCODER_AHEAD, EncodedFrame, FrameSource, StreamFormat};
 
 /// Bitrate over USB (design: 12 Mbit/s; the Wi-Fi adaptation comes later).
@@ -272,36 +272,44 @@ impl GstSource {
 /// Pointer events between two lines of statistics in the log.
 const POINTER_REPORT_EVERY: usize = 100;
 
-/// Moves the portal's pointer, on a thread of its own (each call is a D-Bus
-/// round trip); ends with the source. Logs how long the calls take.
+/// Drives the portal session's pointer through EIS, on a thread of its own
+/// (connecting blocks on the handshake); ends with the source. Logs how
+/// long each input takes to send.
 fn pointer_thread(
     session: Arc<super::portal::Session>,
     format: StreamFormat,
 ) -> Result<std::sync::mpsc::Sender<Pointer>, String> {
     let (tx, rx) = std::sync::mpsc::channel::<Pointer>();
-    let (w, h) = (f64::from(format.width), f64::from(format.height));
     std::thread::Builder::new()
         .name("screen-pointer".into())
         .spawn(move || {
+            let pointer = session
+                .connect_to_eis()
+                .map_err(|e| e.to_string())
+                .and_then(|fd| {
+                    super::eis::EisPointer::connect(
+                        fd,
+                        session.mapping_id.clone(),
+                        (format.width, format.height),
+                    )
+                });
+            let pointer = match pointer {
+                Ok(pointer) => pointer,
+                Err(e) => {
+                    tracing::warn!(error = %e, "second screen: no pointer (EIS)");
+                    return;
+                }
+            };
             let mut times_us: Vec<u64> = Vec::new();
-            let mut failures = 0_usize;
-            let mut last_error = String::new();
+            let mut dropped = 0_usize;
             for input in rx {
                 let started = std::time::Instant::now();
-                let done = match input {
-                    Pointer::MoveTo { x, y } => session.move_to(x * w, y * h),
-                    Pointer::Press(button) => session.button(evdev(button), true),
-                    Pointer::Release(button) => session.button(evdev(button), false),
-                    // The content follows the fingers: down = scroll up.
-                    Pointer::Scroll { dx, dy } => session.scroll(-dx * w, -dy * h),
-                };
-                if let Err(e) = done {
-                    failures += 1;
-                    let error = e.to_string();
-                    // Each new error once; the count in the statistics.
-                    if error != last_error {
-                        tracing::warn!(?input, %error, "second screen: the pointer cannot be moved");
-                        last_error = error;
+                match pointer.apply(input) {
+                    Ok(true) => {}
+                    Ok(false) => dropped += 1,
+                    Err(e) => {
+                        tracing::warn!(error = %e, "second screen: the pointer cannot be moved");
+                        return;
                     }
                 }
                 times_us.push(u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX));
@@ -311,26 +319,18 @@ fn pointer_thread(
                         times_us[((times_us.len() - 1) as f64 * q) as usize] as f64 / 1000.0
                     };
                     tracing::info!(
-                        call_p50_ms = format!("{:.2}", pick(0.5)),
-                        call_p90_ms = format!("{:.2}", pick(0.9)),
-                        failures,
+                        send_p50_ms = format!("{:.2}", pick(0.5)),
+                        send_p90_ms = format!("{:.2}", pick(0.9)),
+                        dropped,
                         "second screen pointer"
                     );
                     times_us.clear();
-                    failures = 0;
+                    dropped = 0;
                 }
             }
         })
         .map_err(|e| e.to_string())?;
     Ok(tx)
-}
-
-/// Linux input codes (`BTN_LEFT`, `BTN_RIGHT`).
-fn evdev(button: Button) -> i32 {
-    match button {
-        Button::Left => 0x110,
-        Button::Right => 0x111,
-    }
 }
 
 impl Input {
