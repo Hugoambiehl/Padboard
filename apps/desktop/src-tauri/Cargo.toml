@@ -71,6 +71,13 @@ zbus = { version = "5.19.0", default-features = false, features = ["blocking-api
 # Ubuntu 22.04 (GStreamer 1.20) and must start there.
 gstreamer = { version = "~0.24.5", default-features = false }
 gstreamer-app = { version = "~0.24.5", default-features = false }
+# Touch as mouse on the second screen (#20 step 3): the portal's
+# RemoteDesktop session through EIS (libei protocol, pure Rust, MIT): the
+# portal refuses absolute positions on a virtual monitor through its
+# Notify* methods (it gives the stream no size).
+reis = { version = "0.7.1", default-features = false }
+# EIS event times (CLOCK_MONOTONIC); already a dependency of reis.
+rustix = { version = "1.1.6", default-features = false, features = ["std", "time"] }
 
 [target.'cfg(windows)'.dependencies]
 # Dark tray menu (uxtheme's SetPreferredAppMode, see tray.rs).
