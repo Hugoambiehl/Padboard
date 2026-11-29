@@ -1416,6 +1416,195 @@ If `SETDISPLAYCOUNT` cannot turn the monitor off and on, the fallback
 is an administrator prompt at each start of the second screen (never a
 scheduled task running elevated).
 
+### 0.5 session results, sections 17 to 21 (reported 2026-11-28)
+
+Windows 11 Home build 26300, Ryzen 7 5800X (16 threads), RTX 4060
+(driver 32.0.16.2140), two LG UltraGear 1920×1080 (DISPLAY1 main at
+(0,0), DISPLAY2 at (1920,0), 100 % scaling), a Parsec Virtual Display
+Adapter installed (no monitor), Secure Boot on, Bitdefender active.
+Build: artefact `padboard-windows-installer` of CI run 46163510597
+(`d51d5cf`, before #64), zip SHA-256 `a8425989…e17997` (= GitHub's
+digest), `padboard-desktop.exe` (0.5.0-dev) extracted with 7-Zip into
+`C:\PadboardTest`, SHA-256 `e724ce74…73fadd`; nothing installed. Test
+mode only (`%TEMP%\padboard-test` for 17–19 with
+`PADBOARD_TEST_SYSTEM=1`, `%TEMP%\padboard-test-screen` for 20), port
+47390; the installed Padboard was not running. No simulated input on
+the PC: the tester clicked; adb gestures on the tablet only outside the
+second screen. Bitdefender: 0 difference (quarantine, ATC, firewall)
+and no alert from the start to the end, VDD included. Sound unchanged
+(checked by the tester: Logitech PRO X 100 %, Shure MV6 94 %, nothing
+muted; no audio action run).
+
+Before 17: Touch Portal's leftover adb server (28.0.3, both 1.0.41) was
+stopped with its own `adb kill-server` (tester's consent); Padboard was
+started with a `PATH` without Touch Portal's and WinGet's adb, so it ran
+its own copy (37.0.3).
+
+**17. "Supprimer adb" while our adb runs: OK.**
+
+- *Busy copy*: `adb -s <serial> shell sleep 3`, then the click: *adb on
+  hold*, *our adb server stopped* (+0.16 s; stopping the server also
+  ends the `sleep` client), *platform-tools removed* (+18 ms), *adb hold
+  released*; no retry needed, no error, no `platform-tools.removing`.
+  Same with `sleep 30`: the client dies with the server, removal in
+  0.16 s. So a running adb **command** never keeps the copy busy.
+- *Still in use*: reproduced instead with a file handle on `adb.exe`
+  without delete sharing for 30 s (`[IO.File]::Open(…, FileShare.Read)`,
+  like another tool holding it): 21 tries every 0.25 s over 5.03 s
+  (*platform-tools in use, trying again: Accès refusé (os error 5)*),
+  then *platform-tools still in use, left whole* (WARN); the card showed
+  the clear message (*adb n’a pas pu être supprimé : un de ses fichiers
+  est encore utilisé…*), not *os error 5*; the folder stayed whole (13
+  files); USB back 8 s later. Once the handle was closed, **Supprimer
+  adb** worked (0.17 s).
+- *Another program's server*: Touch Portal running, its adb serving
+  5037: *adb server started by another program: left running*, removal
+  in 15 ms, Touch Portal's server kept running and the tablet even stayed
+  connected.
+- *Back*: *Installer adb…* each time without error (1.5–2.2 s). At the
+  end the shared copy is identical to the one before the session (13
+  files, same SHA-256s), the 10 `.exe`/`.dll` with a valid "Google LLC"
+  Authenticode signature.
+- Seen: the test instance writes its WebView2 data into the installed
+  app's `%LOCALAPPDATA%\io.github.hugoambiehl.padboard\EBWebView` (same
+  identifier); `%APPDATA%` untouched.
+
+**18. Only the adb server may connect to the USB port: OK** (one check
+not reported).
+
+- *Padboard's adb*: *USB connection from the adb server* with its PID;
+  card empty.
+- *The SDK's adb*: no Android Studio on this PC; WinGet's
+  Google.PlatformTools (37.0.3, signed by Google) chosen with *Choisir
+  l’emplacement d’adb…*. Same server version, so the running server (our
+  copy's) was reused at first; after `kill-server`, Padboard started
+  WinGet's adb as the server (PID 28876): connected, no refusal.
+- *Touch Portal running*: its adb (PID 31236) owning 5037, Padboard
+  started after it: connected, *USB connection from the adb server
+  pid=31236*.
+- *Another program*: `TcpClient('127.0.0.1', 47390)` (the test port)
+  from PowerShell: closed at once, *USB connection refused: not opened by
+  the adb server pid=36228 program=…\powershell.exe* (WARN); the card:
+  *Connexion au port USB refusée : elle venait de
+  C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe (PID 36228),
+  pas du serveur adb.* The tablet stayed connected.
+- *Back*: unplugged and plugged back: connected over USB. The refusal
+  leaving the card after 5 minutes was not reported.
+- Found: *Recherche automatique* shows only when the chosen adb is
+  missing (`UsbCard.vue`, `v-if="chosenMissing"`): once a location is
+  chosen and exists, the UI has no way back to the automatic search
+  (here: Padboard's copy chosen by path instead).
+
+**19. "Lancer une application": OK** (reported by the tester: dialog,
+suggestion, test, site). A desktop shortcut (`Project Aeternum.lnk`)
+became the button (row 3, column 4); pressed from the tablet: *action
+executed kind="open"*, the program started.
+
+**20. Second screen and touch as mouse: problems.** Works until the
+first lock, then never starts again.
+
+- *Encoder*: no *second screen encoders* line on Windows: it is logged
+  on Linux only (`lib.rs`, `cfg(target_os = "linux")`). The Windows path
+  is Microsoft's software H.264 MFT (`CLSID_MSH264EncoderMFT`) with CPU
+  conversion, H.264 1728×1080 @ 60 asked.
+- *Question*: Padboard's window came to the front with *Refuser*
+  selected. A question left unanswered was refused after 60 s; *Autoriser*
+  took 1.2 s to the capture.
+- *Picture*: DISPLAY1, the main monitor, not Parsec (tablet
+  screenshots compared), black bars above and below, picture current
+  within a few seconds. Capture is output 0 of the default adapter
+  (`EnumOutputs(0)`), which happened to be the main monitor here.
+- *Still screen*: 3.1–3.8 frames/s in the reports (the 2 repeats a
+  second plus small changes), acks p50 20–30 ms, p90 60–64 ms; Padboard
+  1.0 % CPU of the PC (16 % of a core).
+- *Video* (Big Buck Bunny 1080p 60 fps, VLC full screen on DISPLAY1):
+  **14.5–18.8 frames/s** instead of ~60 (reports every 300 frames),
+  acks p50 17–56 ms, p90 60 ms, waiting for credit p50 up to 30 ms;
+  Padboard **5.0 % of the PC = 80 % of one core**, nearly all on one
+  thread. Lag visible on the tablet. To look at: the CPU path (BGRA →
+  NV12 + software encoder) on one core, and acks at 60 ms p90 against
+  23 ms on Linux (tablet decoding this encoder's stream slower?).
+- *Lock*: **the stream ends** instead of coming back. Win+L at 18:45:43:
+  *duplication lost, starting it again*, the new duplication refused
+  (*Accès refusé 0x80070005*, normal on the lock screen), then the loop
+  calls `AcquireNextFrame` on the old, lost duplication again, gets
+  *invalid call* (not `DXGI_ERROR_ACCESS_LOST`) and stops (*capture
+  failed*, `SourceEnded`): `screen/windows.rs` keeps the lost capture
+  when re-creating fails, so any second failure is fatal. It should keep
+  retrying until the duplication comes back.
+- *After the lock*: **every start fails** 30–35 ms after the capture
+  started: *encoding failed: Mémoire tampon insuffisante
+  (0xC00D36B1, MF_E_BUFFERTOOSMALL)*, then *stream ended SourceEnded*
+  (5 tries, including a new process, a video playing, and answering by
+  keyboard without moving the mouse). Not explained; candidate: a first
+  frame with only a pointer update (`LastPresentTime == 0`) sets
+  `have_picture` while the NV12 picture is still empty, so a 0-byte
+  sample goes to the encoder. To log (picture size, `cbSize`) before
+  the next run.
+- *UAC*, *Tap*, *Hold*, *Drag*, *Two fingers*, *Second monitor* (none
+  on the left here; 150 % not tried), *Elevated window*, *Stop*: **not
+  done**, blocked by the above.
+
+**21. VDD's control pipe: answered, `SETDISPLAYCOUNT 0` does not turn
+the monitor off.**
+
+- Package: latest release **25.7.23** (2025-07-23),
+  `VirtualDisplayDriver-x86.Driver.Only.zip`, SHA-256
+  `e24210692b442b39af763536330ce78b423f19342b7a7792c26de3944e418b3a`
+  (= GitHub's digest). Despite "x86", the x64 driver **24.12.24**
+  (`DriverVer 11.30.4.434`), files identical to 25.5.2's
+  `Signed-Driver-v24.12.24-x64.zip`. `MttVDD.dll` and `mttvdd.cat`:
+  valid Authenticode, signer *SignPath Foundation* (Lewes, Delaware),
+  issuer *GlobalSign GCC R45 CodeSigning CA 2020*, DigiCert timestamp.
+  Installed by the tester as administrator: `vdd_settings.xml` copied to
+  `C:\VirtualDisplayDriver`, `pnputil /add-driver MttVDD.inf /install`
+  (`oem142.inf`), then the device with `hdwwiz` (*Disque fourni*):
+  `ROOT\DISPLAY\0001`, monitor *VDD by MTT* at (3840,0), **800×600**.
+  Secure Boot on: installed without trouble. **Parsec**
+  (`ROOT\DISPLAY\0000`) stayed OK throughout.
+- *Reachable*: the pipe opens from a normal PowerShell (no
+  administrator rights), but it is in **byte mode** (not message) and
+  **`PING` gets no answer** (0 bytes, closed) on the published 24.12.24
+  build; nor do `IDDCXVERSION`, `GETSETTINGS`, `GETALLGPUS`,
+  `GETASSIGNEDGPU`. The `master` source read for section 7 is newer
+  than the published driver.
+- *Off*: `SETDISPLAYCOUNT 0` (sent in 14 ms) writes `<count>0</count>`
+  and reloads: the monitor is gone at +1.6 s but **comes back at
+  +2.2 s** (new `DISPLAYn`). It cannot turn the monitor off.
+- *On*: `SETDISPLAYCOUNT 1`: gone at +1.1 s, back at +2.1 s, 800×600:
+  **1728×1080 is not in the default mode list**; to be written into
+  `vdd_settings.xml` at install.
+- *Reload*: `RELOAD_DRIVER` really unplugs and plugs the monitor back
+  (gone +1.6 s, back +2.2 s, new `DISPLAYn`).
+- *ACL*: `O:LSG:LSD:(A;;FA;;;WD)`: Everyone full access, owner
+  LocalService, as read in the source.
+- *Other account*: not done (the only other accounts are disabled; not
+  enabled for this). *Windows 10*: not done (Windows 11 only).
+- *Without administrator rights, from Windows itself*: *Settings →
+  Display → Disconnect this display* on the virtual monitor detached it
+  from the desktop (DISPLAY1 and DISPLAY2 left), the adapter stayed
+  installed and OK, the monitor still present for Windows; *Connect*
+  brought it back at once as the same `DISPLAY42`, same place, no
+  reload. **Padboard could do the same with `SetDisplayConfig` (CCD,
+  topology of the virtual path) without any administrator prompt**:
+  to be evaluated by the Linux session (instead of the fallback above).
+- Removed after the tests: `pnputil /remove-device "ROOT\DISPLAY\0001"`
+  and `pnputil /delete-driver oem142.inf /uninstall` (by the tester,
+  as administrator). No virtual monitor on the desktop, no `mttvdd` in
+  the driver store, no pipe, Parsec and the RTX 4060 OK. Left: the
+  non-present monitor entry *Generic Monitor (VDD by MTT)* (as for any
+  unplugged monitor) and `C:\VirtualDisplayDriver` (removed by the
+  tester).
+
+Afterwards: test instances and the *Padboard (dev)* app stopped,
+`adb reverse --remove tcp:47390`, `adb reverse tcp:47321 tcp:47321`
+(Touch Portal's `tcp:13145` untouched). The tablet was found out of
+kiosk mode at the start of section 20 (`dpm list-owners`: no owners),
+not by this session. Left on the PC for the tester to delete:
+`D:\padboard-05-tests` (build, logs, screenshots, test video, VDD
+packages), `C:\PadboardTest`, `%TEMP%\padboard-test`,
+`%TEMP%\padboard-test-screen`, `%TEMP%\padboard-edge`.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
