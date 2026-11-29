@@ -262,3 +262,64 @@ fn the_virtual_desktop_spans_0_to_65535() {
     assert_eq!(absolute(monitor, 0.0, 0.0), (0, 0));
     assert_eq!(absolute(monitor, 1.0, 1.0), (65535, 65535));
 }
+
+/// The names of the DLLs a PE file imports: (at load, delay-loaded).
+fn imports(pe: &[u8]) -> (Vec<String>, Vec<String>) {
+    let u16_at = |at: usize| u16::from_le_bytes([pe[at], pe[at + 1]]) as usize;
+    let u32_at = |at: usize| u32::from_le_bytes(pe[at..at + 4].try_into().unwrap()) as usize;
+    let header = u32_at(0x3c);
+    assert_eq!(&pe[header..header + 4], b"PE\0\0");
+    let sections = u16_at(header + 6);
+    let optional = header + 24;
+    assert_eq!(u16_at(optional), 0x20b, "PE32+");
+    let directory = |index: usize| u32_at(optional + 112 + index * 8);
+    let table = optional + u16_at(header + 20);
+    let offset = |rva: usize| -> usize {
+        (0..sections)
+            .map(|i| table + i * 40)
+            .find_map(|s| {
+                let (va, size) = (u32_at(s + 12), u32_at(s + 8).max(u32_at(s + 16)));
+                (va..va + size)
+                    .contains(&rva)
+                    .then(|| rva - va + u32_at(s + 20))
+            })
+            .expect("RVA outside the sections")
+    };
+    let name = |rva: usize| {
+        let start = offset(rva);
+        let end = start + pe[start..].iter().position(|&b| b == 0).unwrap();
+        String::from_utf8_lossy(&pe[start..end]).to_ascii_lowercase()
+    };
+    // Import descriptors: 20 bytes, the name at 12; delay ones: 32 bytes,
+    // the name at 4; both lists end with a zeroed entry.
+    let list = |rva: usize, size: usize, at: usize| -> Vec<String> {
+        if rva == 0 {
+            return Vec::new();
+        }
+        let start = offset(rva);
+        (0..)
+            .map(|i| start + i * size)
+            .take_while(|&entry| pe[entry..entry + size].iter().any(|&b| b != 0))
+            .map(|entry| name(u32_at(entry + at)))
+            .collect()
+    };
+    (list(directory(1), 20, 12), list(directory(13), 32, 4))
+}
+
+#[test]
+fn media_foundation_is_delay_loaded() {
+    // This test binary is linked like the app (build.rs): Padboard must
+    // start on Windows N without Media Foundation.
+    let pe = std::fs::read(std::env::current_exe().unwrap()).unwrap();
+    let (load, delayed) = imports(&pe);
+    assert!(load.iter().any(|n| n == "kernel32.dll"), "{load:?}");
+    assert!(
+        !load.iter().any(|n| n == "mfplat.dll"),
+        "imported at load: {load:?}"
+    );
+    assert!(
+        delayed.iter().any(|n| n == "mfplat.dll"),
+        "not delay-loaded: {delayed:?}"
+    );
+    assert!(media_foundation(), "mfplat.dll is on this Windows");
+}

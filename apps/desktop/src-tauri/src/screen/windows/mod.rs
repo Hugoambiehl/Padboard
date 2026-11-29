@@ -45,6 +45,7 @@ use windows::Win32::Media::MediaFoundation::{
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
 };
+use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_MOUSE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL,
     MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
@@ -53,6 +54,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
 };
+use windows::core::w;
 
 use self::capture::{Duplication, Gpu};
 use self::convert::Converter;
@@ -86,9 +88,29 @@ struct Equipment {
     software: bool,
 }
 
+/// Media Foundation's DLL is there: missing from Windows N without the
+/// Media Feature Pack. It is delay-loaded (`build.rs`): calling it while
+/// missing would crash, so every use checks this first.
+fn media_foundation() -> bool {
+    static PRESENT: OnceLock<bool> = OnceLock::new();
+    *PRESENT.get_or_init(|| {
+        // SAFETY: loads a system DLL by name from System32 only; kept
+        // loaded for the process's life.
+        let loaded =
+            unsafe { LoadLibraryExW(w!("mfplat.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) };
+        if let Err(e) = &loaded {
+            tracing::warn!(error = %e, "second screen: Media Foundation is missing (Windows N without the Media Feature Pack?)");
+        }
+        loaded.is_ok()
+    })
+}
+
 fn equipment() -> &'static Equipment {
     static EQUIPMENT: OnceLock<Equipment> = OnceLock::new();
     EQUIPMENT.get_or_init(|| {
+        if !media_foundation() {
+            return Equipment::default();
+        }
         // COM on a thread of its own: the caller's apartment is unknown.
         let found = std::thread::spawn(|| {
             com_init();
@@ -287,6 +309,12 @@ impl Shared {
 type Ready = std::sync::mpsc::Sender<Result<Arc<Mutex<Geometry>>, String>>;
 
 fn capture_thread(format: StreamFormat, shared: &Shared, ready: &Ready) {
+    if !media_foundation() {
+        let _ = ready.send(Err(
+            "Media Foundation is missing: install the Media Feature Pack (Windows N)".to_owned(),
+        ));
+        return;
+    }
     com_init();
     // SAFETY: Media Foundation's start-up, balanced by the process's end.
     if let Err(e) = unsafe { MFStartup(MF_VERSION, MFSTARTUP_FULL) } {
