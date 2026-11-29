@@ -115,7 +115,38 @@ pub fn bgra_to_nv12(screen: Screen<'_>, dst_w: u32, dst_h: u32, fit: Fit, out: &
 
 /// Radius of the pointer drawn in the picture (Desktop Duplication leaves
 /// the pointer out of its pictures): a white dot ringed with black.
-const POINTER_RADIUS: i64 = 7;
+pub const POINTER_RADIUS: i64 = 7;
+
+/// One row of the pointer: `dy` below its centre, its first pixel `dx`
+/// from it, then each pixel white (`true`) or black.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PointerRow {
+    pub dy: i64,
+    pub dx: i64,
+    pub white: Vec<bool>,
+}
+
+/// The pointer of `radius` as rows (a disc, its 2-pixel rim black), the
+/// same on the CPU picture and on the GPU's.
+#[must_use]
+pub fn pointer_rows(radius: i64) -> Vec<PointerRow> {
+    let inner = radius - 2;
+    (-radius..=radius)
+        .map(|dy| {
+            let half = (0..=radius)
+                .rev()
+                .find(|dx| dx * dx + dy * dy <= radius * radius)
+                .unwrap_or(0);
+            PointerRow {
+                dy,
+                dx: -half,
+                white: (-half..=half)
+                    .map(|dx| dx * dx + dy * dy <= inner * inner)
+                    .collect(),
+            }
+        })
+        .collect()
+}
 
 /// Draws the pointer at (`x`, `y`) pixels of the NV12 `picture`
 /// (`width` × `height`), clipped to it.
@@ -125,15 +156,17 @@ pub fn draw_pointer(picture: &mut [u8], width: u32, height: u32, x: i64, y: i64)
         return;
     }
     let (luma, chroma) = picture.split_at_mut((w * h) as usize);
-    for dy in -POINTER_RADIUS..=POINTER_RADIUS {
-        for dx in -POINTER_RADIUS..=POINTER_RADIUS {
-            let d2 = dx * dx + dy * dy;
-            let (px, py) = (x + dx, y + dy);
-            if d2 > POINTER_RADIUS * POINTER_RADIUS || px < 0 || py < 0 || px >= w || py >= h {
+    for row in pointer_rows(POINTER_RADIUS) {
+        let py = y + row.dy;
+        if py < 0 || py >= h {
+            continue;
+        }
+        for (i, &white) in row.white.iter().enumerate() {
+            let px = x + row.dx + i as i64;
+            if px < 0 || px >= w {
                 continue;
             }
-            let inner = POINTER_RADIUS - 2;
-            luma[(py * w + px) as usize] = if d2 <= inner * inner { 235 } else { 16 };
+            luma[(py * w + px) as usize] = if white { 235 } else { 16 };
             // No colour under the pointer.
             let at = ((py / 2) * w + (px & !1)) as usize;
             if let Some(uv) = chroma.get_mut(at..at + 2) {
@@ -241,6 +274,23 @@ mod tests {
         draw_pointer(&mut picture, 32, 32, 0, 31);
         assert_eq!(picture[31 * 32], 235);
         draw_pointer(&mut picture, 32, 32, -100, 500);
+    }
+
+    #[test]
+    fn the_pointer_rows_make_a_ringed_disc() {
+        let rows = pointer_rows(POINTER_RADIUS);
+        assert_eq!(rows.len(), 15);
+        // The middle row: 15 pixels, 2 black on each side.
+        let middle = &rows[7];
+        assert_eq!((middle.dy, middle.dx, middle.white.len()), (0, -7, 15));
+        assert!(!middle.white[0] && !middle.white[1] && middle.white[2]);
+        assert!(middle.white[7] && middle.white[12] && !middle.white[13]);
+        // Top and bottom: black only, and symmetric.
+        assert!(rows[0].white.iter().all(|&w| !w));
+        for (top, bottom) in rows.iter().zip(rows.iter().rev()) {
+            assert_eq!((top.dx, &top.white), (bottom.dx, &bottom.white));
+            assert_eq!(top.white.len() as i64, -2 * top.dx + 1);
+        }
     }
 
     #[test]
