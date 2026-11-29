@@ -82,23 +82,48 @@ at 1728×1080, so no bars.
 - **Cursor**: composited into the frame by us (Duplication gives it apart).
 - Everything through the `windows` crate already in use (MIT/Apache-2.0).
   Patents: the H.264 encoders are licensed with Windows.
-- **Built first** (2026-11-28, `screen/windows.rs`), the simple path,
-  to measure before the GPU one: Desktop Duplication of output 0 (the
-  main monitor, a mirror until step 4), copied to a staging texture,
-  fitted and converted to NV12 **on the CPU** (`picture.rs`, tested on
-  Linux), the pointer drawn as a dot (`draw_pointer`, from the frame's
-  pointer position), Microsoft's **software** H.264 MFT (synchronous;
-  low latency, CBR, GOP 120; parameter sets repeated before key frames,
-  `h264.rs`); a still screen's picture sent again every 500 ms; lost
-  duplication (lock screen, UAC, mode change) started again. Touches:
-  `SendInput` absolute on the virtual desktop
-  (`MOUSEEVENTF_VIRTUALDESK`), through the same fit. Type-checked on the
-  Linux PC against `x86_64-pc-windows-msvc` (a scratch crate around the
-  module; the desktop crate itself cannot be checked there: `ring`
-  needs MSVC), built and unit-tested by CI's Windows job (an encoder
-  test that skips when the runner has no Media Foundation). Next, after
-  Hugo's measurements (Windows test plan, section 20): the GPU video
-  processor and the hardware MFTs, the real pointer shape.
+- **Built first** (2026-11-28), the simple path, to measure: Desktop
+  Duplication of output 0 of the default adapter, fitted and converted
+  to NV12 **on the CPU** (`picture.rs`), Microsoft's **software** H.264
+  MFT. Measured on Hugo's PC (Windows test plan, section 20: Ryzen 7
+  5800X, RTX 4060, 2026-11-28): **15–19 frames/s on a 60 fps video for
+  80 % of one core**, acks p90 60 ms; and after the first lock the
+  stream ended (the lost duplication was kept when making a new one
+  failed), then every start failed with `MF_E_BUFFERTOOSMALL` (a first
+  frame carrying only a pointer update left the picture empty).
+- **Now** (2026-11-29, `screen/windows/`): the device is made on the
+  card that shows the main monitor (`capture.rs`: the output at the
+  virtual desktop's origin, found among all adapters; video support
+  when the card has it). Its **video processor** scales into the fit
+  (black bars from the background colour) and converts BGRA → NV12
+  BT.601 limited range (`convert.rs`); the pointer is painted on a copy
+  of the captured picture, row by row (`picture::pointer_rows`, shared
+  with the CPU path). The card's **hardware MFT** (`encoder.rs`, listed
+  with `MFTEnum2` for the adapter's LUID: NVENC, Quick Sync, AMF),
+  asynchronous, D3D11-aware (`IMFDXGIDeviceManager`), takes the NV12
+  textures (a ring of `ENCODER_AHEAD + 2`); its events (need input,
+  have output) are read by a thread of its own, which sends the frames.
+  Fallbacks, logged: the software MFT fed with the GPU's picture read
+  back; the CPU conversion when the card has no video processor; the
+  software MFT takes over if the hardware one fails or gives nothing
+  for 1 s. A lost duplication is dropped and made again with growing
+  waits (100 ms → 1 s, the thread attached to the input desktop first,
+  as Microsoft's sample does), the last picture repeated meanwhile, at
+  the monitor's new size if it changed; only a removed device ends the
+  stream. The first frame of each duplication is always copied, and the
+  software encoder refuses a picture of the wrong size. Logged: the
+  launch line *second screen encoders* (card, GPU conversion, hardware
+  encoders, software encoder), the pipeline chosen at each start, the
+  duplication's mode and the first picture's size and format, the
+  encoder's negotiated types and buffer sizes. Touches: `SendInput`
+  absolute on the virtual desktop (`MOUSEEVENTF_VIRTUALDESK`), through
+  the fit of the current duplication. Type-checked on the Linux PC
+  against `x86_64-pc-windows-msvc` (a scratch crate around the module;
+  the desktop crate itself cannot be checked there: `ring` needs MSVC),
+  built and unit-tested by CI's Windows job (software encoder, GPU
+  conversion and pointer on WARP when the runner's card has no video
+  support, hardware encoder skipped without one). Windows test plan,
+  section 22. Not done: the real pointer shape (a dot), the hotspot.
 
 ### Linux
 
@@ -415,9 +440,12 @@ Hugo on Windows.**
   `platform-tools-pin.sh`); each `.dll`, `.cat`, `.sys` checked for a
   valid Authenticode signature by the SignPath Foundation (signer **and**
   issuer). The latest release (25.7.23, 2025-07-23) ships
-  `VirtualDisplayDriver-x86.Driver.Only.zip`; the x64 "driver only"
-  package to pin is to be identified at that time (25.5.2 had
-  `Signed-Driver-v24.12.24-x64.zip`).
+  `VirtualDisplayDriver-x86.Driver.Only.zip`: despite its name, the x64
+  driver **24.12.24** (`DriverVer 11.30.4.434`), the same files as
+  25.5.2's `Signed-Driver-v24.12.24-x64.zip`; signer SignPath
+  Foundation, issuer GlobalSign GCC R45 CodeSigning CA 2020 (checked by
+  Hugo, Windows test plan section 21). It installs with Secure Boot on;
+  Bitdefender said nothing.
 - **Dialog first**: what it is (a virtual monitor driver, a separate
   project), MIT and MS-PL, not made by Padboard, an administrator prompt
   follows, how to remove it.
@@ -427,7 +455,9 @@ Hugo on Windows.**
   with SetupAPI (`SetupDiCreateDeviceInfo` + `DIF_REGISTERDEVICE` +
   `UpdateDriverForPlugAndPlayDevices`). Removal from Padboard: device
   removed, `pnputil /delete-driver`.
-- **Mode list** written to VDD's settings (1728×1080 @ 60 first).
+- **Mode list** written to `vdd_settings.xml` at install (1728×1080 @
+  60 first): the published driver starts at **800×600** and 1728×1080 is
+  not in its default list (section 21).
 
 ### Turning the monitor on and off
 
@@ -451,8 +481,15 @@ The virtual monitor should exist only while the second screen runs
 - Settings live in `C:\VirtualDisplayDriver\vdd_settings.xml` (path
   from the registry), written by the driver itself.
 
-So `SETDISPLAYCOUNT` could turn the monitor on and off without
-elevation. To check on Windows before any code:
+**Checked on Windows** (2026-11-28, Windows test plan section 21, the
+published driver 24.12.24): the pipe opens without administrator
+rights (Everyone, full access, as read), but it is in **byte mode** and
+**`PING` gets no answer**, nor `IDDCXVERSION`, `GETSETTINGS`,
+`GETALLGPUS`, `GETASSIGNEDGPU`: the `master` source read above is newer
+than the published driver. `SETDISPLAYCOUNT 0` writes the count and
+reloads, but the monitor **comes back** 0.6 s later; `RELOAD_DRIVER`
+unplugs and plugs it back (≈ 2 s). **The pipe cannot turn the monitor
+off.** The questions it was meant to answer:
 
 1. Does `SETDISPLAYCOUNT 0` work (the adapter is initialised with
    `MaxMonitorsSupported = numVirtualDisplays`: 0 may fail), and does a
@@ -472,11 +509,45 @@ string it builds and may crash the driver host. That is a property of
 VDD, said in the dialog ("a separate project with its own control
 channel"), and a reason to offer its removal from Padboard.
 
-**If the pipe cannot do it**: **an administrator prompt at each start**
-of the second screen (disable / enable the device through an elevated
-Padboard), rather than a monitor plugged in for good. **No scheduled
-task running elevated** to avoid the prompt: Bitdefender ATC flags that
-pattern.
+**Instead: detach and attach the monitor with `SetDisplayConfig`
+(CCD)**, to evaluate. Hugo saw (section 21) that *Settings → Display →
+Disconnect this display* on the virtual monitor detaches it from the
+desktop **without administrator rights and without reloading the
+driver**: the adapter stays installed, the monitor present for Windows,
+its windows go back to the other monitors; *Connect* brings it back at
+once, the same `DISPLAYn`, at the same place. Settings does that with
+the Connecting and Configuring Displays API, which a standard user may
+call; so can Padboard:
+
+- **Install once** (administrator, the dialog above): driver, device,
+  `vdd_settings.xml` with 1728×1080 @ 60. Then the monitor is
+  **detached** at once, and kept detached outside sharing.
+- **Find it**: `QueryDisplayConfig(QDC_ALL_PATHS)`, then for each path
+  `DisplayConfigGetDeviceInfo(DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME)`:
+  VDD's target is the monitor named *VDD by MTT*
+  (`monitorFriendlyDeviceName`, as Hugo saw it; its `monitorDevicePath`
+  to be noted in the check below), never found by its `DISPLAYn` (it
+  changes on a reload).
+- **Attach** when the second screen starts: that path marked
+  `DISPLAYCONFIG_PATH_ACTIVE` with a source mode of 1728×1080 placed
+  right of the main monitor (top aligned), the others unchanged;
+  `SetDisplayConfig(SDC_APPLY | SDC_USE_SUPPLIED_DISPLAY_CONFIG |
+  SDC_ALLOW_CHANGES | SDC_SAVE_TO_DATABASE)`; then Desktop Duplication
+  of that output. **Detach** when it stops: the path inactive, applied
+  the same way.
+- **Left attached** (Padboard killed, crash): detached at Padboard's
+  launch and when sharing stops; a launch never attaches it.
+- **To check on Windows** (a section of the test plan, before any
+  code): from a normal (not elevated) process, attach and detach by
+  CCD; how long each takes; where windows go; that the position and
+  1728×1080 hold across attach / detach and a reboot; what Windows
+  does with a topology saved while it was attached (`SDC_SAVE_TO_DATABASE`
+  or not); Windows 10 and 11; Bitdefender.
+- **Fallback** if CCD cannot do it: an administrator prompt at each
+  start (disable / enable the device through an elevated Padboard),
+  rather than a monitor attached for good. **Never a scheduled task
+  running elevated** to avoid the prompt: Bitdefender ATC flags that
+  pattern.
 
 ## 8. Protocol changes (`crates/protocol`)
 
@@ -533,6 +604,10 @@ added (`gstreamer-rs`' MSRV to check: section 10).
    Everyone, `SETDISPLAYCOUNT`); no elevated scheduled task; failing
    the pipe, an administrator prompt at each start rather than a monitor
    plugged in for good. No VDD code before Hugo's checks on Windows.
+   *Updated 2026-11-29*: the published driver's pipe answers nothing
+   and `SETDISPLAYCOUNT 0` cannot turn the monitor off (section 7);
+   Hugo asked to evaluate detaching it with `SetDisplayConfig` (CCD)
+   instead, the administrator prompt staying the last resort.
 4. **Leaving the second screen**: no top-right handle (Windows' close
    button). Long press on a volume key, stop from the PC, maybe a
    hold-only tab at the top centre, tried on the tablet.
@@ -591,11 +666,11 @@ second.
 
 ### Remaining (2026-11-28)
 
-1. **Windows, first real run** (Windows test plan, section 20): the
-   CPU path built first (software MFT, CPU conversion) to measure; then
-   the GPU video processor and the hardware MFTs (hybrid laptops:
-   Duplication on the adapter that owns the output; some hardware MFTs
-   refuse low latency or CBR); the real pointer shape instead of a dot.
+1. **Windows, second run** (Windows test plan, section 22): the GPU
+   path (video processor, hardware MFT on the monitor's card), the
+   recovery after a lock or UAC, the logs of the `MF_E_BUFFERTOOSMALL`
+   case if it comes back; some hardware MFTs refuse low latency or CBR
+   (logged, kept); the real pointer shape instead of a dot.
 2. **Linux encoders**: VA-API H.264 encode missing on some setups; VP8
    costs about half a core at 60 fps (measured). `VIRTUAL` source on
    GNOME and KDE 6 only.
@@ -612,8 +687,9 @@ second.
 7. **Antivirus**: a program that captures the screen and injects input
    looks like remote-control software; VirusTotal checks of the rc
    builds, as usual.
-8. **VDD checks on Windows** (section 7; commands in the Windows test
-   plan, section 21), then the extended screen on Windows.
+8. **VDD** (section 7): the pipe checked (section 21: no answer, no
+   off); next, detaching the monitor with `SetDisplayConfig` (CCD),
+   checked on Windows before any code; then the extended screen.
 9. **Portal bug** (absolute pointer refused on a virtual stream):
    [xdg-desktop-portal#2077](https://github.com/flatpak/xdg-desktop-portal/issues/2077),
    fix in [#2078](https://github.com/flatpak/xdg-desktop-portal/pull/2078);

@@ -323,14 +323,26 @@ SM-T580, always measure in release builds.
   `reis` crate, MIT): the portal's `NotifyPointerMotionAbsolute` refuses
   every position on a virtual monitor (no stream size). Windows:
   `SendInput` absolute on the virtual desktop (`screen/windows.rs`).
-- **Second screen on Windows** (`screen/windows.rs`): Desktop Duplication of the main
-  monitor, fitted to the picture and converted to NV12 on the CPU
-  (`screen/picture.rs`, pure, tested on Linux), the pointer drawn
-  (duplication leaves it out), Microsoft's software H.264 MFT (low
-  latency, CBR; `screen/h264.rs` repeats SPS/PPS before key frames).
+- **Second screen on Windows** (`screen/windows/`): Desktop Duplication
+  of the main monitor on the card that shows it (`capture.rs`), scaled
+  and converted to NV12 by that card's video processor (`convert.rs`,
+  the pointer painted as a dot), encoded by its hardware MFT (NVENC,
+  Quick Sync, AMF: asynchronous, D3D11 textures, `encoder.rs`); logged
+  fallbacks: Microsoft's software MFT (picture read back), the CPU
+  conversion (`screen/picture.rs`, pure, tested on Linux). A lost
+  duplication (lock, UAC, mode change) is made again until it works,
+  the last picture repeated meanwhile; the first frame of a duplication
+  is always copied (an empty picture gave `MF_E_BUFFERTOOSMALL` after a
+  lock). Launch log *second screen encoders* as on Linux.
+  `mfplat.dll` is **delay-loaded** (`build.rs`, `/DELAYLOAD`) and
+  checked before any Media Foundation call: Windows N without the Media
+  Feature Pack lacks it, and a load-time import kept Padboard from
+  starting at all (a test reads the test binary's import table). The first run
+  (CPU path, section 20): 15–19 fps on a video, 80 % of a core.
   Cannot be checked on the Linux PC through the desktop crate (`ring`):
-  type-check the module in a scratch crate for `x86_64-pc-windows-msvc`;
-  CI's Windows job builds and tests it; Windows test plan section 20.
+  type-check the module in a scratch crate for `x86_64-pc-windows-msvc`
+  (on stable, `rust-version` 1.88: no newer std API); CI's Windows job
+  builds and tests it (GPU tests on WARP); Windows test plan section 22.
 - **Second screen on the tablet** (`screen/`, `ui/screen/`): `hello`
   announces the hardware decoders (`ScreenDecoders`); an offer
   (`ConnectionManager.screen`, cleared by `screen:stopped` or the end of
