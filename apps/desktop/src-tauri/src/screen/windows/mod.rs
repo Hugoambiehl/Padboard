@@ -178,12 +178,6 @@ pub fn encoders() -> Vec<VideoCodec> {
     }
 }
 
-/// What to install when [`encoders`] is empty.
-#[must_use]
-pub fn missing() -> Vec<&'static str> {
-    vec!["Media Feature Pack (Windows N)"]
-}
-
 fn com_init() {
     // SAFETY: plain initialisation; an already initialised thread answers
     // S_FALSE or a mode change error, both harmless here.
