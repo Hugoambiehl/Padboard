@@ -20,7 +20,9 @@ apt-get update -qq
 apt-get install -y -qq /tmp/padboard.deb xvfb xauth > /tmp/apt.log 2>&1 || { tail -30 /tmp/apt.log; exit 1; }
 echo "installed: $(dpkg-query -W -f="\${Package} \${Version}" padboard)"
 mkdir -p /tmp/test
-export PADBOARD_TEST_DIR=/tmp/test PADBOARD_LOG=info
+# The test pattern: the GStreamer encoders without the portal (simulated
+# test mode has no screen source otherwise).
+export PADBOARD_TEST_DIR=/tmp/test PADBOARD_LOG=info PADBOARD_SCREEN_SOURCE=pattern
 timeout 30 xvfb-run -a padboard-desktop > /tmp/out.log 2>&1 &
 for _ in $(seq 30); do
   grep -q "second screen encoders" /tmp/test/app.log 2>/dev/null && break

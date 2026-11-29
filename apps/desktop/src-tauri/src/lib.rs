@@ -1114,6 +1114,10 @@ pub fn run() {
             // the library has it ready; logged.
             if let Some(source) = ctx.screen_source.clone() {
                 std::thread::spawn(move || {
+                    // Windows logs its own, with the card and the encoders
+                    // found (`screen::windows`).
+                    #[cfg(not(windows))]
+                    tracing::info!(encoders = ?(source.encoders)(), "second screen encoders");
                     let support = (source.support)();
                     match support.unavailable {
                         None => tracing::info!(
