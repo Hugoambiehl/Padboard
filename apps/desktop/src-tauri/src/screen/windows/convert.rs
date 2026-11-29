@@ -125,8 +125,8 @@ const OUTPUT_SPACE: u32 = 1 << 4;
 /// The video processor and its textures for one monitor size.
 struct Processor {
     source: (u32, u32),
-    fit: Fit,
-    enumerator: ID3D11VideoProcessorEnumerator,
+    /// Kept alive with the views made from it.
+    _enumerator: ID3D11VideoProcessorEnumerator,
     processor: ID3D11VideoProcessor,
     /// The last captured picture, without the pointer.
     clean: ID3D11Texture2D,
@@ -338,8 +338,7 @@ impl GpuConverter {
                 .max(POINTER_RADIUS);
             Ok(Processor {
                 source: (width, height),
-                fit,
-                enumerator,
+                _enumerator: enumerator,
                 processor,
                 clean,
                 canvas,
