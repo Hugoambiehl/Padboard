@@ -198,6 +198,8 @@ export interface UsbStatus {
   devices: UsbDevice[];
   /** The adb server stopped 3 times within a minute: another program stops it. */
   serverUnstable: boolean;
+  /** adb's location was chosen in the settings: the automatic search can be restored. */
+  adbChosen: boolean;
 }
 
 export type ActionErrorCode = "invalid" | "unsupported" | "unavailable" | "failed";
