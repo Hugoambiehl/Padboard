@@ -258,7 +258,7 @@ async function automatic() {
           {{ t("platformTools.remove") }}
         </button>
         <button
-          v-if="chosenMissing"
+          v-if="usb.adbChosen || chosenMissing"
           type="button"
           class="flex items-center gap-1.5 rounded-lg border border-line-2 bg-surface-2 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-active"
           @click="automatic"

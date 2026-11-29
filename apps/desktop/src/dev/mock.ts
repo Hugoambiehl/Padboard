@@ -119,7 +119,8 @@ const status: Snapshot = {
     // `&adb=missing`: Windows without adb ("Installer adb", see
     // `&tools=gone` for Google having removed the pinned version, `&tools=html`,
     // `truncated`, `changed` or `unexpected` for a download refused as such).
-    // `&adb=conflict`: another adb's server; `&adb=unstable`: it keeps stopping.
+    // `&adb=conflict`: another adb's server; `&adb=unstable`: it keeps stopping;
+    // `&adb=chosen`: a location chosen in the settings (automatic search offered).
     adb:
       params.get("adb") === "missing"
         ? { state: "missing", chosen: null }
@@ -127,6 +128,7 @@ const status: Snapshot = {
           ? { state: "conflict", path: "/usr/bin/adb", client: 41, server: 40 }
           : { state: "ready", path: "/usr/bin/adb", version: "1.0.41" },
     serverUnstable: params.get("adb") === "unstable",
+    adbChosen: params.get("adb") === "chosen",
     devices:
       params.get("adb") === "missing" || params.get("adb") === "conflict"
         ? []

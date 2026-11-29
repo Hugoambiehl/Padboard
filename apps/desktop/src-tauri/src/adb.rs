@@ -58,6 +58,9 @@ pub struct UsbStatus {
     /// The adb server stopped [`RESTARTS_FREQUENT`] times within
     /// [`RESTARTS_WINDOW`]: another program keeps stopping it.
     pub server_unstable: bool,
+    /// adb's location was chosen in the settings (whatever its state):
+    /// the card offers the automatic search back.
+    pub adb_chosen: bool,
 }
 
 impl Default for UsbStatus {
@@ -66,6 +69,7 @@ impl Default for UsbStatus {
             adb: AdbState::Searching,
             devices: Vec::new(),
             server_unstable: false,
+            adb_chosen: false,
         }
     }
 }
@@ -786,6 +790,7 @@ async fn session<R: Runner + Clone>(
 ) -> Result<(), ()> {
     let mut status = UsbStatus {
         server_unstable,
+        adb_chosen: chosen.is_some(),
         ..UsbStatus::default()
     };
     let Some(adb) = locate(chosen) else {
@@ -1787,9 +1792,14 @@ Error: unknown command 'list-owners'
                 chosen: Some(adb.display().to_string())
             }
         );
+        assert!(status.adb_chosen);
         std::fs::write(&adb, "").unwrap();
         chosen_tx.send(Some(adb)).unwrap();
-        wait_for(&mut statuses, |s| matches!(s.adb, AdbState::Ready { .. })).await;
+        // Found and in use: still chosen (the automatic search is offered).
+        let ready = wait_for(&mut statuses, |s| matches!(s.adb, AdbState::Ready { .. })).await;
+        assert!(ready.adb_chosen);
+        chosen_tx.send(None).unwrap();
+        wait_for(&mut statuses, |s| !s.adb_chosen).await;
     }
 
     #[tokio::test]
