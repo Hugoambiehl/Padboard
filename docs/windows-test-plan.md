@@ -1414,7 +1414,10 @@ Send-Vdd 'PING' -answer   # PONG
 
 If `SETDISPLAYCOUNT` cannot turn the monitor off and on, the fallback
 is an administrator prompt at each start of the second screen (never a
-scheduled task running elevated).
+scheduled task running elevated). *Since the results below*: it cannot;
+detaching the monitor with `SetDisplayConfig` (as *Disconnect this
+display* does) is evaluated first (`docs/design/second-screen.md`,
+section 7).
 
 ### 0.5 session results, sections 17 to 21 (reported 2026-11-28)
 
@@ -1604,6 +1607,41 @@ not by this session. Left on the PC for the tester to delete:
 `D:\padboard-05-tests` (build, logs, screenshots, test video, VDD
 packages), `C:\PadboardTest`, `%TEMP%\padboard-test`,
 `%TEMP%\padboard-test-screen`, `%TEMP%\padboard-edge`.
+
+## 22. 0.5: the second screen again, GPU path and lock (#20)
+
+Section 20 redone after its fixes (2026-11-29): the device on the card
+showing the main monitor, its video processor for the scaling and the
+conversion, its own H.264 encoder (NVENC on the RTX 4060), the software
+encoder and the CPU conversion as fallbacks; a lost duplication (lock,
+UAC, mode change) made again until it works, the last picture repeated
+meanwhile; the first frame of a duplication always copied (the
+`MF_E_BUFFERTOOSMALL` after a lock). Same preparation as 17 to 21, with
+the build of the branch (#64): `gh workflow run ci.yml --ref
+feat/screen-by-default -f installer=true`, then the
+`padboard-windows-installer` artefact, `padboard-desktop.exe` extracted
+with 7-Zip. Test mode on port 47390 with `PADBOARD_SCREEN_SOURCE=screen`
+(still needed: simulated test mode has no screen source otherwise), the
+*Padboard (dev)* tablet app. Put *Second écran* on a button. Keep the
+test folder's `app.log` (all of it: the lines below are what to look at).
+
+| Step | Do | Expected / to note |
+|---|---|---|
+| Equipment | Start | `app.log`: *second screen encoders* with `gpu="NVIDIA GeForce RTX 4060"`, `gpu_conversion=true`, `hardware=[…]` (NVIDIA's encoder), `software=true`; and *second screen available* |
+| Start | Press *Second écran*, *Autoriser* | `app.log`: *duplication started* (mode, format, rotation), *NV12 textures for the encoder*, *encoder ready* (encoder, input / output types, buffer sizes), *Windows capture started* with `conversion="gpu"`, the encoder's name, `hardware=true`; *first picture* (size, format). Any *refused*, *no GPU conversion* or *software encoder takes over*: note it whole |
+| Picture | Look at the tablet | DISPLAY1, black bars above and below, the pointer as a white dot ringed with black, colours right (no green or pink tint, no washed-out black) |
+| Still screen | 10 s without touching the PC | The picture stays; *second screen stream* ≈ 2–4 frames/s |
+| Video | Big Buck Bunny 60 fps in VLC full screen on DISPLAY1, 1 min | Smooth on the tablet; *second screen stream* fps ≈ 60, acks p50 / p90; Task Manager: Padboard's CPU (whole PC % and *Détails* → threads if high) and the GPU's *Video Encode* graph |
+| Lock | Win+L, wait 10 s, unlock | Picture frozen meanwhile, back by itself within ~1 s of the unlock; `app.log`: *duplication lost*, *screen not back yet* (once, then every 30 s), *screen captured again* (attempts, delay) |
+| Start after a lock | Arrêter, start again; then quit the test app, start it again and start the second screen | Works each time (section 20 failed here with `MF_E_BUFFERTOOSMALL`); if any *encoding failed*, the whole line (sizes) and the *encoder ready* line before it |
+| UAC | Something that asks for administrator rights (e.g. `Start-Process powershell -Verb RunAs`), *Non* | Frozen while the prompt shows, back after it |
+| Mode change | *Settings → Display*: DISPLAY1 to another resolution, then back | The stream goes on at the new size (bars change), *GPU conversion for this monitor size*; touches still land under the finger |
+| Tap | Tap a button of a window | Clicked under the finger |
+| Hold | Hold still ~0.5 s | Right click menu under the finger |
+| Drag | Drag a window by its title bar | It follows the finger |
+| Two fingers | Two fingers up and down in a long page | It scrolls, the content following the fingers |
+| Elevated window | Task Manager run as administrator, tap it | Nothing (known limit); a normal window clicked again right after |
+| Stop | *Arrêter* in the header; again from the tablet with a long press on a volume key | Back to the buttons each time; `app.log` *Windows capture stopped*; Padboard's CPU back near 0 |
 
 ## Known Windows limits
 
