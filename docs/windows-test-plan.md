@@ -1736,6 +1736,46 @@ tablet screenshots `s22-*.png`, `essai-defilement.txt`,
 `app-section22.log`), `C:\PadboardTest`, `%TEMP%\padboard-test-s22`;
 the branch `feat/screen-by-default` checked out in `D:\dev\Padboard`.
 
+## 23. 0.5: the video frame rate on Windows (#20)
+
+Section 22.1 left one problem: a 60 fps video gave 20–23 frames/s,
+with Padboard's CPU and the GPU's encoder nearly idle. The build of the
+branch now logs, every second at DEBUG, where the time goes (*second
+screen pace*), and its capture loop waits for a credit instead of the
+next screen update when a picture is held back (suspected cause). Two
+test knobs compare: `PADBOARD_SCREEN_PACING=frame` (the section 22
+loop) and `PADBOARD_SCREEN_AHEAD=N` (pictures in the encoder ahead of
+the stream, 2 by default). Only the video; about 10 minutes.
+
+Same preparation as 22 (the new `padboard-windows-installer` artefact,
+`padboard-desktop.exe` extracted with 7-Zip, test mode on port 47390,
+`PADBOARD_SCREEN_SOURCE=screen`, *Padboard (dev)* on the tablet). Big
+Buck Bunny 60 fps in VLC full screen on DISPLAY1, no sound. Each run:
+start the test app with the variables of the row, start the second
+screen, play 30 s, stop it with *Arrêter*, quit the test app, and copy
+the test folder's `app.log` under the run's name (`app.log` starts afresh
+at each launch).
+
+| Run | Variables | Keep |
+|---|---|---|
+| A | (none) | `app-23A.log`: *Windows capture started* (`ahead=2 pacing="credit"`), *second screen stream* fps, the *second screen pace* lines |
+| B | `PADBOARD_SCREEN_PACING=frame` | `app-23B.log` (the section 22 loop: same numbers as 22.1 expected) |
+| C | `PADBOARD_SCREEN_AHEAD=4` | `app-23C.log`, only if A stays below ~55 fps |
+| D | (none), VLC in a window instead of full screen | `app-23D.log`, only if A stays below ~55 fps (full screen video may skip the desktop's composition) |
+
+Reading a *second screen pace* line (one second): `pictures` = new
+pictures Desktop Duplication gave (`accumulated`: screen updates Windows
+made meanwhile; more than `pictures` = updates merged), `timeouts` =
+waits with nothing new; `encoded`, `convert_avg_ms`, `encode_avg_ms`;
+`skipped_no_credit` / `skipped_encoder_busy` = pictures replaced before
+they could be encoded, and why; `credit_late` / `credit_late_avg_ms` =
+how long a credit given back sat unused (the suspected cause: high in B,
+~0 in A); `encoder_latency_avg_ms` / `max` = the hardware encoder's
+input → output; `taken`, `stream_gap_ms` (the stream sending, then
+waiting for the tablet's acks), `stream_starved_ms` (the stream waiting
+for an encoded frame). Note in the results the fps of each run and a
+typical pace line.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
