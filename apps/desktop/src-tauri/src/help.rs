@@ -18,11 +18,17 @@ pub enum HelpTopic {
     SdkLicense,
     /// Google's Platform-Tools page (to download them by hand).
     PlatformTools,
+    /// Virtual Display Driver's project (the extended screen).
+    VddProject,
+    /// Its licenses (MIT, parts MS-PL).
+    VddLicense,
+    /// The tablet's screen stayed on the PC: Win+P.
+    ExtendedScreen,
 }
 
 impl HelpTopic {
     #[cfg(test)]
-    const ALL: &[Self] = &[Self::Antivirus, Self::UsbDriver];
+    const ALL: &[Self] = &[Self::Antivirus, Self::UsbDriver, Self::ExtendedScreen];
 
     /// The page answering it.
     #[must_use]
@@ -32,6 +38,9 @@ impl HelpTopic {
             Self::UsbDriver => "install-windows.md#if-adb-does-not-see-the-tablet",
             Self::SdkLicense => return crate::platform_tools::LICENSE_URL.to_owned(),
             Self::PlatformTools => return crate::platform_tools::PAGE_URL.to_owned(),
+            Self::VddProject => return crate::vdd::PROJECT_URL.to_owned(),
+            Self::VddLicense => return format!("{}/blob/master/LICENSE", crate::vdd::PROJECT_URL),
+            Self::ExtendedScreen => "install-windows.md#the-extended-screen",
         };
         format!("{DOCS}/{page}")
     }

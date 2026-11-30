@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ChevronDown, ExternalLink, Scale, Search, X } from "lucide-vue-next";
-import { openHelp, platformToolsInfo } from "../commands";
+import { openHelp, platformToolsInfo, vddInfo } from "../commands";
 import { filterPackages, loadLicenses, type Licenses } from "../licenses";
 
 const emit = defineEmits<{ close: [] }>();
@@ -13,6 +13,8 @@ const licenses = ref<Licenses | null>(null);
 const loaded = ref(false);
 /** The version of Google's Platform-Tools "Installer adb" downloads. */
 const toolsVersion = ref<string | null>(null);
+/** Virtual Display Driver's release, when the extended screen is offered (Windows). */
+const vddVersion = ref<string | null>(null);
 const query = ref("");
 /** Expanded rows ("project" or "<ecosystem>:<name>@<version>"): texts are only rendered when open. */
 const open = reactive(new Set<string>());
@@ -30,6 +32,9 @@ onMounted(async () => {
   dialog.value?.showModal();
   platformToolsInfo()
     .then((info) => (toolsVersion.value = info.version))
+    .catch(() => {});
+  vddInfo()
+    .then((info) => (vddVersion.value = info.offered ? info.version : null))
     .catch(() => {});
   try {
     licenses.value = await loadLicenses();
@@ -115,6 +120,26 @@ onMounted(async () => {
             <ExternalLink :size="13" aria-hidden="true" />
             {{ t("platformTools.readLicense") }}
           </button>
+          <template v-if="vddVersion">
+            <p class="mt-1.5 flex items-center gap-3 border-t border-cat-orange/20 pt-2 text-sm">
+              <span class="flex-1">
+                Virtual Display Driver
+                <span class="text-muted">{{ vddVersion }}</span>
+                <span class="text-muted"> · VirtualDrivers</span>
+              </span>
+              <span class="text-xs text-muted-2">{{ t("licenses.downloaded.vdd") }}</span>
+            </p>
+            <p class="text-xs text-muted">{{ t("licenses.downloaded.vddText") }}</p>
+            <button
+              type="button"
+              class="flex items-center gap-1.5 self-start text-xs text-accent hover:underline"
+              data-licenses-vdd
+              @click="openHelp('vddLicense')"
+            >
+              <ExternalLink :size="13" aria-hidden="true" />
+              {{ t("extendedScreen.dialog.readLicense") }}
+            </button>
+          </template>
         </div>
         <label class="relative flex items-center">
           <Search

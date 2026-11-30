@@ -6,6 +6,7 @@ import ClientsCard from "../components/ClientsCard.vue";
 import PairedDevicesCard from "../components/PairedDevicesCard.vue";
 import UsbCard from "../components/UsbCard.vue";
 import ScreenDevicesCard from "../components/ScreenDevicesCard.vue";
+import ExtendedScreenCard from "../components/ExtendedScreenCard.vue";
 import ObsCard from "../components/ObsCard.vue";
 import ScreensaverCard from "../components/ScreensaverCard.vue";
 import ActivityCard from "../components/ActivityCard.vue";
@@ -52,6 +53,7 @@ const { t } = useI18n();
         :development-code="snapshot.server.developmentCode"
         :refused="snapshot.usbRefused"
       />
+      <ExtendedScreenCard :shown-on="snapshot.secondScreen?.deviceName ?? null" />
       <ScreenDevicesCard
         v-if="snapshot.screenDevices.length > 0"
         :devices="snapshot.screenDevices"

@@ -223,9 +223,21 @@ function updates() {
   return { current: "0.1.0", preferences: { check: true, prereleases: false }, status };
 }
 
+/** `&vdd=none|installed|other|refused` previews the extended screen card (Windows). */
+function vdd() {
+  const preview = params.get("vdd");
+  return {
+    offered: preview !== null,
+    installed: preview === "installed" || preview === "other",
+    byPadboard: preview === "installed",
+    version: "25.7.23",
+    side: "right",
+  };
+}
+
 export function install() {
   mockIPC(
-    (cmd) => {
+    (cmd, args) => {
       switch (cmd) {
         case "get_status":
           return status;
@@ -265,6 +277,27 @@ export function install() {
           return "0.1.0";
         case "get_updates":
           return updates();
+        case "vdd_info":
+          return vdd();
+        case "install_vdd":
+          return new Promise((resolve, reject) =>
+            setTimeout(
+              () =>
+                params.get("vdd") === "refused"
+                  ? reject({ code: "refused" })
+                  : resolve({ ...vdd(), installed: true, byPadboard: true }),
+              800,
+            ),
+          );
+        case "remove_vdd":
+          return { ...vdd(), installed: false, byPadboard: false };
+        case "set_screen_side":
+          return {
+            ...vdd(),
+            installed: true,
+            byPadboard: true,
+            side: (args as { side?: string } | undefined)?.side ?? "right",
+          };
         case "platform_tools_info":
           return {
             offered: params.has("adb"),
