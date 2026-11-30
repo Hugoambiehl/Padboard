@@ -1919,6 +1919,100 @@ with your notes.
 3. Run `-Action List`: no target marked `<== VDD`.
 4. Delete `C:\VirtualDisplayDriver`.
 
+### 25.1 Results
+
+Run on 2026-11-30 (13:55–15:04) on f67291e, Windows 11 Famille build
+26300, RTX 4060, by Claude Code driving the probe from a **normal**
+PowerShell (`elevated=False` on every run) and the tester doing Win+P
+and the visual checks. Full log: `vdd-ccd-probe.log` (kept by the
+tester).
+
+**Answer: yes.** A standard, not elevated process detaches and attaches
+VDD's monitor with `SetDisplayConfig`: every call returned `validate 0`
+and `apply 0 (success)`, no administrator prompt.
+
+- **Starting layout** (the tester's own, the reference to come back to):
+  one active monitor, *LG ULTRAGEAR* (`GSM5BB1`), 1920×1080 at (0,0),
+  main. Their second LG is deliberately inactive (remote access setup)
+  and was left alone. Parsec's adapter (`ROOT\DISPLAY\0000`, 16
+  `INDIRECT_WIRED` targets, none available) present, service running.
+- **Sizes**: `path 72 (72), mode 64 (64), target name 420 (420),
+  source name 84 (84)`.
+- **Install** as in section 21, release 25.7.23, SHA-256
+  `e24210692b44…e418b3a` checked, `MttVDD.dll` and `mttvdd.cat` valid
+  (SignPath Foundation / GlobalSign GCC R45), 1728×1080 @ 60 added to
+  `vdd_settings.xml` beforehand. `pnputil /add-driver` (`oem38.inf`),
+  then the device through `hdwwiz` by the tester (`ROOT\DISPLAY\0001`;
+  this build's `pnputil` cannot create a root device). Windows attached
+  the new monitor by itself at (1920,0) in **800×600 @ 30 Hz**.
+- **List**: VDD's target is named `VDD by MTT`, device path
+  `\\?\DISPLAY#MTT1337#1&15ecd195&1&UID256#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}`,
+  `outputTechnology` 5, its own adapter. **The adapter LUIDs change at
+  every boot** (VDD 0:8650EA6 → 0:27661 → 0:27E8C, the LG's adapter
+  too), and so do the GDI names (the LG went from `DISPLAY2` to
+  `DISPLAY1`; VDD stayed `DISPLAY21`): Padboard must find VDD by name or
+  device path only.
+- **Detach**: 71–86 ms (`+save`: 88–101 ms). VDD gone from the active
+  paths; *Settings → Display* shows display 2 greyed, "Connecté à
+  Virtual Display Driver", "L'affichage 2 n'est pas actif". No black
+  screen, no flicker, the taskbar did not move, settled at once. An
+  Explorer window on VDD went to the LG's top left (≈ x 130, y 0) as a
+  normal window, **not minimized** although *Réduire les fenêtres
+  lorsqu'un moniteur est déconnecté* is on.
+- **Attach right**: 61–79 ms (`+save`: 90 ms). 1728×1080 @ 60 Hz at
+  (1920,0), top-aligned, the LG unchanged and still main, *Settings*
+  shows it at the right, 100 %, *Étendre ces affichages*.
+- **Attach left**: 78 ms, 1728×1080 at (-1728,0), the LG still main at
+  (0,0).
+- **Windows coming back**: with *Mémoriser les emplacements des fenêtres
+  en fonction de la connexion du moniteur* on (the tester's setting),
+  the Explorer window went **back onto VDD** at each single attach
+  (right, then left: Windows remembers the monitor, not the place), but
+  **stayed on the LG** through the Cycle (2 s between steps). Windows'
+  restoration is not guaranteed either way.
+- **Cycle** (`-Count 5`): every call `apply 0`; detach 81–86 ms, attach
+  61–70 ms; no flicker, taskbar still, remote access fine throughout.
+- **Lock while attached** (`LockWorkStation`): lock screen on the LG,
+  unlocked normally, **still attached** afterwards.
+- **Reboot while attached, not saved**: **detached** after the reboot,
+  the LG alone and main (what Padboard wants).
+- **Saved detach** (attach, then `Detach -Save`), reboot: still
+  detached.
+- **Win+P after an attach not saved**: the panel showed *Écran du PC
+  uniquement* already selected while VDD was attached, and choosing it
+  **did nothing**. *Étendre* then applied Windows' own saved topology:
+  VDD attached in **800×600 @ 30 Hz** (the mode Windows chose at
+  install), not 1728×1080. A second *Écran du PC uniquement* detached
+  it. The documented rescue takes two steps in that case.
+- **Win+P after an attach saved** (`Attach -Save`): the panel showed
+  *Étendre*, and a single *Écran du PC uniquement* detached VDD at
+  once. The rescue takes one step.
+- **Monitor change while attached**: **not done** (it would have cut
+  the tester's remote access, which streams the LG); later, on site or
+  in rc.2.
+- **Parsec**: its adapter and 16 targets unchanged in every `List`,
+  never attached; service running throughout.
+- **Bitdefender**: no detection and no quarantine during the session.
+  Information notices only at the two reboots (applications allowed on
+  the network, firewall status); the day's warnings came before the
+  session (vulnerability scan around 10 h, microphone access through
+  Settings around 12 h). Its `Quarantine\cache.db` was rewritten 25 s
+  after the second boot, with nothing quarantined.
+- **Windows 10**: not done (no Windows 10 PC).
+- **Refresh rate**: the LG ended at 60 Hz where WMI read 179 at the
+  start (the CCD path said 60.00 both times). The tester's remote
+  access imposes 60 Hz when it reconnects, most likely after the
+  reboots. The probe passes the LG's own path and modes back unchanged,
+  but this was not proven here: open question in the design.
+
+**Afterwards**: attach, `Detach -Save`, then (administrator, with the
+tester's consent) `pnputil /remove-device "ROOT\DISPLAY\0001"` and
+`pnputil /delete-driver oem38.inf /uninstall`, both successful;
+`C:\VirtualDisplayDriver` deleted. `-Action List`: no target marked
+`<== VDD`, no `mttvdd` in the driver store. The LG alone, 1920×1080 at
+(0,0), main, as at the start; Parsec and the RTX 4060 OK. Left: the
+non-present *Generic Monitor (VDD by MTT)* entry, as after section 21.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
