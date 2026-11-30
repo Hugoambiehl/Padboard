@@ -281,17 +281,17 @@ fn show_update_installer(backend: tauri::State<'_, Backend>) -> Result<(), Strin
 
 /// Opens the user guide's page about `topic` in the browser.
 #[tauri::command]
-async fn open_help(
-    backend: tauri::State<'_, Backend>,
-    topic: help::HelpTopic,
-) -> Result<(), String> {
-    let action = padboard_actions::Action::Open(padboard_actions::OpenAction {
-        target: topic.url(),
-    });
-    match server::perform(&backend.server, action, None).await {
-        ActionOutcome::Ok => Ok(()),
-        outcome => Err(format!("{outcome:?}")),
-    }
+async fn open_help(topic: help::HelpTopic) -> Result<(), String> {
+    // Never through the action executor: in test mode it only records
+    // actions, and these links must open there too (Windows test plan 26.1).
+    let url = topic.url();
+    tokio::task::spawn_blocking(move || padboard_actions::open_link(&url))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| {
+            tracing::warn!(?topic, "cannot open the help page: {e}");
+            e.to_string()
+        })
 }
 
 /// Opens the available version's page (or the list of releases) in the
