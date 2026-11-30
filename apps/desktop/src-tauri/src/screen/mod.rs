@@ -5,12 +5,14 @@
 //! - [`format`]: the stream's codec and size, from the tablet's capability.
 //! - [`ticket`]: one-time tickets.
 //! - [`flow`]: at most two frames in flight.
+//! - [`bitrate`]: 12 Mbit/s over USB, adaptive over Wi-Fi.
 //! - [`gst`], [`portal`] (Linux): the screen and the test pattern.
 //! - [`stream`]: the loop of a stream connection, pulling frames from a
 //!   [`FrameSource`] only while the flow allows it.
 //!
 //! One stream at a time on the PC: a new offer replaces the running one.
 
+pub mod bitrate;
 pub mod consent;
 #[cfg(target_os = "linux")]
 pub mod eis;
@@ -90,6 +92,11 @@ pub trait FrameSource: Send {
     /// source that cannot inject it. Must not block (queue it).
     fn pointer(&mut self, input: touch::Pointer) {
         let _ = input;
+    }
+    /// The encoder's bitrate from now on, in kbit/s ([`bitrate`]); a
+    /// source that cannot change it keeps its own. Must not block.
+    fn set_bitrate(&mut self, kbps: u32) {
+        let _ = kbps;
     }
 }
 
@@ -465,6 +472,8 @@ pub mod testing {
         pub interval: Duration,
         /// Mouse input received (shared with the test).
         pub pointers: std::sync::Arc<Mutex<Vec<super::touch::Pointer>>>,
+        /// Bitrates asked for (shared with the test).
+        pub bitrates: std::sync::Arc<Mutex<Vec<u32>>>,
     }
 
     /// A factory of fake sources (H.264 only).
@@ -504,6 +513,13 @@ pub mod testing {
 
         fn request_key_frame(&mut self) {
             self.key_frames_asked += 1;
+        }
+
+        fn set_bitrate(&mut self, kbps: u32) {
+            self.bitrates
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(kbps);
         }
 
         fn pointer(&mut self, input: super::touch::Pointer) {

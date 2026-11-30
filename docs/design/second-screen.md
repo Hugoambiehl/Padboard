@@ -316,8 +316,26 @@ the tablet is a dedicated device, kiosk mode allows no other app.
   that, captured frames are dropped *before* the encoder (never an
   encoded P-frame, which would break the picture), so a slow link lowers
   the frame rate instead of piling up latency. Over Wi-Fi the bitrate
-  steps down (12 → 8 → 5 → 3 Mbit/s) when frames are dropped for more
-  than a second, and back up slowly.
+  starts at 8 Mbit/s and steps down (8 → 5 → 3 Mbit/s) when frames are
+  dropped for more than a second, and back up slowly (`screen/bitrate.rs`,
+  pure, unit-tested). How it works:
+  - **Missed frames**, counted by the stream loop: while the window is
+    full, each whole frame time is one picture the tablet could not take
+    (a shorter wait misses nothing). An estimate: it assumes the screen
+    keeps changing, which is when the window stays full.
+  - **Down**: two lossy seconds in a row (a tenth of the frames missed
+    or more), then 2 s to settle (the encoder takes the new rate, frames
+    in flight drain) before judging again; never below 3 Mbit/s, where
+    the flow control lowers the frame rate as on USB.
+  - **Up**: one step after 10 clean seconds, never above 8. A step up
+    followed by a step down within 10 s doubles that wait (20, 40, up
+    to 80 s); a step up that holds 10 s brings it back to 10 s.
+  - **Applied** while running: `FrameSource::set_bitrate`; GStreamer's
+    `vah264enc` `bitrate` (kbit/s) and `vp8enc` `target-bitrate` (bit/s),
+    Media Foundation's `CODECAPI_AVEncCommonMeanBitRate` on either
+    encoder. USB stays at 12 Mbit/s, never changed. Logged at INFO
+    (*Wi-Fi bitrate*, *Wi-Fi bitrate changed* with the missed frames).
+  - Not tried on a real Wi-Fi link yet (0.5 point 4).
 - `TCP_NODELAY` on both ends (OkHttp sets it; tungstenite: on the socket).
 
 ### Targets

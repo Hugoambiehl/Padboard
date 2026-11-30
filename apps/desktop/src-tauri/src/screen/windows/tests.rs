@@ -118,6 +118,13 @@ fn the_software_encoder_makes_h264_with_parameter_sets() {
         .expect("no output from the encoder");
     assert!(first.key_frame, "the first frame is a key frame");
     assert!(has_sps(&first.data), "no SPS before the first key frame");
+    // The Wi-Fi bitrate, while running: taken, pictures still encoded.
+    assert!(encoder.set_bitrate(3_000), "bitrate refused");
+    for i in 20..30_u64 {
+        encoder
+            .encode(Rendered::Bytes(&grey), i * 16_667, false)
+            .unwrap();
+    }
 }
 
 #[test]

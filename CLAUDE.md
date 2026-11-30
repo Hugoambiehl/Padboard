@@ -272,7 +272,12 @@ SM-T580, always measure in release builds.
   (`vp8enc`, plugins-good); never x264. Frames are dropped before the
   encoder (an `identity` gate whose probe holds `ENCODER_AHEAD` = 2
   credits, one back per frame the stream takes; a valve per requested
-  frame capped H.264 at ~49 fps). The screen (`screen/portal.rs`):
+  frame capped H.264 at ~49 fps). Bitrate (`screen/bitrate.rs`, both
+  systems): USB 12 Mbit/s; Wi-Fi starts at 8 and steps 8 → 5 → 3 after
+  two lossy seconds (missed frames counted by the stream while its
+  window is full), back up after 10 clean seconds (doubled up to 80 s
+  when a step up fails), applied live with `FrameSource::set_bitrate`.
+  The screen (`screen/portal.rs`):
   ScreenCast portal over the desktop's `zbus` (blocking), a `VIRTUAL`
   monitor sized by the caps after `pipewiresrc` (`fd` + `path`, not
   `target-object`: 22.04's PipeWire), cursor embedded, persist mode 2,

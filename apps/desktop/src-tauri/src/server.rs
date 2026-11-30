@@ -736,7 +736,7 @@ where
     };
     if let Route::Stream(ticket) = route {
         drop(handshaking);
-        serve_stream(&mut ws, peer, ticket, ctx).await;
+        serve_stream(&mut ws, peer, transport, ticket, ctx).await;
         return Ok(());
     }
 
@@ -1816,6 +1816,7 @@ fn route_of(request: &Request) -> Option<Route> {
 async fn serve_stream<S>(
     ws: &mut WebSocketStream<S>,
     peer: SocketAddr,
+    transport: Transport,
     ticket: Option<String>,
     ctx: &Arc<ServerContext>,
 ) where
@@ -1835,9 +1836,9 @@ async fn serve_stream<S>(
         return;
     };
     let (client, serial) = (job.client_id, job.serial());
-    tracing::info!(%peer, client, format = ?job.format, "second screen stream started");
+    tracing::info!(%peer, client, format = ?job.format, ?transport, "second screen stream started");
     emit(ctx, ServerEvent::ScreenStarted { client_id: client });
-    let end = crate::screen::stream::serve(ws, job).await;
+    let end = crate::screen::stream::serve(ws, job, transport == Transport::Wifi).await;
     ctx.screens.ended(serial);
     emit(ctx, ServerEvent::ScreenEnded { client_id: client });
     tracing::info!(client, ?end, "second screen stream ended");
@@ -2383,6 +2384,80 @@ mod tests {
         .await;
         assert!(next_video(&mut stream).await.is_none());
         assert_eq!(h.ctx.screens.active(), None);
+    }
+
+    /// Over Wi-Fi the stream starts at 8 Mbit/s and steps down when the
+    /// tablet takes no frame for more than a second; over USB the
+    /// source's rate is left alone.
+    #[tokio::test]
+    async fn a_wifi_stream_adapts_its_bitrate_and_usb_keeps_its_own() {
+        for transport in [Transport::Usb, Transport::Wifi] {
+            let mut h = start(transport, false).await;
+            let (mut client, id) = if transport == Transport::Wifi {
+                let (token, first) = pair(&h, "tab-wifi").await;
+                drop(first);
+                let Message::Hello(hello) = hello_with(PROTOCOL_VERSION, "tab-wifi", Some(&token))
+                else {
+                    unreachable!()
+                };
+                let Message::Hello(capable) = screen_hello() else {
+                    unreachable!()
+                };
+                let hello = Message::Hello(HelloPayload {
+                    screen: capable.screen,
+                    ..hello
+                });
+                let (mut client, welcome) = greet(&h, &hello).await;
+                assert_eq!(welcome.auth, AuthStatus::Authenticated);
+                expect_layout(&mut client).await;
+                // The pairing connection may be reported first.
+                let id = loop {
+                    let (id, tablet) = connected_id(&mut h).await;
+                    if tablet.screen.is_some() {
+                        break id;
+                    }
+                };
+                (client, id)
+            } else {
+                screen_tablet(&mut h).await
+            };
+            let bitrates = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let shared = Arc::clone(&bitrates);
+            h.ctx
+                .offer_screen(id, &[VideoCodec::H264], move |_| {
+                    Ok(Box::new(crate::screen::testing::FakeSource {
+                        interval: Duration::from_millis(5),
+                        bitrates: shared,
+                        ..Default::default()
+                    }) as Box<dyn FrameSource>)
+                })
+                .await
+                .unwrap();
+            let offer = next_offer(&mut client).await;
+            let mut stream = open_stream(&h, Some(&offer.ticket)).await;
+            // Two frames, never acknowledged: every later picture is missed.
+            next_video(&mut stream).await.unwrap();
+            next_video(&mut stream).await.unwrap();
+            let rates = || bitrates.lock().unwrap().clone();
+            if transport == Transport::Usb {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                assert_eq!(rates(), Vec::<u32>::new());
+            } else {
+                // The tablet pings meanwhile (a silent session is closed
+                // after 2 s here, its stream with it).
+                timeout(Duration::from_secs(5), async {
+                    let mut seq = 0;
+                    while rates() != [8_000, 5_000] {
+                        seq += 1;
+                        send_msg(&mut client, &Message::Ping(Heartbeat { seq })).await;
+                        tokio::time::sleep(Duration::from_millis(200)).await;
+                    }
+                })
+                .await
+                .unwrap_or_else(|_| panic!("bitrates {:?}", rates()));
+            }
+            assert!(h.ctx.stop_screen());
+        }
     }
 
     #[tokio::test]

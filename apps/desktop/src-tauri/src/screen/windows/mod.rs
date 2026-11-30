@@ -35,7 +35,7 @@ mod encoder;
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -230,6 +230,8 @@ pub struct DuplicationSource {
     key_frame: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     pointer: Option<std::sync::mpsc::Sender<Pointer>>,
+    /// The bitrate the stream wants (kbit/s), applied by the capture loop.
+    kbps: Arc<AtomicU32>,
     pace: Arc<Pace>,
     /// When a credit last came back (µs since `epoch`), and the wake-up
     /// of a capture loop waiting for it.
@@ -260,6 +262,7 @@ impl DuplicationSource {
         let key_frame = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
         let pace = Arc::new(Pace::default());
+        let kbps = Arc::new(AtomicU32::new(encoder::KBPS));
         let epoch = Instant::now();
         let credit_at = Arc::new(AtomicU64::new(0));
         let (frames_tx, frames) = mpsc::unbounded_channel();
@@ -274,6 +277,7 @@ impl DuplicationSource {
             },
             key_frame: Arc::clone(&key_frame),
             stop: Arc::clone(&stop),
+            kbps: Arc::clone(&kbps),
             epoch,
             credit_at: Arc::clone(&credit_at),
         };
@@ -295,6 +299,7 @@ impl DuplicationSource {
             key_frame,
             stop,
             pointer,
+            kbps,
             pace,
             epoch,
             credit_at,
@@ -336,6 +341,10 @@ impl FrameSource for DuplicationSource {
         self.key_frame.store(true, Ordering::Release);
     }
 
+    fn set_bitrate(&mut self, kbps: u32) {
+        self.kbps.store(kbps, Ordering::Release);
+    }
+
     fn pointer(&mut self, input: Pointer) {
         if let Some(pointer) = &self.pointer {
             let _ = pointer.send(input);
@@ -352,6 +361,8 @@ struct Shared {
     out: Output,
     key_frame: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
+    /// The bitrate the stream wants (kbit/s).
+    kbps: Arc<AtomicU32>,
     /// Capture times count from here.
     epoch: Instant,
     /// When a credit last came back (µs since `epoch`).
@@ -446,6 +457,8 @@ struct Pipeline {
     geometry: Arc<Mutex<Geometry>>,
     /// The pointer last seen (kept while the duplication is lost).
     pointer: Option<(i32, i32)>,
+    /// The encoder's bitrate (kbit/s).
+    kbps: u32,
     pace: Arc<Pace>,
 }
 
@@ -493,6 +506,7 @@ impl Pipeline {
             encoder,
             geometry,
             pointer: None,
+            kbps: encoder::KBPS,
             pace: Arc::clone(&shared.out.pace),
         })
     }
@@ -577,6 +591,11 @@ impl Pipeline {
                 pace::add_time(&self.pace.credit_late_us, at.elapsed());
             }
             blocked = None;
+            let kbps = shared.kbps.load(Ordering::Acquire);
+            if kbps != self.kbps {
+                let _ = self.encoder.set_bitrate(kbps);
+                self.kbps = kbps;
+            }
             let force = shared.key_frame.swap(false, Ordering::AcqRel);
             let capture_us = micros(shared.epoch.elapsed());
             let texture = self.encoder.is_hardware();
@@ -683,6 +702,8 @@ impl Pipeline {
                     "second screen: the software encoder takes over"
                 );
                 self.encoder = Encoder::Software(software);
+                // It starts at the usual rate: the stream's comes next.
+                self.kbps = encoder::KBPS;
                 true
             }
             Err(e) => {
