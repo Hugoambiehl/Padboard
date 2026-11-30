@@ -2206,6 +2206,40 @@ tester's consent) `pnputil /remove-device "ROOT\DISPLAY\0001"` and
 (0,0), main, as at the start; Parsec and the RTX 4060 OK. Left: the
 non-present *Generic Monitor (VDD by MTT)* entry, as after section 21.
 
+## 26. Release candidate 0.5.0-rc.2: the extended screen (#20, step 4)
+
+The code of `feat/vdd` (`docs/design/second-screen.md`, section 7):
+Virtual Display Driver installed by Padboard, attached only while the
+tablet shows it. Start from a PC **without VDD** (section 25's
+cleanup), Parsec left as is, on the installed Padboard (rc.2) or a CI
+build. Keep `padboard.log`, and `%ProgramData%\Padboard\vdd\elevated.log`
+after each install or removal.
+
+| Step | Do | Expected / to note |
+|---|---|---|
+| Card | *Connexions*: the *Écran étendu* card | *Écran virtuel non installé*, *Installer l'écran virtuel…*; the library's *Second écran* says mirror |
+| Dialog | Open it, read it | Separate project, MIT and MS-PL, what it installs, the control channel, Win+P, removal; both links open the project and its license |
+| UAC refused | *Installer*, then *Non* at the prompt | *L'invite administrateur a été refusée : rien n'a été changé.*; nothing in Device Manager, no `C:\VirtualDisplayDriver` |
+| Install | *Installer*, *Oui* | One prompt; the card says *installé*; `C:\VirtualDisplayDriver\vdd_settings.xml` has only 1728×1080 @ 60; *Settings → Display*: the virtual monitor present but **not active** (detached); no flicker of the main monitor; time from the click to done |
+| Start right | Press *Second écran* on the tablet | `VDD's monitor attached` (side, `\\.\DISPLAYn`, rect) then `Windows capture started` with `Gdi(…)`; the tablet shows an **empty desktop** at 1728×1080 without bars; move a window onto it (right of the main monitor) and see it on the tablet |
+| Touch | Tap, hold, drag, two-finger scroll on the tablet | The pointer lands **on the extended screen** where touched (not the main monitor) |
+| Pointer | Move the mouse onto the extended screen | Seen once, real shape (section 24) |
+| Stop | Volume key long press, then *Arrêter* on the PC | `VDD's monitor detached`; the window comes back to the main monitor; *Settings*: inactive again |
+| Left | *À gauche*, start again | At the left of the main monitor, top-aligned; the main monitor stays main |
+| Physical modes | Note the main monitor's resolution and **refresh rate** (*Settings → Display → Advanced*) before, during and after a stream, without remote access | **Never changes** (the LG at its high rate); otherwise the log has `a physical monitor changed` and the stream mirrors instead: note it |
+| Lock | Win+L during a stream, unlock | The picture comes back (section 22's lock), still on the extended screen |
+| Killed | During a stream, end `padboard-desktop.exe` in Task Manager | The virtual monitor stays attached; **Win+P → « Écran du PC uniquement »** detaches it in **one** step; restart Padboard: no recovery line (already detached) |
+| Killed, relaunch | Kill again during a stream, then start Padboard without Win+P | `recovery: VDD's monitor was left attached …, detached` |
+| Reboot attached | Kill during a stream, reboot without Win+P | After the reboot: attached or not (saved topology)? Padboard's launch (autostart on) detaches it |
+| Quit | *Quitter Padboard* (tray) during a stream | Detached before exit |
+| Parsec | `List` of section 25, or *Settings*, after a few streams | Parsec's monitors never attached nor changed |
+| Remove | *Retirer l'écran virtuel*, *Oui* | Device gone (Device Manager, also hidden devices), no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`; the card says not installed; *Second écran* mirrors |
+| Remove refused | Install again, *Retirer*, *Non* | The message about Device Manager; still installed |
+| Uninstaller | Install VDD again; *Settings → Apps → Padboard → Uninstall* | Confirmation page: *Retirer aussi l'écran virtuel*, **checked**; one prompt; VDD gone as above; refusing the prompt shows the message |
+| Update | Install VDD, then install the next build over it | **No** VDD checkbox, VDD still installed and working |
+| Bitdefender | Throughout | Any alert, ATC detection or quarantine (note it exactly) |
+| Windows 10 | If available | Same |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.

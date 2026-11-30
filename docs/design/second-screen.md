@@ -840,6 +840,36 @@ rescue in the docs (*Win+P, then « Écran du PC uniquement »*); the
 mode of physical monitors never changed. Code on its own branch
 (`feat/vdd`, on top of #64), not merged before rc.1.
 
+**Implemented on `feat/vdd` (2026-11-30)**, with these differences from
+the steps above:
+- **Where**: `src/vdd/` (pure parts tested on Linux: pin, archive checks,
+  settings XML, the CCD decisions), Windows calls in `vdd/windows/`
+  (`ccd.rs`, `extended.rs`) and `vdd/elevated.rs`.
+- **The elevated process downloads the pinned zip itself** and checks it
+  again (SHA-256, then every signature), instead of copying the user's
+  copy: nothing is taken from the user's folders, and an administrator
+  answering the prompt for a standard user (another account, another
+  `%LOCALAPPDATA%`) works the same. The user's process checks the same
+  archive first, so a network or checksum problem is said before any
+  prompt.
+- **Device**: created with SetupAPI and the driver installed with
+  `UpdateDriverForPlugAndPlayDevicesW` (as `devcon install`), not
+  `pnputil` (this Windows' `pnputil` cannot create a root device).
+  Removal: `DIF_REMOVE` on every `Root\MttVDD` device, then
+  `SetupUninstallOEMInfW` on its `oemNN.inf` (from the device's
+  `InfPath`, else found among `%windir%\INF\oem*.inf` by its catalog).
+- **Recovery at launch** only for a monitor **Padboard** left attached
+  (a `screen-attached` marker in the configuration folder, written
+  before each attach, removed after each detach): a VDD installed and
+  used by someone else is never detached at each launch.
+- **Applying**: exactly as given first, `SDC_ALLOW_CHANGES` only if
+  Windows refuses that; either way physical monitors are compared
+  before and after, and put back (attach undone, mirror) if one moved.
+- **Uninstaller's checkbox**: shown when Padboard's install marker
+  (`%ProgramData%\Padboard\vdd\installed-by-padboard.json`) exists; a
+  VDD installed by someone else is not offered for removal there.
+- Windows test plan section 26 lists the checks.
+
 **Decided by Hugo (2026-11-30)**: no guard process in rc.2 (Win+P
 documented instead); the uninstaller's checkbox as above; an
 administrator prompt at each start if step 0 fails; placement right by

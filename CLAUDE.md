@@ -358,6 +358,21 @@ SM-T580, always measure in release builds.
   long press on a volume key leaves (`VolumeExit`: every event of that
   key swallowed until released, from `onKeyDown/onKeyUp`:
   `dispatchKeyEvent` is a restricted API on `ComponentActivity`).
+- **Extended screen on Windows** (#20 step 4, `src/vdd/`, branch
+  `feat/vdd` for 0.5.0-rc.2): Virtual Display Driver 25.7.23 (driver
+  24.12.24) pinned in `vdd/mod.rs` (`scripts/vdd-pin.sh`, weekly
+  `vdd.yml`), installed by an elevated `padboard-desktop.exe
+  --install-display-driver` (downloads and checks again, writes
+  `vdd_settings.xml` 1728×1080 @ 60, SetupAPI root device, marker in
+  `%ProgramData%\Padboard\vdd`); removed by `--remove-display-driver`
+  (button, uninstaller checkbox never on `/UPDATE`). Its monitor is
+  found by name `VDD by MTT` / device path `#MTT1337#` only, attached
+  with CCD (no admin, step 0 = test plan 25) at Padboard's 1728×1080,
+  saved to the database (Win+P works in one step), physical monitors
+  checked and put back; detached on stream end, panic, exit, and at
+  launch when the `screen-attached` marker says Padboard left it.
+  Capture follows its GDI name (`capture::Monitor`); any failure
+  mirrors the main monitor. Rescue: Win+P → « Écran du PC uniquement ».
 - **Padboard (dev)** build type (#20): id `….padboard.dev`, debug key,
   own name (`src/dev/res`), `BuildConfig.USB_PORT` 47390 (the PC's test
   app), never device owner; installed beside the real app on the
