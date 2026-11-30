@@ -36,6 +36,7 @@ mod tray;
 #[doc(hidden)]
 pub mod updates;
 mod usb_peer;
+mod vdd;
 mod wifi;
 
 use std::path::{Path, PathBuf};
@@ -134,6 +135,14 @@ impl Backend {
             .tablet_settings
             .send_replace(screensaver.payload());
         Ok(())
+    }
+
+    /// Where the extended screen goes (preferences).
+    fn screen_side(&self) -> vdd::display::Side {
+        self.preferences
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .screen_side
     }
 
     /// Looks for `adb` again at once (it was just installed or removed).
@@ -645,6 +654,81 @@ async fn install_platform_tools(
     Ok(platform_tools::info())
 }
 
+/// The virtual display driver's state (Windows extended screen).
+#[tauri::command]
+fn vdd_info(backend: tauri::State<'_, Backend>) -> vdd::VddInfo {
+    vdd::info(backend.screen_side())
+}
+
+/// Installs the virtual display driver (Windows): the pinned release is
+/// checked here first, then an elevated Padboard (one administrator
+/// prompt) downloads, checks and installs it.
+#[tauri::command]
+async fn install_vdd(backend: tauri::State<'_, Backend>) -> Result<vdd::VddInfo, vdd::VddError> {
+    if !vdd::offered() {
+        return Err(vdd::VddError::Unsupported);
+    }
+    let Some(http) = updates::client() else {
+        return Err(vdd::VddError::Network {
+            detail: "TLS unavailable".into(),
+        });
+    };
+    tracing::info!(
+        version = vdd::VERSION,
+        "the user asked for the virtual display driver: checking it"
+    );
+    let scratch = backend.config.root().join("vdd-check");
+    #[cfg(windows)]
+    let verify = vdd::verify_signature;
+    #[cfg(not(windows))]
+    let verify = |_: &Path| Err::<(), String>("Windows only".into());
+    vdd::precheck(&http, &scratch, verify).await?;
+    #[cfg(windows)]
+    tokio::task::spawn_blocking(|| vdd::elevated::run_elevated(vdd::elevated::INSTALL_ARG))
+        .await
+        .map_err(|e| vdd::VddError::Install {
+            detail: e.to_string(),
+        })??;
+    Ok(vdd::info(backend.screen_side()))
+}
+
+/// Removes the virtual display driver (one administrator prompt); a
+/// second screen running stops first.
+#[tauri::command]
+async fn remove_vdd(backend: tauri::State<'_, Backend>) -> Result<vdd::VddInfo, vdd::VddError> {
+    if !vdd::offered() {
+        return Err(vdd::VddError::Unsupported);
+    }
+    backend.server.stop_screen();
+    #[cfg(windows)]
+    tokio::task::spawn_blocking(|| vdd::elevated::run_elevated(vdd::elevated::REMOVE_ARG))
+        .await
+        .map_err(|e| vdd::VddError::Install {
+            detail: e.to_string(),
+        })??;
+    Ok(vdd::info(backend.screen_side()))
+}
+
+/// Left or right of the PC's monitors (read at the next start).
+#[tauri::command]
+fn set_screen_side(
+    backend: tauri::State<'_, Backend>,
+    side: vdd::display::Side,
+) -> Result<vdd::VddInfo, String> {
+    {
+        let mut preferences = backend
+            .preferences
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        preferences.screen_side = side;
+        backend
+            .config
+            .save(&*preferences)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(vdd::info(side))
+}
+
 /// Removes the downloaded Platform-Tools (#35): no `adb` command may start
 /// meanwhile, our own server (only ours) is stopped and waited for, then
 /// the folder is moved aside and deleted, retried a few times while a file
@@ -856,6 +940,12 @@ async fn test_button(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // The elevated Padboard (administrator prompt): installs or removes the
+    // virtual display driver, then exits; nothing else starts.
+    #[cfg(windows)]
+    if let Some(what) = vdd::elevated::requested() {
+        std::process::exit(vdd::elevated::main(what));
+    }
     let test_mode = TestMode::from_env();
     init_tracing(test_mode.as_ref().ok().and_then(Option::as_ref));
 
@@ -958,7 +1048,11 @@ pub fn run() {
             open_help,
             platform_tools_info,
             install_platform_tools,
-            remove_platform_tools
+            remove_platform_tools,
+            vdd_info,
+            install_vdd,
+            remove_vdd,
+            set_screen_side
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -973,6 +1067,9 @@ pub fn run() {
                 LOG.open(&config.root().join("padboard.log"));
             }
             tracing::info!(dir = %config.root().display(), "config directory");
+            // A virtual monitor Padboard left attached is detached.
+            #[cfg(windows)]
+            vdd::windows::extended::init(config.root());
             let identity = Identity::load_or_create(&config);
             let mut preferences: Preferences = config.load_or_init(Preferences::default);
             let wifi_enabled = settings.wifi_forced.unwrap_or(preferences.lan_enabled);
@@ -1363,9 +1460,20 @@ pub fn run() {
                 if let Some(backend) = app.try_state::<Backend>() {
                     backend.editor.flush();
                 }
+                // The extended screen is never left attached.
+                #[cfg(windows)]
+                vdd::windows::extended::detach_on_exit();
                 tracing::info!("exited");
             }
         });
+}
+
+/// Logs to `path` (started afresh), for a process that is not the app:
+/// the elevated Padboard (`vdd::elevated`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn log_to(path: &Path) {
+    init_tracing(None);
+    LOG.open(path);
 }
 
 /// Logs to stderr and to a file: `<test dir>/app.log` in test mode (appended
