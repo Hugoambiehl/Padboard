@@ -265,6 +265,28 @@ pub enum ActionError {
     Failed(String),
 }
 
+/// Opens a web page in the default browser, outside any [`ActionExecutor`]:
+/// the app's own links (help pages, licences), which must open in test
+/// mode too, where the executor only records actions. Blocking (starts a
+/// program).
+///
+/// # Errors
+/// Not an `https://` address, or the browser could not be started.
+pub fn open_link(url: &str) -> Result<(), ActionError> {
+    if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
+        return Err(ActionError::Invalid(format!("not a web page: {url}")));
+    }
+    #[cfg(target_os = "linux")]
+    return linux::launch::open(url);
+    #[cfg(windows)]
+    return win::launch::open(url);
+    #[allow(unreachable_code, reason = "other systems open nothing")]
+    Err(ActionError::Unsupported {
+        action: "open",
+        platform: std::env::consts::OS,
+    })
+}
+
 /// Executes actions on this computer.
 pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
     /// Executes the action. Blocking.
@@ -354,6 +376,21 @@ pub(crate) fn log_outcome(action: &Action, result: &Result<(), ActionError>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn open_link_takes_only_web_pages() {
+        for bad in [
+            "http://example.org",
+            "file:///etc/passwd",
+            "/usr/bin/xterm",
+            "https://a b",
+        ] {
+            assert!(
+                matches!(super::open_link(bad), Err(super::ActionError::Invalid(_))),
+                "{bad}"
+            );
+        }
+    }
+
     use super::*;
 
     /// Records calls, optionally failing on a given key press.
