@@ -101,6 +101,10 @@ pub enum VddError {
     /// The administrator prompt was refused.
     #[error("the administrator prompt was refused")]
     Refused,
+    /// The driver was not accepted in Windows' « Sécurité de Windows »
+    /// prompt (or it was closed): nothing was left.
+    #[error("the driver was not accepted in Windows Security")]
+    DriverDeclined,
     /// The elevated install or removal failed (details in its log).
     #[error("cannot install or remove: {detail}")]
     Install { detail: String },
@@ -258,6 +262,20 @@ pub fn is_vdd_inf(bytes: &[u8]) -> bool {
     text.contains("catalogfile=mttvdd.cat")
         || text.contains("catalogfile = mttvdd.cat")
         || (text.contains("mttvdd.dll") && text.contains("root\\mttvdd"))
+}
+
+/// Driver package names (`oem38.inf`), each once whatever its case, in
+/// the order found: one INF serves every device it is installed on (26.1:
+/// two devices, the same INF deleted twice, the second time a failure).
+#[must_use]
+pub fn unique_infs(infs: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for inf in infs {
+        if !out.iter().any(|i| i.eq_ignore_ascii_case(&inf)) {
+            out.push(inf);
+        }
+    }
+    out
 }
 
 /// What the second screen card shows about the driver.
@@ -481,6 +499,13 @@ mod tests {
             .collect();
         assert!(is_vdd_inf(&utf16));
         assert!(!is_vdd_inf(b"[Version]\r\nCatalogFile=parsecvda.cat\r\n"));
+    }
+
+    #[test]
+    fn each_driver_package_is_deleted_once() {
+        let infs = ["oem38.inf", "OEM38.INF", "oem41.inf", "oem38.inf"].map(String::from);
+        assert_eq!(unique_infs(infs), ["oem38.inf", "oem41.inf"]);
+        assert!(unique_infs(Vec::new()).is_empty());
     }
 
     #[test]

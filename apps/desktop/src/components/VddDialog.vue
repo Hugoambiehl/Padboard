@@ -62,6 +62,7 @@ async function install() {
         <li>{{ t("extendedScreen.dialog.changes") }}</li>
         <li>{{ t("extendedScreen.dialog.channel") }}</li>
         <li>{{ t("extendedScreen.dialog.next") }}</li>
+        <li>{{ t("extendedScreen.dialog.blank") }}</li>
         <li class="text-fg">{{ t("extendedScreen.dialog.rescue") }}</li>
         <li>{{ t("extendedScreen.dialog.remove") }}</li>
         <li>{{ t("extendedScreen.dialog.without") }}</li>

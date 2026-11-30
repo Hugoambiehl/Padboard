@@ -6,14 +6,22 @@
 //! **Install**: downloads the pinned archive itself (nothing is taken
 //! from the user's folders, which another program could swap), checks
 //! its SHA-256 and every signature again, extracts it into
-//! `%ProgramData%\Padboard\vdd\package`, writes `vdd_settings.xml` (one
-//! monitor, 1728×1080 @ 60) **before** the device exists, creates the
-//! root-enumerated device and installs the driver on it (SetupAPI, as
-//! devcon does: this Windows' `pnputil` cannot create a root device,
-//! Windows test plan 25.1), then detaches the new monitor, saved.
+//! `%ProgramData%\Padboard\vdd\package`, reads the physical monitors'
+//! modes, writes `vdd_settings.xml` (one monitor, 1728×1080 @ 60)
+//! **before** the device exists, creates the root-enumerated device (or
+//! reuses one left by a failed attempt: looked for in every class, a
+//! device without a driver has none) and installs the driver on it
+//! (SetupAPI, as devcon does: this Windows' `pnputil` cannot create a root
+//! device, Windows test plan 25.1), then detaches the new monitor, saved,
+//! and puts back any physical monitor Windows changed meanwhile (26.1:
+//! the main monitor dropped from 179.96 to 143.98 Hz). A failure or a
+//! cancelled « Sécurité de Windows » undoes it all (device, driver
+//! package, `C:\VirtualDisplayDriver`), unless a VDD was there before.
 //! **Remove**: detaches it, removes every `Root\MttVDD` device, deletes
-//! the driver package (`SetupUninstallOEMInfW`), `C:\VirtualDisplayDriver`
-//! and the marker.
+//! the driver package (`SetupUninstallOEMInfW`, each once; one already
+//! gone is no failure), VDD's non-present monitors,
+//! `C:\VirtualDisplayDriver`, puts the physical monitors back as before,
+//! and once done deletes its own folder in `%ProgramData%`.
 //!
 //! The answer: the exit code ([`Outcome`]) and `result.json` in
 //! `%ProgramData%\Padboard\vdd` (readable by every account: the elevated
@@ -24,24 +32,33 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    DICD_GENERATE_ID, DICS_FLAG_GLOBAL, DIF_REGISTERDEVICE, DIF_REMOVE, DIREG_DRV,
-    GUID_DEVCLASS_DISPLAY, HDEVINFO, INSTALLFLAG_FORCE, SETUP_DI_GET_CLASS_DEVS_FLAGS,
-    SP_DEVINFO_DATA, SPDRP_HARDWAREID, SUOI_FORCEDELETE, SetupDiCallClassInstaller,
-    SetupDiCreateDeviceInfoList, SetupDiCreateDeviceInfoW, SetupDiDestroyDeviceInfoList,
-    SetupDiEnumDeviceInfo, SetupDiGetClassDevsW, SetupDiGetDeviceRegistryPropertyW,
-    SetupDiOpenDevRegKey, SetupDiSetDeviceRegistryPropertyW, SetupUninstallOEMInfW,
-    UpdateDriverForPlugAndPlayDevicesW,
+    CM_DEVNODE_STATUS_FLAGS, CM_Get_DevNode_Status, CM_PROB, CR_SUCCESS, DICD_GENERATE_ID,
+    DICS_FLAG_GLOBAL, DIF_REGISTERDEVICE, DIF_REMOVE, DIGCF_ALLCLASSES, DIREG_DRV,
+    GUID_DEVCLASS_DISPLAY, GUID_DEVCLASS_MONITOR, HDEVINFO, INSTALLFLAG_FORCE,
+    SETUP_DI_GET_CLASS_DEVS_FLAGS, SP_DEVINFO_DATA, SPDRP_HARDWAREID, SUOI_FORCEDELETE,
+    SetupDiCallClassInstaller, SetupDiCreateDeviceInfoList, SetupDiCreateDeviceInfoW,
+    SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInfo, SetupDiGetClassDevsW,
+    SetupDiGetDeviceRegistryPropertyW, SetupDiOpenDevRegKey, SetupDiSetDeviceRegistryPropertyW,
+    SetupUninstallOEMInfW, UpdateDriverForPlugAndPlayDevicesW,
 };
-use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_AUTHENTICODE_PUBLISHER_NOT_TRUSTED, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND,
+    WAIT_OBJECT_0,
+};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegGetValueW,
 };
 use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
-use windows::core::{BOOL, PCWSTR, w};
+use windows::core::{BOOL, GUID, PCWSTR, w};
 
+use super::windows::ccd;
 use super::{Archive, HARDWARE_ID, LOG, MARKER, RESULT, VddError, settings};
+
+/// How long Windows may take to settle the monitors' modes after a
+/// device came or went, before they are compared with the ones before.
+const SETTLE: Duration = Duration::from_secs(1);
 
 pub const INSTALL_ARG: &str = "--install-display-driver";
 pub const REMOVE_ARG: &str = "--remove-display-driver";
@@ -88,6 +105,17 @@ pub fn main(what: &str) -> i32 {
         Ok(()) => tracing::info!(what, "elevated Padboard: done"),
         Err(e) => tracing::error!(what, "elevated Padboard: {e}"),
     }
+    if result.is_ok() && what == REMOVE_ARG {
+        // Nothing of the driver is left: neither is this folder (its log
+        // included). The exit code is the answer.
+        tracing::info!(dir = %dir.display(), "removing the elevated process's folder");
+        let _ = std::fs::remove_dir_all(&dir);
+        if let Some(parent) = dir.parent() {
+            // Only if empty.
+            let _ = std::fs::remove_dir(parent);
+        }
+        return Outcome::Done as i32;
+    }
     let json = serde_json::to_string(&result.as_ref().err()).unwrap_or_default();
     let _ = std::fs::write(dir.join(RESULT), json);
     if result.is_ok() {
@@ -105,6 +133,16 @@ fn install(dir: &Path) -> Result<(), VddError> {
         .map_err(|e| failed(e.to_string()))?;
     let http = crate::updates::client().ok_or_else(|| failed("no HTTP client".into()))?;
     let bytes = runtime.block_on(super::download(&http, &Archive::pinned()))?;
+    // What was there before: a VDD with its driver is never undone.
+    let existed = vdd_with_driver()?;
+    let settings_existed = settings_dir().join(settings::FILE).is_file();
+    tracing::info!(existed, settings_existed, "before the install");
+    if let Err(e) = ccd::detach() {
+        tracing::warn!("detaching before the install: {e}");
+    }
+    let before = ccd::snapshot("install")
+        .inspect_err(|e| tracing::warn!("cannot read the monitors before the install: {e}"))
+        .ok();
     let package = dir.join("package");
     let result = (|| {
         let inf = super::extract_checked(&bytes, &package, &super::verify_signature)?;
@@ -113,11 +151,22 @@ fn install(dir: &Path) -> Result<(), VddError> {
         Ok(())
     })();
     let _ = std::fs::remove_dir_all(&package);
-    result?;
+    if let Err(e) = result {
+        if existed {
+            tracing::warn!("install failed; a VDD was there before: left as it was");
+        } else {
+            undo_install(settings_existed);
+        }
+        if let Some(before) = &before {
+            std::thread::sleep(SETTLE);
+            ccd::restore_physical(before, "failed install");
+        }
+        return Err(e);
+    }
     // The new monitor shows up within a few seconds; detached at once, so
     // it is attached only while the tablet shows it.
     for _ in 0..50 {
-        match super::windows::ccd::detach() {
+        match ccd::detach() {
             Ok(true) => break,
             Ok(false) => std::thread::sleep(Duration::from_millis(100)),
             Err(e) => {
@@ -126,9 +175,42 @@ fn install(dir: &Path) -> Result<(), VddError> {
             }
         }
     }
+    // Windows' own attach may have changed a physical monitor's mode.
+    if let Some(before) = &before {
+        std::thread::sleep(SETTLE);
+        ccd::restore_physical(before, "install");
+    }
     let marker = serde_json::json!({ "release": super::VERSION, "driver": super::DRIVER_VERSION });
     std::fs::write(dir.join(MARKER), marker.to_string()).map_err(|e| failed(e.to_string()))?;
     Ok(())
+}
+
+/// A failed or cancelled install leaves nothing: the devices it created
+/// or found without a driver, the driver package if it got in the store,
+/// and the settings folder unless it was there before.
+fn undo_install(settings_existed: bool) {
+    tracing::warn!("install failed: undoing it");
+    match remove_devices_and_driver() {
+        Ok(()) => tracing::info!("install undone"),
+        Err(e) => tracing::error!("undoing the install: {e}"),
+    }
+    if !settings_existed {
+        remove_settings_dir();
+    }
+}
+
+/// `C:\VirtualDisplayDriver` (or where the driver reads its settings),
+/// only when it holds VDD's settings.
+fn remove_settings_dir() {
+    let settings = settings_dir();
+    if settings.join(settings::FILE).is_file() {
+        match std::fs::remove_dir_all(&settings) {
+            Ok(()) => tracing::info!(dir = %settings.display(), "VDD settings folder deleted"),
+            Err(e) => {
+                tracing::warn!(dir = %settings.display(), "cannot delete the VDD settings folder: {e}")
+            }
+        }
+    }
 }
 
 /// The folder the driver reads its settings from.
@@ -203,8 +285,10 @@ fn create_device(inf: &Path) -> Result<(), VddError> {
     let failed = |what: &str, e: windows::core::Error| VddError::Install {
         detail: format!("{what}: {e}"),
     };
-    if !vdd_devices(&all_display_devices()?).is_empty() {
-        tracing::info!("a Root\\MttVDD device exists already: driver updated on it");
+    // Every class: a device whose driver failed has none (26.1: a second
+    // device was created next to such a leftover).
+    if !vdd_devices(&devices(None)?).is_empty() {
+        tracing::info!("a Root\\MttVDD device exists already: driver installed on it");
     } else {
         // SAFETY: plain SetupAPI calls on a set owned by `set`.
         unsafe {
@@ -249,14 +333,28 @@ fn create_device(inf: &Path) -> Result<(), VddError> {
             Some(&raw mut reboot),
         )
     }
-    .map_err(|e| failed("UpdateDriverForPlugAndPlayDevicesW", e))?;
+    .map_err(|e| {
+        if declined(&e) {
+            tracing::info!("the driver was not accepted in « Sécurité de Windows »: {e}");
+            VddError::DriverDeclined
+        } else {
+            failed("UpdateDriverForPlugAndPlayDevicesW", e)
+        }
+    })?;
     tracing::info!(reboot = reboot.as_bool(), "VDD driver installed");
     Ok(())
 }
 
-/// The display devices whose hardware IDs include `Root\MttVDD`, present
-/// or not, in `set`.
-fn vdd_devices(set: &DevInfo) -> Vec<SP_DEVINFO_DATA> {
+/// Windows' « Sécurité de Windows » prompt answered *Ne pas installer*
+/// (setupapi: "user does not trust signer"), or closed.
+fn declined(e: &windows::core::Error) -> bool {
+    e.code() == ERROR_AUTHENTICODE_PUBLISHER_NOT_TRUSTED.to_hresult()
+        || e.code() == ERROR_CANCELLED.to_hresult()
+}
+
+/// The devices of `set` whose hardware IDs pass `wanted`, present or not
+/// (collected first: removing one while enumerating shifts the indexes).
+fn matching(set: &DevInfo, wanted: impl Fn(&str) -> bool) -> Vec<SP_DEVINFO_DATA> {
     let mut out = Vec::new();
     for index in 0.. {
         let mut data = devinfo_data();
@@ -266,7 +364,7 @@ fn vdd_devices(set: &DevInfo) -> Vec<SP_DEVINFO_DATA> {
         }
         if hardware_ids(set, &data)
             .iter()
-            .any(|id| id.eq_ignore_ascii_case(HARDWARE_ID))
+            .any(|id| wanted(id.as_str()))
         {
             out.push(data);
         }
@@ -274,21 +372,33 @@ fn vdd_devices(set: &DevInfo) -> Vec<SP_DEVINFO_DATA> {
     out
 }
 
-fn all_display_devices() -> Result<DevInfo, VddError> {
-    // No DIGCF_PRESENT: a device whose driver is not loaded counts too.
+/// The devices whose hardware IDs include `Root\MttVDD`, present or not.
+fn vdd_devices(set: &DevInfo) -> Vec<SP_DEVINFO_DATA> {
+    matching(set, |id| id.eq_ignore_ascii_case(HARDWARE_ID))
+}
+
+/// Is there a VDD device with its driver installed?
+fn vdd_with_driver() -> Result<bool, VddError> {
+    let set = devices(None)?;
+    Ok(vdd_devices(&set)
+        .iter()
+        .any(|d| inf_path(&set, d).is_some()))
+}
+
+/// Every device of `class`, or of every class; present or not (a device
+/// whose driver is not loaded counts too).
+fn devices(class: Option<&GUID>) -> Result<DevInfo, VddError> {
+    let flags = if class.is_some() {
+        SETUP_DI_GET_CLASS_DEVS_FLAGS(0)
+    } else {
+        DIGCF_ALLCLASSES
+    };
     // SAFETY: plain SetupAPI call.
-    unsafe {
-        SetupDiGetClassDevsW(
-            Some(&GUID_DEVCLASS_DISPLAY),
-            PCWSTR::null(),
-            None,
-            SETUP_DI_GET_CLASS_DEVS_FLAGS(0),
-        )
-    }
-    .map(DevInfo)
-    .map_err(|e| VddError::Install {
-        detail: format!("SetupDiGetClassDevsW: {e}"),
-    })
+    unsafe { SetupDiGetClassDevsW(class.map(|c| c as *const GUID), PCWSTR::null(), None, flags) }
+        .map(DevInfo)
+        .map_err(|e| VddError::Install {
+            detail: format!("SetupDiGetClassDevsW: {e}"),
+        })
 }
 
 fn hardware_ids(set: &DevInfo, data: &SP_DEVINFO_DATA) -> Vec<String> {
@@ -365,24 +475,24 @@ fn oem_infs() -> Vec<String> {
         .collect()
 }
 
-fn remove(dir: &Path) -> Result<(), VddError> {
+/// Removes every `Root\MttVDD` device (any class), VDD's driver packages
+/// (each once; one already gone is no failure) and VDD's non-present
+/// monitors.
+fn remove_devices_and_driver() -> Result<(), VddError> {
     let failed = |detail: String| VddError::Install { detail };
-    if let Err(e) = super::windows::ccd::detach() {
-        tracing::warn!("detaching before the removal: {e}");
-    }
-    let set = all_display_devices()?;
+    let set = devices(None)?;
     let found = vdd_devices(&set);
-    let mut infs: Vec<String> = found.iter().filter_map(|d| inf_path(&set, d)).collect();
+    let infs = super::unique_infs(
+        found
+            .iter()
+            .filter_map(|d| inf_path(&set, d))
+            .chain(oem_infs()),
+    );
     for data in &found {
         // SAFETY: an element of `set`.
         unsafe { SetupDiCallClassInstaller(DIF_REMOVE, set.0, Some(data)) }
             .map_err(|e| failed(format!("DIF_REMOVE: {e}")))?;
         tracing::info!("Root\\MttVDD device removed");
-    }
-    for inf in oem_infs() {
-        if !infs.iter().any(|i| i.eq_ignore_ascii_case(&inf)) {
-            infs.push(inf);
-        }
     }
     for inf in &infs {
         let name = wide(inf);
@@ -390,15 +500,67 @@ fn remove(dir: &Path) -> Result<(), VddError> {
         let ok = unsafe { SetupUninstallOEMInfW(PCWSTR(name.as_ptr()), SUOI_FORCEDELETE, None) };
         if ok.as_bool() {
             tracing::info!(%inf, "VDD driver package deleted");
+            continue;
+        }
+        let e = windows::core::Error::from_thread();
+        if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() {
+            tracing::info!(%inf, "VDD driver package already deleted");
         } else {
-            let e = windows::core::Error::from_thread();
             return Err(failed(format!("SetupUninstallOEMInfW {inf}: {e}")));
         }
     }
-    let settings = settings_dir();
-    if settings.join(settings::FILE).is_file() {
-        let _ = std::fs::remove_dir_all(&settings);
+    remove_ghost_monitors();
+    Ok(())
+}
+
+/// VDD's monitors Windows keeps once their device is gone (« VDD by MTT »
+/// greyed out in Device Manager): only VDD's (`MONITOR\MTT1337`), only
+/// those not present.
+fn remove_ghost_monitors() {
+    let set = match devices(Some(&GUID_DEVCLASS_MONITOR)) {
+        Ok(set) => set,
+        Err(e) => {
+            tracing::warn!("cannot list the monitors: {e}");
+            return;
+        }
+    };
+    let mut removed = 0;
+    for data in matching(&set, super::display::is_vdd_monitor_id) {
+        if present(&data) {
+            continue;
+        }
+        // SAFETY: an element of `set`.
+        match unsafe { SetupDiCallClassInstaller(DIF_REMOVE, set.0, Some(&raw const data)) } {
+            Ok(()) => removed += 1,
+            Err(e) => tracing::warn!("removing a non-present VDD monitor: {e}"),
+        }
     }
+    tracing::info!(removed, "VDD's non-present monitors removed");
+}
+
+/// Is the device present (its node exists)?
+fn present(data: &SP_DEVINFO_DATA) -> bool {
+    let mut status = CM_DEVNODE_STATUS_FLAGS(0);
+    let mut problem = CM_PROB(0);
+    // SAFETY: two valid out pointers.
+    let r = unsafe { CM_Get_DevNode_Status(&raw mut status, &raw mut problem, data.DevInst, 0) };
+    r == CR_SUCCESS
+}
+
+fn remove(dir: &Path) -> Result<(), VddError> {
+    if let Err(e) = ccd::detach() {
+        tracing::warn!("detaching before the removal: {e}");
+    }
+    let before = ccd::snapshot("removal")
+        .inspect_err(|e| tracing::warn!("cannot read the monitors before the removal: {e}"))
+        .ok();
+    let result = remove_devices_and_driver();
+    if let Some(before) = &before {
+        std::thread::sleep(SETTLE);
+        ccd::restore_physical(before, "removal");
+    }
+    result?;
+    remove_settings_dir();
     let _ = std::fs::remove_file(dir.join(MARKER));
     let _ = std::fs::remove_dir_all(dir.join("package"));
     Ok(())
