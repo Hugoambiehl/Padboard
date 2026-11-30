@@ -27,11 +27,13 @@ import okio.ByteString.Companion.toByteString
  * Threads: OkHttp's (frames in), one feeding the decoder, one taking its
  * pictures. [onEnd] is called once, from any thread, when the stream ends
  * by itself: null when the PC closed it, else why it failed. Not called
- * after [close].
+ * after [close]. [onNotice] gets what the PC says about the picture, from
+ * OkHttp's thread.
  */
 class ScreenPlayer(
     private val offer: ScreenOffer,
     private val surface: Surface,
+    private val onNotice: (StreamFrame.Notice) -> Unit = {},
     private val onEnd: (ScreenStopReason?) -> Unit
 ) {
     private val frames = LinkedBlockingQueue<StreamFrame.Video>()
@@ -76,6 +78,11 @@ class ScreenPlayer(
             val frame = (decoded as? StreamFrame.Decoded.Frame)?.frame
             if (frame is StreamFrame.Video) {
                 frames.put(frame)
+            } else if (frame is StreamFrame.NoticeFrame) {
+                log.info("second screen notice: ${frame.notice}")
+                if (open.get()) onNotice(frame.notice)
+            } else if (decoded == StreamFrame.Decoded.Refused(StreamFrame.Error.UnknownKind)) {
+                // A kind from a newer PC: ignored.
             } else {
                 log.warning("unexpected stream message: $decoded")
             }
