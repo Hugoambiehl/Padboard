@@ -841,7 +841,7 @@ mode of physical monitors never changed. Code on its own branch
 (`feat/vdd`, on top of #64), not merged before rc.1.
 
 **Implemented on `feat/vdd` (2026-11-30)**, with these differences from
-the steps above:
+the steps above (all three approved by Hugo the same day):
 - **Where**: `src/vdd/` (pure parts tested on Linux: pin, archive checks,
   settings XML, the CCD decisions), Windows calls in `vdd/windows/`
   (`ccd.rs`, `extended.rs`) and `vdd/elevated.rs`.
