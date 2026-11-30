@@ -1857,6 +1857,15 @@ mode), no Bitdefender change. Left on the PC for the tester to delete:
 `s23-*.png`, `app-23A.log`, `app-23B.log`), `C:\PadboardTest`,
 `%TEMP%\padboard-test-s23`.
 
+## 24. Release candidate 0.5.0-rc.1: to check (list in progress)
+
+Filled while the rc is prepared; run on the installed rc, not a CI
+artefact.
+
+| Check | Steps | Expected |
+|---|---|---|
+| Pointer drawn with its real shape (d330b66, not yet run on Windows) | Second screen on the section 22 PC; move the pointer over the desktop, a text field (I-beam), a window edge (resize arrows); hide it (type in a text field) | The pointer **once only**, with its real shape, at its place; `app.log` DEBUG *pointer shape* (kind, size, hotspot, `used`) at each change. Twice (Windows' own and a drawn one) = Padboard draws over a capture that already has it: note the *pointer shape* lines and a photo of the tablet |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
