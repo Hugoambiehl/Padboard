@@ -2351,6 +2351,35 @@ at (0,0), second LG 143.98 Hz at (1920,0)), no VDD, `adb reverse
 --remove tcp:47390`, `adb reverse tcp:47321 tcp:47321`, *Padboard (dev)*
 stopped, `svc power stayon false`.
 
+## 27. Release candidate 0.5.0-rc.2: the fixes of 26.1 (#20, step 4)
+
+The fixes made after 26.1, on `feat/vdd` (or rc.2). Same setup as 26:
+on site, no remote access, two monitors at **different** rates (the LG
+main at 179.96 Hz, the second at 143.98 Hz), Parsec as is, a PC without
+VDD to start. Before each install or removal, write down both monitors'
+resolution, position and rate (section 25's `-Action List`, or
+*Settings → Display → Advanced display*). Keep `padboard.log` and
+`%ProgramData%\Padboard\vdd\elevated.log` (gone after a successful
+removal: that is expected).
+
+| Step | Do | Expected / to note |
+|---|---|---|
+| Links in test mode | The dialog's two links and the card's *Aide*, in the test app | The pages open in the browser; nothing new in `actions.jsonl` |
+| Dialog | Read it | Announces « Sécurité de Windows » (SignPath Foundation, *Installer*, « Toujours faire confiance » unchecked) and a possible black screen; rescue = relaunch Padboard, else *Settings → Déconnecter cet écran*, Win+P only with one monitor |
+| UAC refused | *Installer*, *Non* | « … rien n'a été changé. Le second écran reste disponible en miroir. » |
+| Windows Security cancelled | *Installer*, *Oui*, then **Ne pas installer** in « Sécurité de Windows » | « L'installation du pilote a été annulée dans « Sécurité de Windows » : rien n'est resté sur le PC. … miroir. »; no `Root\MttVDD` device (Device Manager, hidden devices shown), no `C:\VirtualDisplayDriver`; `elevated.log`: `install failed: undoing it`, `install undone`; both monitors' modes as before |
+| Install after a leftover | Only if a cancelled attempt still left a device (else skip): *Installer* | **One** `Root\MttVDD` device afterwards (`a Root\MttVDD device exists already: driver installed on it` in the log) |
+| Install | *Installer*, *Oui*, *Installer* in « Sécurité de Windows » | `elevated.log`: `physical monitors before` (both, with their rates), then `physical monitors unchanged` **or** `a physical monitor changed: putting it back` followed by `physical monitors put back`; at the end both monitors at their rates and places (a black screen for a moment is allowed); note the times |
+| Frame rate | A stream on the extended screen, drag a window around on it for 20 s | `second screen stream fps=` never above **60** (26.1: 72 and 94); pace lines `encoded=` ≤ 61 a second |
+| Win+P during a stream | « Écran du PC uniquement » (the second LG goes off), wait 10 s, then « Étendre » | Within ~3 s the tablet says « L'écran virtuel a été déconnecté sur le PC. L'image revient dès qu'il est reconnecté. » over the last picture; log `no longer on the desktop … telling the tablet`; after « Étendre » the picture comes back by itself and the message goes (`back on the desktop`); a GDI name change, if any, is logged (`has another name now`) |
+| Settings during a stream | *Settings → Display →* the virtual screen *→ Déconnecter cet écran*, then reconnect it (*Étendre ces écrans*) | Same as the row above |
+| Lock during a stream | Win+L, wait 10 s, unlock | **No** message on the tablet (black then back as in 26.1) |
+| Killed, rescue | Kill the test app during a stream; relaunch it | Detached at launch (`recovery: … detached`); then kill again and use *Settings → Déconnecter cet écran*: one step, the second LG stays on |
+| Remove | *Retirer l'écran virtuel*, *Oui* | « L'écran virtuel a été retiré. » in the card; no device, no driver package, no `C:\VirtualDisplayDriver`; Device Manager (hidden devices shown): **no** greyed-out « VDD by MTT » monitor left (other monitors' ghosts untouched); `%ProgramData%\Padboard\vdd` gone; both monitors' modes as before |
+| Remove with two devices | Only if a leftover device can be reproduced (install cancelled in « Sécurité de Windows » on a build before these fixes, then installed): *Retirer* | No error; both devices removed, each INF deleted once (`already deleted` allowed) |
+| Uninstaller, Update | As in 26, with rc.2 installed | As in 26 |
+| Bitdefender | Throughout | Any alert, ATC detection or quarantine |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
