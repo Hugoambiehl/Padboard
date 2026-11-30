@@ -368,11 +368,24 @@ SM-T580, always measure in release builds.
   (button, uninstaller checkbox never on `/UPDATE`). Its monitor is
   found by name `VDD by MTT` / device path `#MTT1337#` only, attached
   with CCD (no admin, step 0 = test plan 25) at Padboard's 1728×1080,
-  saved to the database (Win+P works in one step), physical monitors
-  checked and put back; detached on stream end, panic, exit, and at
-  launch when the `screen-attached` marker says Padboard left it.
-  Capture follows its GDI name (`capture::Monitor`); any failure
-  mirrors the main monitor. Rescue: Win+P → « Écran du PC uniquement ».
+  saved to the database, physical monitors checked and put back;
+  detached on stream end, panic, exit, and at launch when the
+  `screen-attached` marker says Padboard left it. Capture follows its
+  GDI name (`capture::Monitor`, looked up again when it is missing);
+  any failure mirrors the main monitor. Rescue (Windows test plan
+  26.1): start Padboard again, else *Settings → Display → Disconnect
+  this display*; Win+P « PC screen only » only with one monitor (it
+  turns every other one off). Install and removal read the physical
+  monitors first and put back any Windows changed (26.1: 179.96 →
+  143.98 Hz at install); a failed or declined install (« Sécurité de
+  Windows », `VddError::DriverDeclined`) is undone unless a VDD was
+  there before; devices looked for in every class; each INF deleted
+  once. VDD's monitor missing from the desktop 3 s during a stream
+  (not the lock screen): `ScreenNotice::DisplayGone` on the stream
+  (kind 05, ignored by older tablets), shown over the picture. The
+  capture is capped at the stream's 60 fps (`screen/rate_cap.rs`: the
+  desktop is composed at the fastest monitor's rate). Help links open
+  with `padboard_actions::open_link`, never through the executor.
 - **Padboard (dev)** build type (#20): id `….padboard.dev`, debug key,
   own name (`src/dev/res`), `BuildConfig.USB_PORT` 47390 (the PC's test
   app), never device owner; installed beside the real app on the
