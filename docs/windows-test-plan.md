@@ -1368,7 +1368,7 @@ screen touches*; *second screen pointer*) in the results.
 |---|---|---|
 | Encoder | Start as above | `app.log`: *second screen encoders [H264]* (Windows N without the Media Feature Pack: none, and the button says which package is missing) |
 | Question | Press *Second écran* on the tablet | Padboard's window shows *Second écran* « … veut afficher… » (*Refuser* selected); if it stays behind, its taskbar button flashes. *Autoriser* |
-| Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer drawn as a white dot ringed with black; a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
+| Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer shown (Windows' own pointer, as in section 22.1; a white dot ringed with black on a PC whose capture leaves it out); a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
 | Still screen | Leave the PC still for 10 s | The picture stays (sent again twice a second); no stall |
 | Lock and UAC | Win+L then unlock; a UAC prompt | The picture freezes meanwhile, then comes back by itself (`app.log`: *duplication lost, starting it again*) |
 | CPU | Task Manager while a video plays | Padboard's CPU % (software encoder and CPU conversion: to note; the GPU path is the next step if it is high) |
@@ -1629,7 +1629,7 @@ test folder's `app.log` (all of it: the lines below are what to look at).
 |---|---|---|
 | Equipment | Start | `app.log`: *second screen encoders* with `gpu="NVIDIA GeForce RTX 4060"`, `gpu_conversion=true`, `hardware=[…]` (NVIDIA's encoder), `software=true`; and *second screen available* |
 | Start | Press *Second écran*, *Autoriser* | `app.log`: *duplication started* (mode, format, rotation), *NV12 textures for the encoder*, *encoder ready* (encoder, input / output types, buffer sizes), *Windows capture started* with `conversion="gpu"`, the encoder's name, `hardware=true`; *first picture* (size, format). Any *refused*, *no GPU conversion* or *software encoder takes over*: note it whole |
-| Picture | Look at the tablet | DISPLAY1, black bars above and below, the pointer as a white dot ringed with black, colours right (no green or pink tint, no washed-out black) |
+| Picture | Look at the tablet | DISPLAY1, black bars above and below, Windows' own pointer (arrow, I-beam…) at its place (22.1; a white dot ringed with black on a PC whose capture leaves the pointer out), colours right (no green or pink tint, no washed-out black) |
 | Still screen | 10 s without touching the PC | The picture stays; *second screen stream* ≈ 2–4 frames/s |
 | Video | Big Buck Bunny 60 fps in VLC full screen on DISPLAY1, 1 min | Smooth on the tablet; *second screen stream* fps ≈ 60, acks p50 / p90; Task Manager: Padboard's CPU (whole PC % and *Détails* → threads if high) and the GPU's *Video Encode* graph |
 | Lock | Win+L, wait 10 s, unlock | Picture frozen meanwhile, back by itself within ~1 s of the unlock; `app.log`: *duplication lost*, *screen not back yet* (once, then every 30 s), *screen captured again* (attempts, delay) |
@@ -1642,6 +1642,99 @@ test folder's `app.log` (all of it: the lines below are what to look at).
 | Two fingers | Two fingers up and down in a long page | It scrolls, the content following the fingers |
 | Elevated window | Task Manager run as administrator, tap it | Nothing (known limit); a normal window clicked again right after |
 | Stop | *Arrêter* in the header; again from the tablet with a long press on a volume key | Back to the buttons each time; `app.log` *Windows capture stopped*; Padboard's CPU back near 0 |
+
+### 22.1 Results (reported 2026-11-29)
+
+Build: CI run 46265998218 (`workflow_dispatch`, success), commit
+`0312904`, artefact `padboard-windows-installer` (SHA-256 of the zip =
+the run's digest), `padboard-desktop.exe` SHA-256
+`d0b36278f8e460851e181eb9ff3f970f1cb4805dba75268b817965197ea8525d`,
+extracted to `C:\PadboardTest`. Test mode, port 47390,
+`PADBOARD_SCREEN_SOURCE=screen`, tablet app *Padboard (dev)* 0.5.0-dev.
+DISPLAY1 1920×1080 at 143 Hz, main monitor; DISPLAY2 1920×1080 on its
+right; RTX 4060 driver 32.0.16.2140; Parsec's adapter present. Whole
+log: `D:\padboard-05-tests\app-section22.log`. Gestures were sent with
+`adb shell input` on the tablet, each target checked on a tablet
+screenshot first; two-finger gestures by the tester's own fingers (raw
+`sendevent` is refused by SELinux on the tablet).
+
+**Everything works, including every start after a lock: no
+`0xC00D36B1`, no *encoding failed*, no fallback. Left: the frame rate
+of a video (~20 fps).**
+
+- *Equipment*: OK at each of the 3 launches: *second screen encoders*
+  `gpu="NVIDIA GeForce RTX 4060" gpu_conversion=true hardware=["NVIDIA
+  H.264 Encoder MFT"] software=true`, *NV12 textures for the encoder*
+  `bind=1056`, *second screen available* `mirror=true encoders=[H264]`.
+- *Start*: OK. *Autoriser* → *duplication started* 0.15 s later
+  (`monitor=(0, 0, 1920, 1080)`, `format=87`, `rotation=1`), *encoder
+  ready* 0.1 s later (`input="NV12 1728x1080 @ 60/1"`, `output="H264
+  1728x1080 @ 60/1"`, sizes 0, `output_flags=259`), *Windows capture
+  started* `conversion="gpu" encoder="NVIDIA H.264 Encoder MFT"
+  hardware=true`, *first picture* 1920×1080, stream started 0.15 s
+  later. No *refused* (except two questions left unanswered 60 s),
+  *no GPU conversion* or *software encoder takes over*.
+- *Picture*: OK: DISPLAY1, black bars above and below, colours right.
+  The pointer shows as **Windows' own pointer** (arrow, I-beam, busy
+  circle) at its place, not as a white dot: to check whether the dot
+  is still drawn (none seen on the screenshots).
+- *Still screen*: **4.0 frames/s** with Notepad still (10–11 while the
+  terminal on DISPLAY1 was redrawing); Padboard 0.08 % of the PC.
+- *Video* (Big Buck Bunny 1080p 60 fps, VLC full screen on DISPLAY1,
+  no sound, 1 min): picture right but **19.9–23.1 frames/s** instead of
+  ~60 (reports every ~15 s), acks p50 18.4–19.1 ms, p90 25.8–27.8 ms,
+  waiting for credit p50 0.1 ms. Padboard **0.14 % of the PC** (no
+  thread above 0.7 % of a core; section 20: 80 % of a core).
+  GPU *Video Encode* (performance counter, the Task Manager graph's
+  source): 10–13 %, mean 11.5 %. Neither CPU nor encoder is the limit;
+  the tablet decoded 57–60 fps on Linux. Candidate: `run`
+  (`screen/windows/mod.rs`) waits up to a frame time in
+  `AcquireNextFrame` before checking for a credit, after the stream
+  already waited for the tablet's ack, so one frame per ack + up to a
+  frame + encoding. To look at with timestamps.
+- *Lock* (`LockWorkStation` at 17:00:34Z, unlocked by the tester at
+  ~17:01:00Z): *duplication lost* 0.09 s later (`0x887A0026`), *screen
+  not back yet* (`input desktop: 0x80070005`), then **captured again
+  after 0.7 s on the lock screen itself**: the tablet showed the lock
+  screen's picture (not a frozen one). Lost again at 17:00:38 (probably
+  the sign-in prompt), *screen captured again* `attempts=24
+  after_ms=21510` at 17:01:00.299Z, i.e. **within ~1 s of the unlock**,
+  stream going on.
+- *Start after a lock*: **OK, both**. Stopped (volume key), started
+  again in the same app: *encoder ready*, `hardware=true`, stream
+  started. Test app quit and started again, then started: same lines.
+  No *encoding failed*.
+- *UAC* (`Start-Process notepad -Verb RunAs`, answered *Oui*): lost
+  0.3 s after the prompt showed, captured again 0.1 s after the answer
+  (`attempts=5 after_ms=2502`).
+- *Mode change*: 1920×1080 → 1600×900: captured again in 155 ms at
+  1600×900, *GPU conversion for this monitor size size=(1600, 900)*,
+  stream going on, touches under the finger (tester). Back to
+  1920×1080: 116 ms, *size=(1920, 1080)*; a later refresh rate change
+  (by the tester, to 179 Hz) 107–147 ms. A tap right after landed under
+  the finger.
+- *Tap*: left click under the finger (Notepad caret at the line
+  touched, *Ln 10* then *Ln 32*). *Hold* (0.9 s): Notepad's right-click
+  menu under the finger. *Drag*: text selected from line 13 to 16
+  (Notepad maximized: no title bar drag on a normal window). *Two
+  fingers* (tester): scrolls, the content following the fingers;
+  *second screen touches* tablet p50 12–13 ms, p90 15–29 ms.
+- *Elevated window* (the administrator Notepad of the UAC step):
+  dragging its title bar did nothing (known limit), nothing logged; a
+  normal window clicked right after.
+- *Stop*: long press on the tablet's volume key: *stopped by the tablet
+  reason=User*, *Windows capture stopped*, back to the buttons, CPU
+  0.01 %. *Arrêter* in the header: *stopped on the PC*, *Windows
+  capture stopped*, CPU 0.00 % (a DEBUG *hardware encoder events ended
+  0xC00D3E85*, shutdown, expected).
+
+Afterwards: test app and VLC stopped, `adb reverse --remove
+tcp:47390`, `adb reverse tcp:47321 tcp:47321`, no Bitdefender change
+(quarantine, ATC, firewall rules). Left on the PC for the tester to
+delete: `D:\padboard-05-tests` (installer, `s22-setup`, test video,
+tablet screenshots `s22-*.png`, `essai-defilement.txt`,
+`app-section22.log`), `C:\PadboardTest`, `%TEMP%\padboard-test-s22`;
+the branch `feat/screen-by-default` checked out in `D:\dev\Padboard`.
 
 ## Known Windows limits
 
