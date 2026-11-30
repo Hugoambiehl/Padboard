@@ -11,7 +11,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use padboard_protocol::{
-    Message, StreamFrame, StreamFrameError, TouchAction, short_fingerprint, spki_sha256,
+    Message, ScreenNotice, StreamFrame, StreamFrameError, TouchAction, short_fingerprint,
+    spki_sha256,
 };
 use serde_json::Value;
 
@@ -274,6 +275,13 @@ fn stream_vectors() {
                     age_us: u32::try_from(number("ageUs")).unwrap(),
                 }
             }
+            "notice" => StreamFrame::Notice {
+                notice: match case["notice"].as_str().unwrap() {
+                    "none" => ScreenNotice::None,
+                    "displayGone" => ScreenNotice::DisplayGone,
+                    other => panic!("unknown notice {other}"),
+                },
+            },
             other => panic!("unknown kind {other}"),
         };
         assert_eq!(StreamFrame::decode(&bytes), Ok(expected.clone()), "{case}");
