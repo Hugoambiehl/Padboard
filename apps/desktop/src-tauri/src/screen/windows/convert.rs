@@ -390,7 +390,7 @@ impl GpuConverter {
             // driver takes that flag.
             let mut bind = (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_VIDEO_ENCODER.0) as u32;
             let mut outputs = Vec::new();
-            for _ in 0..super::tuning().ahead + 2 {
+            for _ in 0..super::ahead() + 2 {
                 let texture = match create_texture(gpu, &texture_desc(w, h, DXGI_FORMAT_NV12, bind))
                 {
                     Ok(texture) => texture,

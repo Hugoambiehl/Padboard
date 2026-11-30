@@ -135,8 +135,16 @@ at 1728×1080, so no bars.
   dot stays until Windows gave a shape. To check on a PC whose capture
   leaves the pointer out, and that a PC like the test one does not get
   it twice (logged at DEBUG, *pointer shape*). Section 22.1: a 60 fps video at 20–23 frames/s, CPU and
-  encoder nearly idle; the loop now waits for a credit, not for the
-  screen, and logs its pace every second (`screen/pace.rs`, section 23).
+  encoder nearly idle. Measured in section 23 (`screen/pace.rs`, a
+  DEBUG line every second): the screen gave ~60 pictures/s, but the
+  loop answered the hardware encoder's input request only after
+  `AcquireNextFrame` returned, so ~48 pictures/s were replaced while it
+  waited, and NVENC, which outputs frame N when N+1 goes in, got late
+  too (latency 67 ms instead of 16.6). The loop now waits on what holds
+  a picture back (a credit, the encoder's request), woken by either,
+  then takes the newest picture with a zero timeout: 60.0 fps on the
+  same PC. `PADBOARD_SCREEN_AHEAD` (1–8, default 2) stays as a test
+  setting for other GPUs' encoders.
 
 ### Linux
 

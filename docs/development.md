@@ -136,7 +136,11 @@ remembers it with the token in `screen-cast-token` /
 `remote-desktop-token` in the config dir), `pattern` (a test pattern,
 no portal, Linux) or `none`. In simulated test mode there is none unless
 it is set (the e2e tests never open screen sharing). `PADBOARD_SCREEN_ENCODERS=vp8` keeps only
-these encoders (a PC without VA-API H.264, as Ubuntu 22.04). A tablet whose app announces the capability then gets the
+these encoders (a PC without VA-API H.264, as Ubuntu 22.04). On Windows,
+`PADBOARD_SCREEN_AHEAD` (1 to 8, default 2) is a test setting: pictures
+in the encoder ahead of the stream, to try another GPU's encoder; the
+pace of the capture is logged every second at DEBUG (*second screen
+pace*). A tablet whose app announces the capability then gets the
 stream; the PC shows "Second écran : <tablet>" with *Arrêter* in the
 header and in the tray menu.
 
