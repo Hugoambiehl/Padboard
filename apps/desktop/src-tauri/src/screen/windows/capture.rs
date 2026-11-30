@@ -183,6 +183,9 @@ pub struct Frame {
     pub picture: bool,
     /// The pointer moved or appeared / disappeared.
     pub pointer: bool,
+    /// Screen updates Windows made since the last frame acquired
+    /// (`AccumulatedFrames`).
+    pub accumulated: u32,
 }
 
 /// Desktop Duplication of the main monitor.
@@ -257,8 +260,9 @@ impl Duplication {
         )
     }
 
-    /// Waits up to `timeout` for the screen to change; a new picture is
-    /// handed to `take` while acquired. `Ok(None)`: nothing changed.
+    /// Waits up to `timeout` (zero: only looks) for the screen to change;
+    /// a new picture is handed to `take` while acquired. `Ok(None)`:
+    /// nothing changed.
     pub fn next(
         &mut self,
         timeout: Duration,
@@ -266,9 +270,7 @@ impl Duplication {
     ) -> WinResult<Option<Frame>> {
         let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
-        let wait = u32::try_from(timeout.as_millis())
-            .unwrap_or(u32::MAX)
-            .max(1);
+        let wait = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX);
         // SAFETY: out pointers to locals.
         match unsafe {
             self.duplication
@@ -281,6 +283,7 @@ impl Duplication {
         let mut frame = Frame {
             picture: false,
             pointer: false,
+            accumulated: info.AccumulatedFrames,
         };
         if info.LastMouseUpdateTime != 0 {
             let pointer = info.PointerPosition.Visible.as_bool().then_some((

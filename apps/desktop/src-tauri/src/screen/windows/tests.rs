@@ -26,6 +26,8 @@ fn output() -> (Output, mpsc::UnboundedReceiver<Option<EncodedFrame>>) {
         Output {
             frames,
             credits: Arc::new(AtomicUsize::new(ENCODER_AHEAD)),
+            wake: std::sync::mpsc::channel().0,
+            pace: Arc::new(Pace::default()),
         },
         received,
     )
