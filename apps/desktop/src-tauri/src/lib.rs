@@ -1368,12 +1368,12 @@ pub fn run() {
         });
 }
 
-/// Logs to stderr and to a file: `<test dir>/app.log` in test mode, else
-/// `padboard.log` in the config directory, started afresh at each launch, the
-/// previous launch's log kept as `padboard.log.1` (on Windows the app has no
-/// console, so the file is the only log; a launch after a problem must not
-/// erase it). The latter is opened by [`DeferredLog::open`] once single
-/// instance is settled.
+/// Logs to stderr and to a file: `<test dir>/app.log` in test mode (appended
+/// to at each launch), else `padboard.log` in the config directory, started
+/// afresh at each launch, the previous launch's log kept as `padboard.log.1`
+/// (on Windows the app has no console, so the file is the only log; a launch
+/// after a problem must not erase it). The latter is opened by
+/// [`DeferredLog::open`] once single instance is settled.
 fn init_tracing(test_mode: Option<&TestMode>) {
     use tracing_subscriber::layer::SubscriberExt as _;
     use tracing_subscriber::util::SubscriberInitExt as _;
