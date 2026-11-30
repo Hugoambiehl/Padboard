@@ -1866,6 +1866,59 @@ artefact.
 |---|---|---|
 | Pointer drawn with its real shape (d330b66, not yet run on Windows) | Second screen on the section 22 PC; move the pointer over the desktop, a text field (I-beam), a window edge (resize arrows); hide it (type in a text field) | The pointer **once only**, with its real shape, at its place; `app.log` DEBUG *pointer shape* (kind, size, hotspot, `used`) at each change. Twice (Windows' own and a drawn one) = Padboard draws over a capture that already has it: note the *pointer shape* lines and a photo of the tablet |
 
+## 25. Before any VDD code: attach and detach with SetDisplayConfig (#20, step 4)
+
+Step 0 of the extended screen's plan (`docs/design/second-screen.md`,
+section 7, *Plan for 0.5.0-rc.2*). Can a **standard, not elevated**
+process take Virtual Display Driver's monitor out of the desktop and
+bring it back, as *Settings → Display → Disconnect this display* did in
+section 21? Padboard's code depends on the answer. Otherwise Padboard
+will ask for administrator rights at each start of the extended screen.
+About 30 minutes, reboots included.
+
+**Preparation.**
+1. Install VDD by hand as in section 21, from the same release
+   (25.7.23, `VirtualDisplayDriver-x86.Driver.Only.zip`, SHA-256
+   `e24210692b44…e418b3a`).
+2. **Before** installing, add 1728×1080 at 60 Hz to
+   `C:\VirtualDisplayDriver\vdd_settings.xml`: copy one `<resolution>`
+   entry of its `<resolutions>` list and set the width, height and
+   refresh rate. The published driver starts at 800×600 otherwise.
+3. Leave Parsec as it is.
+4. Copy `scripts\windows\vdd-ccd-probe.ps1` from the repository into
+   the test folder (e.g. `D:\padboard-05-tests`).
+5. Open a **normal** PowerShell there (not *as administrator*: the
+   script stops if it is elevated) and run it as
+   `powershell -ExecutionPolicy Bypass -File .\vdd-ccd-probe.ps1 -Action …`.
+
+Each run appends to `vdd-ccd-probe.log` in that folder. Send it whole,
+with your notes.
+
+| Step | Do | Expected / to note |
+|---|---|---|
+| Sizes | Any run: its third line | `sizes: path 72 (72), mode 64 (64), target name 420 (420), source name 84 (84)`. Any other number: stop there and send the log (a wrong layout gives error 87 everywhere) |
+| List | `-Action List` | Every target once. VDD's is marked `<== VDD`: note its `name` and `path` (Padboard will recognise it by them). Parsec's target, its name and path. The active monitors with their size and position |
+| Detach | Move a window onto the VDD monitor, then `-Action Detach` | `validate 0`, `apply 0 (success) in N ms`. VDD is gone from the active paths and from *Settings → Display*. Note **where its window went** and how long until the desktop settles. Any other code (5 `ACCESS_DENIED`, 87, 1610): note it, then try the same from an elevated PowerShell with `-AllowElevated` and note whether that works |
+| Attach right | `-Action Attach` | `apply 0`, the time. VDD active at **1728×1080**, right of the rightmost monitor, at y = 0. *Settings* shows it there; nothing else moved; no window jumped onto it |
+| Attach left | `-Action Detach`, then `-Action Attach -Side Left` | Left of the leftmost monitor, 1728×1080. Then `-Action Detach` |
+| Cycle | `-Action Cycle -Count 5` | Five detach / attach pairs, each `apply 0`. Note the times (min / max) and anything odd: flicker of the other monitors, the taskbar moving |
+| Lock while attached | `-Action Attach` (no `-Save`), Win+L, unlock, `-Action List` | Still attached? |
+| Reboot while attached, not saved | `-Action Attach` (no `-Save`), reboot, `-Action List` | **Detached** after the reboot, which Padboard would like, or attached? |
+| Saved detach | `-Action Detach -Save`, reboot, `-Action List` | Still detached after the reboot (the state Padboard leaves at rest) |
+| Win+P (the documented rescue) | `-Action Attach`, then Win+P → *Écran du PC uniquement*, then Win+P → *Étendre*, `-Action List` after each | After *PC uniquement*: VDD detached (and the other monitors too). After *Étendre*: is VDD back? Note which monitors come back. Then `-Action Detach -Save` |
+| Monitor change while attached (optional) | `-Action Attach`, switch a physical monitor off and on (or unplug and plug its cable), `-Action List` | Does VDD stay attached, or does Windows restore a saved topology without it? |
+| Parsec | Through all the steps above | Parsec's monitor unchanged in every `List` (same target, attached or not as before); Parsec still works |
+| Bitdefender | Through all the steps | Any alert, ATC detection or quarantine (note it exactly) |
+| Windows 10 | If a Windows 10 PC is at hand: the rows *Sizes* to *Cycle* | Same results |
+
+**Afterwards**:
+1. `-Action Detach -Save`.
+2. Remove VDD as in section 21 (`pnputil /remove-device <its ROOT\DISPLAY\…>`,
+   then `pnputil /delete-driver <oem#.inf> /uninstall`, as
+   administrator).
+3. Run `-Action List`: no target marked `<== VDD`.
+4. Delete `C:\VirtualDisplayDriver`.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.

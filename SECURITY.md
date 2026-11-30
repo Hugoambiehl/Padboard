@@ -69,9 +69,12 @@ to the tablet
 - On Windows, the extended screen (a later 0.5 release candidate; until
   then the main monitor is mirrored) will use
   [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver),
-  downloaded on request. Its control channel (a named pipe) is open to every
-  local account: any of them can change its settings while it is installed.
-  Padboard can remove it.
+  downloaded on request. Its control channel (a named pipe, VDD's own) is
+  open to every local account, without administrator rights: while it is
+  installed any of them can change its settings or reload it, and a
+  malformed command may crash the driver's host process. Padboard never
+  uses that channel (it attaches and detaches the screen through Windows'
+  display settings) and can remove the driver.
 
 **Wi-Fi connection** (off until the user turns it on).
 
