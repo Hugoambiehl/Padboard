@@ -126,8 +126,15 @@ at 1728×1080, so no bars.
   section 22. The pointer: on the test PC (section 22.1) Windows' own
   pointer is in the captured picture and no dot was seen (so the
   duplication presumably reports it hidden; not logged), kept; a PC whose capture leaves it
-  out gets the dot. Not done: drawing the real shape there, the
-  hotspot. Section 22.1: a 60 fps video at 20–23 frames/s, CPU and
+  out gets it drawn with its real shape: `GetFramePointerShape`
+  (monochrome with its inverting pixels, colour with alpha, masked
+  colour; `picture::PointerShape`, tested on Linux), painted at the
+  shape's top-left (the hotspot is already in the position); on the
+  GPU only the pixels under it are read back and written into the
+  canvas, on the CPU path on the BGRA copy before the conversion. The
+  dot stays until Windows gave a shape. To check on a PC whose capture
+  leaves the pointer out, and that a PC like the test one does not get
+  it twice (logged at DEBUG, *pointer shape*). Section 22.1: a 60 fps video at 20–23 frames/s, CPU and
   encoder nearly idle; the loop now waits for a credit, not for the
   screen, and logs its pace every second (`screen/pace.rs`, section 23).
 

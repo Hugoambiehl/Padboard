@@ -668,6 +668,9 @@ impl Pipeline {
                     None => {}
                 }
                 self.pointer = duplication.pointer;
+                if let Some(shape) = duplication.take_shape() {
+                    self.converter.set_shape(shape);
+                }
                 Ok(frame)
             }
             Err(e) if capture::device_lost(&e) => Err(e),

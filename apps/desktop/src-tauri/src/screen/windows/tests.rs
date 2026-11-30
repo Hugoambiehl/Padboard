@@ -205,6 +205,47 @@ fn the_gpu_draws_the_pointer() {
 }
 
 #[test]
+fn the_gpu_draws_the_pointer_shape_windows_gives() {
+    let Some(gpu) = video_gpu() else {
+        eprintln!("SKIPPED: no card with video support here");
+        return;
+    };
+    let format = probe();
+    let mut converter = Converter::new(&gpu, format);
+    if converter.kind() != "gpu" {
+        eprintln!("SKIPPED: {} cannot convert BGRA to NV12", gpu.name);
+        return;
+    }
+    // A 16 × 16 monochrome pointer inverting the screen (AND and XOR
+    // masks all ones), like the text cursor: white on a black screen.
+    let shape = picture::PointerShape::new(1, 16, 32, 2, vec![0xFF; 64]).unwrap();
+    converter.set_shape(shape);
+    let (texture, desc) = plain(&gpu, 1728, 1080, [0, 0, 0, 255]);
+    converter.take(&gpu, &texture, &desc).unwrap();
+    // Its top-left at (500, 400); and one half off the screen.
+    for (x, y) in [(500, 400), (1720, -8)] {
+        let Rendered::Bytes(nv12) = converter.render(&gpu, Some((x, y)), false).unwrap() else {
+            panic!("bytes asked for");
+        };
+        let w = 1728;
+        let (cx, cy) = (
+            (x + 4).clamp(0, 1727) as usize,
+            (y + 12).clamp(0, 1079) as usize,
+        );
+        assert!(nv12[cy * w + cx] > 200, "inverted to white at ({cx}, {cy})");
+        assert!(nv12[100 * w + 100] < 30, "black elsewhere");
+    }
+    // No dot around its top-left: the shape replaced it.
+    let Rendered::Bytes(nv12) = converter.render(&gpu, Some((500, 400)), false).unwrap() else {
+        panic!("bytes asked for");
+    };
+    assert!(
+        nv12[396 * 1728 + 496] < 30,
+        "nothing above-left of the shape"
+    );
+}
+
+#[test]
 fn a_hardware_encoder_makes_h264_from_textures() {
     let Some(gpu) = video_gpu() else {
         eprintln!("SKIPPED: no card with video support here");

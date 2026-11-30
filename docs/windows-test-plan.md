@@ -1368,7 +1368,7 @@ screen touches*; *second screen pointer*) in the results.
 |---|---|---|
 | Encoder | Start as above | `app.log`: *second screen encoders [H264]* (Windows N without the Media Feature Pack: none, and the button says which package is missing) |
 | Question | Press *Second écran* on the tablet | Padboard's window shows *Second écran* « … veut afficher… » (*Refuser* selected); if it stays behind, its taskbar button flashes. *Autoriser* |
-| Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer shown (Windows' own pointer, as in section 22.1; a white dot ringed with black on a PC whose capture leaves it out); a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
+| Picture | Look at the tablet | The main monitor, black bars above and below on a 16:9 monitor, the mouse pointer with its real shape (arrow, I-beam…: Windows' own when the capture has it, as in section 22.1, else drawn by Padboard from the shape Windows gives); a video plays smoothly. *second screen stream* fps ≈ 60 while it moves |
 | Still screen | Leave the PC still for 10 s | The picture stays (sent again twice a second); no stall |
 | Lock and UAC | Win+L then unlock; a UAC prompt | The picture freezes meanwhile, then comes back by itself (`app.log`: *duplication lost, starting it again*) |
 | CPU | Task Manager while a video plays | Padboard's CPU % (software encoder and CPU conversion: to note; the GPU path is the next step if it is high) |
@@ -1629,7 +1629,7 @@ test folder's `app.log` (all of it: the lines below are what to look at).
 |---|---|---|
 | Equipment | Start | `app.log`: *second screen encoders* with `gpu="NVIDIA GeForce RTX 4060"`, `gpu_conversion=true`, `hardware=[…]` (NVIDIA's encoder), `software=true`; and *second screen available* |
 | Start | Press *Second écran*, *Autoriser* | `app.log`: *duplication started* (mode, format, rotation), *NV12 textures for the encoder*, *encoder ready* (encoder, input / output types, buffer sizes), *Windows capture started* with `conversion="gpu"`, the encoder's name, `hardware=true`; *first picture* (size, format). Any *refused*, *no GPU conversion* or *software encoder takes over*: note it whole |
-| Picture | Look at the tablet | DISPLAY1, black bars above and below, Windows' own pointer (arrow, I-beam…) at its place (22.1; a white dot ringed with black on a PC whose capture leaves the pointer out), colours right (no green or pink tint, no washed-out black) |
+| Picture | Look at the tablet | DISPLAY1, black bars above and below, the pointer with its real shape (arrow, I-beam…) at its place, once only (22.1: Windows' own; drawn by Padboard on a PC whose capture leaves it out; `app.log` DEBUG *pointer shape* at each change), colours right (no green or pink tint, no washed-out black) |
 | Still screen | 10 s without touching the PC | The picture stays; *second screen stream* ≈ 2–4 frames/s |
 | Video | Big Buck Bunny 60 fps in VLC full screen on DISPLAY1, 1 min | Smooth on the tablet; *second screen stream* fps ≈ 60, acks p50 / p90; Task Manager: Padboard's CPU (whole PC % and *Détails* → threads if high) and the GPU's *Video Encode* graph |
 | Lock | Win+L, wait 10 s, unlock | Picture frozen meanwhile, back by itself within ~1 s of the unlock; `app.log`: *duplication lost*, *screen not back yet* (once, then every 30 s), *screen captured again* (attempts, delay) |
