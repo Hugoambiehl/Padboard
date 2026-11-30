@@ -743,7 +743,12 @@ Padboard or by someone else): used as is, after checking its version.
      That is logged as a recovery.
   4. Padboard killed (Task Manager) or crashed hard: until the next
      launch, **Win+P → *Écran du PC uniquement*** detaches it at once,
-     documented in install-windows.md and in the dialog. No guard
+     documented in install-windows.md and in the dialog. *Revised
+     after the Windows test (test plan 26.1)*: that Win+P choice turns
+     **every** other monitor off, so the documented rescue is now to
+     start Padboard again (step 3), else *Settings → Display →
+     Disconnect this display* (one step, other monitors untouched);
+     Win+P only on a PC with one monitor. No guard
      process in rc.2 (decided: an extra process watching another one
      risks Bitdefender ATC for a rare case); reconsidered if the tests
      show it is needed.

@@ -229,26 +229,41 @@ it), Padboard needs a virtual monitor: *Connexions* → *Écran étendu* →
 a separate free project (MIT, parts MS-PL), not made by Padboard and
 never shipped with it: Padboard downloads its official signed release,
 checks its fingerprint and its signatures (SignPath Foundation), then
-installs it after **one administrator prompt**. Nothing else is
-installed: no service, no scheduled task.
+installs it after **one administrator prompt**. Windows then asks in
+its own **« Sécurité de Windows »** window whether to install this
+device software (publisher: SignPath Foundation): click **Installer**;
+« Toujours faire confiance » can stay unchecked. A monitor may go black
+for a moment during the install: Windows turns the new virtual monitor
+on, Padboard turns it off and puts your monitors back as they were
+(resolution, place, refresh rate). Cancelling either prompt leaves
+nothing behind. Nothing else is installed: no service, no scheduled
+task.
 
 - At rest the virtual monitor is **off** (detached): Windows and your
   windows ignore it. Padboard turns it on (1728×1080, right of your
   monitors, or left: *Écran étendu* card) only while the tablet shows
   it, and off again when the second screen stops. Your monitors'
   resolution and refresh rate never change.
+- If the virtual monitor is turned off on the PC during a second screen
+  (Win+P, *Settings*), the tablet says so after a few seconds and shows
+  the picture again as soon as it is back.
 - A window left on the tablet's screen moves back to your monitor when
   it stops. With *Remember window locations based on monitor
   connection* (a Windows setting), Windows may put it back on the
   tablet's screen next time.
-- **If the tablet's screen stays on the PC after Padboard closed**
-  (Padboard was killed or crashed): press **Win+P**, then choose
-  **« Écran du PC uniquement »** (*PC screen only*). Padboard also turns
-  it off at its next launch.
+- **If the virtual screen stays active on the PC after Padboard closed**
+  (Padboard was killed or crashed; windows seem to disappear, moved to
+  it): **start Padboard again**, it turns it off at launch. Otherwise:
+  *Paramètres* → *Système* → *Écran*, select the virtual screen, then
+  **« Déconnecter cet écran »** (*Disconnect this display*). On a PC
+  with **one** monitor, **Win+P** then **« Écran du PC uniquement »**
+  works too; with several monitors it turns the others off as well
+  (« Étendre » brings them back, with the virtual screen).
 - VDD has its own control channel, open to every account of the PC
   ([SECURITY.md](../SECURITY.md)). Remove it with *Retirer l'écran
-  virtuel* (one administrator prompt): the device, its driver and
-  `C:\VirtualDisplayDriver` go. Uninstalling Padboard offers to remove
+  virtuel* (one administrator prompt): the device, its driver, its
+  greyed-out monitors in Device Manager and `C:\VirtualDisplayDriver`
+  go. Uninstalling Padboard offers to remove
   it too (checked by default).
 - Without it, the second screen stays a mirror of the main monitor.
 

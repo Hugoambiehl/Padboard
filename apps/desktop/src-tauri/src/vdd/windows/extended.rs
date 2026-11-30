@@ -9,8 +9,10 @@
 //!    ([`init`]: a marker file in the configuration folder, written
 //!    before each attach, removed after each detach), logged as a
 //!    recovery; a VDD someone else uses is left alone;
-//! 4. Padboard killed: Win+P, « Écran du PC uniquement » (attaches and
-//!    detaches are saved, so Win+P sees the real state).
+//! 4. Padboard killed: start it again (3.), else Settings → Display →
+//!    « Déconnecter cet écran » (attaches and detaches are saved, so
+//!    Windows sees the real state); Win+P « Écran du PC uniquement »
+//!    only with one monitor: it turns every other one off (26.1).
 
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -102,7 +104,7 @@ fn detach_locked() {
         Ok(false) => {}
         Err(e) => {
             tracing::error!(
-                "second screen: cannot detach VDD's monitor (Win+P, « Écran du PC uniquement »): {e}"
+                "second screen: cannot detach VDD's monitor (Settings → Display → « Déconnecter cet écran »): {e}"
             );
             // The marker stays: the next launch tries again.
             return;

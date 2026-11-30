@@ -22,7 +22,7 @@ pub enum HelpTopic {
     VddProject,
     /// Its licenses (MIT, parts MS-PL).
     VddLicense,
-    /// The tablet's screen stayed on the PC: Win+P.
+    /// The extended screen: its rescue when the virtual screen stays active.
     ExtendedScreen,
 }
 
