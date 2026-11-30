@@ -588,6 +588,180 @@ call; so can Padboard:
   running elevated** to avoid the prompt: Bitdefender ATC flags that
   pattern.
 
+### Plan for 0.5.0-rc.2 (to approve before any code)
+
+Hugo's decision of 2026-11-30, made concrete. Nothing here is coded
+until he approves it; step 0 is a check on Windows, not Padboard code.
+
+**0. Check CCD on Windows first** (Windows test plan, a new section;
+~15 min). The only proof so far is Settings' *Disconnect this display*.
+A PowerShell script (`scripts/windows/vdd-ccd-probe.ps1`, C# through
+`Add-Type`, run **not elevated**) lists the paths with their target
+names, then detaches and attaches *VDD by MTT* with `SetDisplayConfig`.
+It writes down:
+- the return codes;
+- the time each call takes;
+- where the windows go;
+- the `monitorDevicePath`;
+- whether 1728×1080 and the position hold, and after a reboot;
+- whether an attach applied without `SDC_SAVE_TO_DATABASE` survives a
+  hot-plug, a lock or a reboot.
+
+If a standard user cannot do it, I come back to Hugo before going on:
+either a prompt at each start, or no extended screen.
+
+**1. Download and checks** (`screen/windows/vdd/`, like `platform_tools/`):
+- Pinned: release `25.7.23`, asset `VirtualDisplayDriver-x86.Driver.Only.zip`
+  (x64 driver 24.12.24), its size and SHA-256. `scripts/vdd-pin.sh`
+  reads the GitHub release, prints the new values and `--check`s the
+  pin. A weekly CI check, as for Platform-Tools.
+- Saved to `%LOCALAPPDATA%\io.github.hugoambiehl.padboard\vdd\<version>\`
+  and extracted with the same zip checks as adb (paths, sizes).
+- Authenticode on every `.dll`, `.cat` and `.sys`. The signer must be
+  `SignPath Foundation` **and** the issuer `GlobalSign GCC R45
+  CodeSigning CA 2020`. `authenticode.rs` gains the issuer, which also
+  serves the planned update installer check. The `.inf` is covered by
+  the `.cat`, which pnputil checks.
+- Not x64 (ARM64 Windows): offered nowhere, said why.
+
+**2. Dialog first** (fr / en, before any download):
+- **What it is**: a virtual monitor driver from a separate project
+  (`VirtualDrivers/Virtual-Display-Driver`), MIT and MS-PL, not made by
+  Padboard, signed by the SignPath Foundation. The ancestor's license
+  question is not raised (Hugo's decision).
+- **What it changes**: a driver, a device, `C:\VirtualDisplayDriver`.
+  It also brings its own control channel, open to any local account
+  (security note above).
+- **What comes next**: one administrator prompt. At rest the screen is
+  detached; it is attached only while the tablet shows it.
+- **How to remove it**: *Retirer l'écran virtuel*.
+- **Without it**: the mirror stays available.
+
+Buttons *Installer* / *Annuler*, with links to the project and its
+licenses.
+
+**3. One elevated install, no task, no service.** Padboard starts its
+own executable elevated (`ShellExecuteExW` `runas`,
+`padboard-desktop.exe --install-display-driver`), with no path from the
+command line. That process:
+- copies the checked zip into `%ProgramData%\Padboard\vdd\`, which only
+  administrators may write, and checks it **again** there (SHA-256 and
+  Authenticode): files in the user's folder could be swapped between
+  the check and the install;
+- writes `C:\VirtualDisplayDriver\vdd_settings.xml` (one monitor,
+  1728×1080 @ 60 only, from a pure tested function) **before** the
+  device exists, so the driver never starts at 800×600;
+- runs `pnputil /add-driver MttVDD.inf /install`;
+- creates the root-enumerated device (SetupAPI, hardware ID from the
+  `.inf`);
+- **detaches** the monitor at once, saved to the database;
+- answers through its exit code and a small JSON file, which the normal
+  Padboard reads and logs.
+
+Refused UAC = nothing installed, said plainly. Already installed (by
+Padboard or by someone else): used as is, after checking its version.
+
+**4. Attach and detach** (`vdd/display.rs`, CCD, no administrator rights):
+- **Finding it**: `QueryDisplayConfig(QDC_ALL_PATHS)`, the target whose
+  device path or name is VDD's (from step 0); never a `DISPLAYn`, never
+  another virtual display (Parsec).
+- **Computing the change**: a **pure function**, tested from recorded
+  path / mode arrays, turns *paths + main monitor + left/right* into the
+  new configuration. The monitor becomes active at 1728×1080, placed
+  against the main one and top-aligned; the other paths are untouched.
+- **Attach**: when the second screen starts, before the capture.
+  **Detach**: when it stops (the source's `Drop`).
+- **Never left attached** (from step 0, the attach is not saved to the
+  database if that is enough):
+  1. The source's `Drop`, and a panic hook.
+  2. A **guard process** started with the stream:
+     `padboard-desktop.exe --display-guard <pid>`, not elevated. It
+     waits on Padboard's process handle and detaches when Padboard dies,
+     even when killed from the Task Manager. It exits at once if the
+     monitor is already detached.
+  3. Every launch of Padboard detaches it if it is found attached.
+     That is logged as a recovery.
+
+**5. Capture and touch on that monitor.** Desktop Duplication of the
+DXGI output whose `DeviceName` matches the CCD source's GDI name (not
+the main monitor). It is already 1728×1080, so there are no bars. Touch
+maps to that monitor's rectangle on the virtual desktop (the existing
+`Geometry`). The pointer shape drawing (d330b66) matters here if VDD's
+`HARDWARECURSOR` keeps the pointer out of the picture.
+
+**6. UI** (the connections view's *Second écran* card, Windows):
+- the state: not installed / installed / shown on the tablet;
+- *Installer l'écran virtuel*;
+- placement *À gauche* / *À droite* (default right; kept in
+  `preferences.json`, read at each attach);
+- *Retirer l'écran virtuel*.
+
+The library entry says *écran étendu* once the driver is installed,
+*miroir* before. Types mirrored by hand as usual, texts in both
+languages.
+
+**7. Removal**: *Retirer l'écran virtuel* (one administrator prompt).
+It removes the device, runs `pnputil /delete-driver <oem>.inf
+/uninstall`, and deletes `C:\VirtualDisplayDriver` and
+`%ProgramData%\Padboard\vdd`. The downloaded copy goes too. The
+*Licences* dialog lists Virtual Display Driver (MIT, MS-PL) as
+*downloaded on request*, as for Platform-Tools.
+
+**8. Fallback to the mirror**, logged and said once in the card. It
+applies when:
+- the driver is not installed or was refused;
+- the device is gone (removed by hand);
+- the attach fails;
+- the monitor is not found within 3 s of the attach.
+
+The stream then starts on the main monitor as today. It never blocks
+the second screen.
+
+**9. Parsec** (and other virtual displays): VDD is recognised by its own
+target only. Parsec's monitors are never attached, detached or captured,
+and a topology change keeps them as they are. Checked on Windows with
+Parsec installed and its virtual display on, if Hugo has it.
+
+**10. Tests**:
+- **Rust, everywhere**:
+  - the settings XML;
+  - the configuration change (left / right, other monitors untouched,
+    Parsec present, VDD missing);
+  - recovery decided at launch;
+  - the dialog's texts in both locales.
+- **Windows CI**:
+  - the Authenticode check of the real pinned zip (download in CI), the
+    issuer included;
+  - `QueryDisplayConfig` on the runner (no VDD: none found, nothing
+    changed).
+
+  No driver install in CI.
+- **Windows test plan** (new section):
+  - install with UAC, and UAC refused;
+  - attach / detach timings and window moves;
+  - left and right; touch on the extended screen;
+  - Padboard killed with the screen attached (the guard detaches it);
+  - a reboot while attached;
+  - removal;
+  - Parsec;
+  - Bitdefender;
+  - Windows 10 if available.
+
+**Order of commits** (one branch, one PR): pin + download + checks →
+settings XML + elevated install / removal → CCD (pure part, then the
+calls) → guard and recovery → capture and touch on the output → UI and
+dialog → docs (install-windows.md, SECURITY.md, Licences) → test plan
+section.
+
+**Open questions for Hugo**:
+1. **Uninstalling Padboard**: should the uninstaller remove the driver?
+   The proposal is that it asks, with a checkbox if the driver is
+   installed, and one UAC prompt. The alternative is to leave it and say
+   so.
+2. **If step 0 fails**: an administrator prompt at each start, or the
+   mirror only?
+3. **Default placement**: right?
+
 ## 8. Protocol changes (`crates/protocol`)
 
 - **Protocol 5 stays** (decided): `hello` gains an optional `screen`
