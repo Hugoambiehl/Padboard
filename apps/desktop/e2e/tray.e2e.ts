@@ -69,6 +69,7 @@ const AUTOSTART_ENTRY = join(homedir(), ".config", "autostart", "Padboard.deskto
 /** Tray texts, from the app (locale.rs, French). */
 const OPEN = "Ouvrir Padboard";
 const QUIT = "Quitter Padboard";
+const STOP_SCREEN = "Arrêter le second écran";
 
 let app: App;
 let tray: TrayItem | null = null;
@@ -137,8 +138,16 @@ describe("tray and startup", () => {
       "the tray icon should be registered",
       10_000,
     );
-    const labels = (await menuItems(tray!)).map((e) => e.label);
-    expect(labels).toEqual([OPEN, "Aucune tablette connectée", QUIT]);
+    const items = await menuItems(tray!);
+    expect(items.map((e) => e.label)).toEqual([
+      OPEN,
+      "Aucune tablette connectée",
+      STOP_SCREEN,
+      QUIT,
+    ]);
+    // Greyed out: no second screen runs.
+    expect(items.find((e) => e.label === STOP_SCREEN)?.enabled).toBe(false);
+    expect(items.find((e) => e.label === QUIT)?.enabled).toBe(true);
   });
 
   it.skipIf(closeSkip)(

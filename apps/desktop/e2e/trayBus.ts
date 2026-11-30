@@ -80,17 +80,24 @@ export async function findTrayItem(dir: string): Promise<TrayItem | null> {
 }
 
 /** The menu's entries with a label: id and text. */
-export async function menuItems(item: TrayItem): Promise<{ id: number; label: string }[]> {
+export async function menuItems(
+  item: TrayItem,
+): Promise<{ id: number; label: string; enabled: boolean }[]> {
   const layout = await gdbus(
     item.bus,
     item.menu,
     "com.canonical.dbusmenu.GetLayout",
     "0",
     "-1",
-    '["label"]',
+    '["label", "enabled"]',
   );
-  return [...layout.matchAll(/\((\d+), \{'label': <(['"])(.*?)\2>/g)]
-    .map(([, id, , label = ""]) => ({ id: Number(id), label }))
+  // dbusmenu leaves "enabled" out when it is true (its default).
+  return [...layout.matchAll(/\((\d+), \{'label': <(['"])(.*?)\2>([^}]*)\}/g)]
+    .map(([, id, , label = "", rest = ""]) => ({
+      id: Number(id),
+      label,
+      enabled: !rest.includes("'enabled': <false>"),
+    }))
     .filter((entry) => entry.id !== 0);
 }
 
