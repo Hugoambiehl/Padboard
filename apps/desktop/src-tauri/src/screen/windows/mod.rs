@@ -40,7 +40,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering}
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-use padboard_protocol::VideoCodec;
+use padboard_protocol::{ScreenNotice, VideoCodec};
 use tokio::sync::mpsc;
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Media::MediaFoundation::{
@@ -64,9 +64,9 @@ pub use self::capture::Monitor;
 use self::capture::{Duplication, Gpu};
 use self::convert::Converter;
 use self::encoder::{Encoder, Hardware, Output, Software};
-use super::rate_cap::RateCap;
 use super::pace::{self, Pace};
 use super::picture::{self, Fit};
+use super::rate_cap::RateCap;
 use super::touch::{Button, Pointer};
 use super::{ENCODER_AHEAD, EncodedFrame, FrameSource, StreamFormat};
 
@@ -94,6 +94,10 @@ const STILL: Duration = Duration::from_millis(500);
 /// the first to the last.
 const RETRY_FIRST: Duration = Duration::from_millis(100);
 const RETRY_LAST: Duration = Duration::from_secs(1);
+/// How long the captured monitor may be missing from the desktop before
+/// the tablet is told (Windows test plan 26.1: Win+P « PC screen only »
+/// left the tablet frozen on its last picture with no explanation).
+const GONE_AFTER: Duration = Duration::from_secs(3);
 
 /// Wheel units per pixel the fingers moved (120 = one notch, every 40 px).
 const WHEEL_PER_PIXEL: f64 = 3.0;
@@ -245,6 +249,9 @@ pub struct DuplicationSource {
     /// the current one (kept across cancelled calls).
     given: Option<Instant>,
     asked: Option<Instant>,
+    /// The captured monitor has been missing from the desktop for
+    /// [`GONE_AFTER`] (set by the capture loop).
+    gone: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for DuplicationSource {
@@ -268,6 +275,7 @@ impl DuplicationSource {
         let kbps = Arc::new(AtomicU32::new(encoder::KBPS));
         let epoch = Instant::now();
         let credit_at = Arc::new(AtomicU64::new(0));
+        let gone = Arc::new(AtomicBool::new(false));
         let (frames_tx, frames) = mpsc::unbounded_channel();
         let (ready_tx, ready) = std::sync::mpsc::channel();
         let (wake, woken) = std::sync::mpsc::channel();
@@ -284,6 +292,7 @@ impl DuplicationSource {
             epoch,
             credit_at: Arc::clone(&credit_at),
             monitor,
+            gone: Arc::clone(&gone),
         };
         std::thread::Builder::new()
             .name("screen-capture".into())
@@ -310,6 +319,7 @@ impl DuplicationSource {
             wake,
             given: None,
             asked: None,
+            gone,
         })
     }
 }
@@ -349,6 +359,14 @@ impl FrameSource for DuplicationSource {
         self.kbps.store(kbps, Ordering::Release);
     }
 
+    fn notice(&self) -> ScreenNotice {
+        if self.gone.load(Ordering::Acquire) {
+            ScreenNotice::DisplayGone
+        } else {
+            ScreenNotice::None
+        }
+    }
+
     fn pointer(&mut self, input: Pointer) {
         if let Some(pointer) = &self.pointer {
             let _ = pointer.send(input);
@@ -373,6 +391,8 @@ struct Shared {
     credit_at: Arc<AtomicU64>,
     /// The monitor captured.
     monitor: Monitor,
+    /// It has been missing from the desktop for [`GONE_AFTER`].
+    gone: Arc<AtomicBool>,
 }
 
 impl Shared {
@@ -467,6 +487,9 @@ struct Pipeline {
     /// The encoder's bitrate (kbit/s).
     kbps: u32,
     pace: Arc<Pace>,
+    /// Since when the captured monitor is missing from the desktop.
+    missing: Option<Instant>,
+    gone: Arc<AtomicBool>,
 }
 
 /// Why a picture due to be sent waits.
@@ -520,6 +543,8 @@ impl Pipeline {
             pointer: None,
             kbps: encoder::KBPS,
             pace: Arc::clone(&shared.out.pace),
+            missing: None,
+            gone: Arc::clone(&shared.gone),
         })
     }
 
@@ -674,9 +699,18 @@ impl Pipeline {
                     *self.geometry.lock().unwrap_or_else(PoisonError::into_inner) =
                         Geometry::of(&duplication, self.format);
                     self.duplication = Some(duplication);
+                    self.missing = None;
+                    if self.gone.swap(false, Ordering::AcqRel) {
+                        tracing::info!(
+                            "second screen: the captured monitor is back on the desktop"
+                        );
+                    }
                 }
                 Err(e) if capture::device_lost(&e) => return Err(e),
-                Err(e) => self.retry.failed(&e),
+                Err(e) => {
+                    self.retry.failed(&e);
+                    self.missing_check(&e);
+                }
             }
             return Ok(None);
         };
@@ -712,6 +746,30 @@ impl Pipeline {
                 self.retry = Retry::new();
                 Ok(None)
             }
+        }
+    }
+
+    /// After a failed attempt: a monitor missing from the desktop (not the
+    /// lock screen) for [`GONE_AFTER`] is reported to the tablet; VDD's
+    /// may come back under another GDI name (looked up again each time).
+    fn missing_check(&mut self, e: &windows::core::Error) {
+        if !capture::gone(e) {
+            self.missing = None;
+            return;
+        }
+        let since = *self.missing.get_or_insert_with(Instant::now);
+        if let Monitor::Gdi(name) = &self.monitor
+            && let Some(now) = crate::vdd::windows::ccd::attached_gdi_name()
+            && !now.eq_ignore_ascii_case(name)
+        {
+            tracing::info!(from = %name, to = %now, "second screen: VDD's monitor has another name now");
+            self.monitor = Monitor::Gdi(now);
+        }
+        if since.elapsed() >= GONE_AFTER && !self.gone.swap(true, Ordering::AcqRel) {
+            tracing::warn!(
+                monitor = ?self.monitor,
+                "second screen: the captured monitor is no longer on the desktop (Win+P, Settings?): telling the tablet"
+            );
         }
     }
 

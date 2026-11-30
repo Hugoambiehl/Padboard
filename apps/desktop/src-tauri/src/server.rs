@@ -2475,6 +2475,74 @@ mod tests {
         }
     }
 
+    /// The screen the tablet shows disconnected on the PC (Windows: Win+P
+    /// turned the virtual monitor off): the tablet is told within a
+    /// second or so, then told again when it is back; frames go on.
+    #[tokio::test]
+    async fn the_tablet_is_told_when_the_screen_is_gone_and_back() {
+        use padboard_protocol::{ScreenNotice, StreamFrame};
+        let mut h = start(Transport::Usb, false).await;
+        let (mut client, id) = screen_tablet(&mut h).await;
+        let notice = Arc::new(std::sync::Mutex::new(None));
+        let shared = Arc::clone(&notice);
+        h.ctx
+            .offer_screen(id, &[VideoCodec::H264], move |_| {
+                Ok(Box::new(crate::screen::testing::FakeSource {
+                    interval: Duration::from_millis(5),
+                    notice: shared,
+                    ..Default::default()
+                }) as Box<dyn FrameSource>)
+            })
+            .await
+            .unwrap();
+        let offer = next_offer(&mut client).await;
+        let mut stream = open_stream(&h, Some(&offer.ticket)).await;
+        let (_, first) = next_video(&mut stream).await.unwrap();
+        stream.send(ack(first)).await.unwrap();
+        // The next notice, acknowledging every frame meanwhile; the tablet
+        // pings (a silent session is closed after 2 s here).
+        async fn next_notice(client: &mut Client, stream: &mut Client) -> ScreenNotice {
+            let mut ping = tokio::time::interval(Duration::from_millis(200));
+            let mut seq = 0;
+            timeout(Duration::from_secs(3), async {
+                loop {
+                    tokio::select! {
+                        _ = ping.tick() => {
+                            seq += 1;
+                            send_msg(client, &Message::Ping(Heartbeat { seq })).await;
+                        }
+                        message = stream.next() => {
+                            let Some(Ok(WsMessage::Binary(bytes))) = message else {
+                                panic!("stream closed");
+                            };
+                            match StreamFrame::decode(&bytes) {
+                                Ok(StreamFrame::Notice { notice }) => return notice,
+                                Ok(StreamFrame::Video { capture_us, .. }) => {
+                                    stream.send(ack(capture_us)).await.unwrap();
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+            })
+            .await
+            .expect("a notice")
+        }
+        *notice.lock().unwrap() = Some(ScreenNotice::DisplayGone);
+        assert_eq!(
+            next_notice(&mut client, &mut stream).await,
+            ScreenNotice::DisplayGone
+        );
+        *notice.lock().unwrap() = Some(ScreenNotice::None);
+        assert_eq!(
+            next_notice(&mut client, &mut stream).await,
+            ScreenNotice::None
+        );
+        assert!(next_video(&mut stream).await.is_some());
+        assert!(h.ctx.stop_screen());
+    }
+
     #[tokio::test]
     async fn a_stream_needs_a_valid_ticket_used_once() {
         let mut h = start(Transport::Usb, false).await;
