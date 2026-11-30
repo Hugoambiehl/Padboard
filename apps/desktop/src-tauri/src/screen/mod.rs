@@ -28,6 +28,8 @@ pub mod notice;
 pub mod pace;
 #[cfg_attr(not(windows), allow(dead_code, reason = "partly: the Windows capture"))]
 pub mod picture;
+#[cfg_attr(not(windows), allow(dead_code, reason = "used by the Windows capture"))]
+pub mod rate_cap;
 #[cfg(target_os = "linux")]
 pub mod portal;
 pub mod stream;
