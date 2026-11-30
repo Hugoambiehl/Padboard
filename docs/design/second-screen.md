@@ -588,10 +588,12 @@ call; so can Padboard:
   running elevated** to avoid the prompt: Bitdefender ATC flags that
   pattern.
 
-### Plan for 0.5.0-rc.2 (to approve before any code)
+### Plan for 0.5.0-rc.2 (approved 2026-11-30)
 
-Hugo's decision of 2026-11-30, made concrete. Nothing here is coded
-until he approves it; step 0 is a check on Windows, not Padboard code.
+Hugo's decision of 2026-11-30, made concrete, approved with the
+decisions at the end of this section. Step 0 is a check on Windows
+(`scripts/windows/vdd-ccd-probe.ps1`, Windows test plan section 25):
+no other VDD code before its result.
 
 **0. Check CCD on Windows first** (Windows test plan, a new section;
 ~15 min). The only proof so far is Settings' *Disconnect this display*.
@@ -607,8 +609,9 @@ It writes down:
 - whether an attach applied without `SDC_SAVE_TO_DATABASE` survives a
   hot-plug, a lock or a reboot.
 
-If a standard user cannot do it, I come back to Hugo before going on:
-either a prompt at each start, or no extended screen.
+If a standard user cannot do it (decided): an administrator prompt at
+each start of the extended screen, explained the first time; the mirror
+stays available without any prompt.
 
 **1. Download and checks** (`screen/windows/vdd/`, like `platform_tools/`):
 - Pinned: release `25.7.23`, asset `VirtualDisplayDriver-x86.Driver.Only.zip`
@@ -674,13 +677,16 @@ Padboard or by someone else): used as is, after checking its version.
 - **Never left attached** (from step 0, the attach is not saved to the
   database if that is enough):
   1. The source's `Drop`, and a panic hook.
-  2. A **guard process** started with the stream:
-     `padboard-desktop.exe --display-guard <pid>`, not elevated. It
-     waits on Padboard's process handle and detaches when Padboard dies,
-     even when killed from the Task Manager. It exits at once if the
-     monitor is already detached.
+  2. Ctrl+C, the end of the Windows session and every clean exit (the
+     shutdown path that already saves pending edits).
   3. Every launch of Padboard detaches it if it is found attached.
      That is logged as a recovery.
+  4. Padboard killed (Task Manager) or crashed hard: until the next
+     launch, **Win+P → *Écran du PC uniquement*** detaches it at once,
+     documented in install-windows.md and in the dialog. No guard
+     process in rc.2 (decided: an extra process watching another one
+     risks Bitdefender ATC for a rare case); reconsidered if the tests
+     show it is needed.
 
 **5. Capture and touch on that monitor.** Desktop Duplication of the
 DXGI output whose `DeviceName` matches the CCD source's GDI name (not
@@ -700,7 +706,8 @@ The library entry says *écran étendu* once the driver is installed,
 *miroir* before. Types mirrored by hand as usual, texts in both
 languages.
 
-**7. Removal**: *Retirer l'écran virtuel* (one administrator prompt).
+**7. Removal**: *Retirer l'écran virtuel* (one administrator prompt,
+`padboard-desktop.exe --remove-display-driver`).
 It removes the device, runs `pnputil /delete-driver <oem>.inf
 /uninstall`, and deletes `C:\VirtualDisplayDriver` and
 `%ProgramData%\Padboard\vdd`. The downloaded copy goes too. The
@@ -740,12 +747,24 @@ Parsec installed and its virtual display on, if Hugo has it.
   - install with UAC, and UAC refused;
   - attach / detach timings and window moves;
   - left and right; touch on the extended screen;
-  - Padboard killed with the screen attached (the guard detaches it);
+  - Padboard killed with the screen attached (Win+P, then the next
+    launch detaches it); the uninstaller's checkbox, and an update
+    that never shows it;
   - a reboot while attached;
   - removal;
   - Parsec;
   - Bitdefender;
   - Windows 10 if available.
+
+**Uninstalling Padboard** (decided): the uninstaller shows a checkbox
+*Retirer aussi l'écran virtuel*, checked by default, only when the
+driver is installed and **never during an update** (`/UPDATE`: neither
+shown nor applied). Checked, it runs Padboard's own removal (the
+elevated `padboard-desktop.exe --remove-display-driver`, the same code
+as the button), before the files are deleted; marked `; Padboard:` in
+`installer.nsi`. UAC refused: a message says how to remove it later
+(reinstall Padboard and use the button, or Windows' device manager and
+`pnputil`).
 
 **Order of commits** (one branch, one PR): pin + download + checks →
 settings XML + elevated install / removal → CCD (pure part, then the
@@ -753,14 +772,11 @@ calls) → guard and recovery → capture and touch on the output → UI and
 dialog → docs (install-windows.md, SECURITY.md, Licences) → test plan
 section.
 
-**Open questions for Hugo**:
-1. **Uninstalling Padboard**: should the uninstaller remove the driver?
-   The proposal is that it asks, with a checkbox if the driver is
-   installed, and one UAC prompt. The alternative is to leave it and say
-   so.
-2. **If step 0 fails**: an administrator prompt at each start, or the
-   mirror only?
-3. **Default placement**: right?
+**Decided by Hugo (2026-11-30)**: no guard process in rc.2 (Win+P
+documented instead); the uninstaller's checkbox as above; an
+administrator prompt at each start if step 0 fails; placement right by
+default; SECURITY.md names VDD's control channel open to every local
+account.
 
 ## 8. Protocol changes (`crates/protocol`)
 
