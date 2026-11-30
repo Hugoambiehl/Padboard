@@ -29,6 +29,10 @@ pub struct Preferences {
     /// version that did not record it (the entry tells, `autostart.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub autostart: Option<bool>,
+    /// Where the extended screen goes next to the PC's monitors (Windows,
+    /// VDD): right by default.
+    #[serde(default)]
+    pub screen_side: crate::vdd::display::Side,
 }
 
 /// Shortest and longest screensaver delays accepted.
@@ -101,6 +105,7 @@ mod tests {
                 prereleases: true,
             },
             autostart: Some(true),
+            screen_side: crate::vdd::display::Side::Left,
         };
         config.save(&changed).unwrap();
         assert_eq!(config.load::<Preferences>().unwrap(), Some(changed));
