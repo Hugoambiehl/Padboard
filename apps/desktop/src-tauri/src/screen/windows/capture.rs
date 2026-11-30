@@ -1,4 +1,5 @@
-//! The main monitor's graphics card and its Desktop Duplication.
+//! The captured monitor's graphics card and its Desktop Duplication: the
+//! main monitor (mirror), or VDD's once attached (extended screen).
 //!
 //! The duplication is lost on a mode change and on the secure desktop
 //! (lock screen, UAC): `DXGI_ERROR_ACCESS_LOST`, then any new one is
@@ -28,7 +29,17 @@ use windows::core::{Error, Interface, Result as WinResult};
 
 use super::super::picture::PointerShape;
 
-/// The graphics card showing the main monitor, and our device on it.
+/// Which monitor is captured.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Monitor {
+    /// The main one (at the virtual desktop's origin).
+    Main,
+    /// The output with this GDI name (`\\.\DISPLAY21`): VDD's, read when
+    /// it was attached.
+    Gdi(String),
+}
+
+/// The graphics card showing the captured monitor, and our device on it.
 pub struct Gpu {
     pub device: ID3D11Device,
     pub context: ID3D11DeviceContext,
@@ -53,7 +64,12 @@ impl Gpu {
     /// A device on the card showing the main monitor, with video support
     /// when the card has it.
     pub fn main_monitor() -> WinResult<Self> {
-        let (adapter, _, _) = main_output(None)?;
+        Self::for_monitor(&Monitor::Main)
+    }
+
+    /// A device on the card showing `monitor`.
+    pub fn for_monitor(monitor: &Monitor) -> WinResult<Self> {
+        let (adapter, _, _) = find_output(None, monitor)?;
         let base: IDXGIAdapter = adapter.cast()?;
         Self::create(Some(&base), D3D_DRIVER_TYPE_UNKNOWN)
     }
@@ -118,9 +134,13 @@ impl Gpu {
     }
 }
 
-/// The main monitor (at the virtual desktop's origin), else the first
-/// monitor on the desktop; only among `only`'s outputs when given.
-fn main_output(only: Option<&IDXGIAdapter1>) -> WinResult<(IDXGIAdapter1, IDXGIOutput1, RECT)> {
+/// `monitor`'s output; for [`Monitor::Main`], the monitor at the virtual
+/// desktop's origin, else the first monitor on the desktop. Only among
+/// `only`'s outputs when given.
+fn find_output(
+    only: Option<&IDXGIAdapter1>,
+    monitor: &Monitor,
+) -> WinResult<(IDXGIAdapter1, IDXGIOutput1, RECT)> {
     let adapters: Vec<IDXGIAdapter1> = match only {
         Some(adapter) => vec![adapter.clone()],
         None => {
@@ -143,13 +163,25 @@ fn main_output(only: Option<&IDXGIAdapter1>) -> WinResult<(IDXGIAdapter1, IDXGIO
             }
             let rect = desc.DesktopCoordinates;
             let found = (adapter.clone(), output.cast::<IDXGIOutput1>()?, rect);
-            if (rect.left, rect.top) == (0, 0) {
-                return Ok(found);
+            match monitor {
+                Monitor::Main if (rect.left, rect.top) == (0, 0) => return Ok(found),
+                Monitor::Main => {
+                    first.get_or_insert(found);
+                }
+                Monitor::Gdi(name) => {
+                    let len = desc.DeviceName.iter().position(|&c| c == 0).unwrap_or(32);
+                    if String::from_utf16_lossy(&desc.DeviceName[..len]).eq_ignore_ascii_case(name)
+                    {
+                        return Ok(found);
+                    }
+                }
             }
-            first.get_or_insert(found);
         }
     }
-    first.ok_or_else(|| Error::new(E_FAIL, "no monitor on the desktop"))
+    first.ok_or_else(|| match monitor {
+        Monitor::Main => Error::new(E_FAIL, "no monitor on the desktop"),
+        Monitor::Gdi(name) => Error::new(E_FAIL, format!("no output {name} on the desktop")),
+    })
 }
 
 /// Whether `e` means the device itself is gone (driver update, card
@@ -191,7 +223,7 @@ pub struct Frame {
     pub accumulated: u32,
 }
 
-/// Desktop Duplication of the main monitor.
+/// Desktop Duplication of the captured monitor.
 pub struct Duplication {
     duplication: IDXGIOutputDuplication,
     /// Where the monitor is on the virtual desktop.
@@ -224,8 +256,8 @@ impl std::fmt::Debug for Duplication {
 }
 
 impl Duplication {
-    /// Duplicates the main monitor, which must be on `gpu`'s card.
-    pub fn new(gpu: &Gpu) -> WinResult<Self> {
+    /// Duplicates `monitor`, which must be on `gpu`'s card.
+    pub fn new(gpu: &Gpu, monitor: &Monitor) -> WinResult<Self> {
         if let Err(e) = attach_input_desktop() {
             // The secure desktop: DuplicateOutput would be refused too.
             return Err(Error::new(
@@ -233,7 +265,7 @@ impl Duplication {
                 format!("input desktop: {}", e.message()),
             ));
         }
-        let (_, output, monitor) = main_output(Some(&gpu.adapter))?;
+        let (_, output, monitor) = find_output(Some(&gpu.adapter), monitor)?;
         // SAFETY: COM calls on live interfaces.
         let (duplication, rotation) = unsafe {
             let rotation = output.GetDesc()?.Rotation;

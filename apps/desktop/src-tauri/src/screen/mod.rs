@@ -219,11 +219,13 @@ pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
     }
 }
 
-/// The screen (Windows: the main monitor through Desktop Duplication,
-/// encoded by Media Foundation; touches with `SendInput`).
+/// The screen (Windows): VDD's monitor once Padboard installed it (the
+/// extended screen, `vdd/`), else the main monitor (mirror), through
+/// Desktop Duplication, encoded by Media Foundation; touches with
+/// `SendInput`. The side comes from `preferences.json`, read at each start.
 #[cfg(windows)]
 #[must_use]
-pub fn screen_factory() -> SourceFactory {
+pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
     SourceFactory {
         name: "screen",
         encoders: windows::encoders,
@@ -231,14 +233,99 @@ pub fn screen_factory() -> SourceFactory {
             if windows::encoders().is_empty() {
                 ScreenSupport::unavailable(ScreenUnavailable::MediaFeaturePack, Vec::new())
             } else {
-                // The main monitor, mirrored, until the extended screen.
-                ScreenSupport::ready(true)
+                // A mirror until VDD is installed.
+                ScreenSupport::ready(!crate::vdd::windows::ccd::present())
             }
         },
-        start: Arc::new(|format, pointer| {
-            windows::DuplicationSource::start(format, pointer)
+        start: Arc::new(move |format, pointer| {
+            let side = config
+                .load::<crate::preferences::Preferences>()
+                .ok()
+                .flatten()
+                .unwrap_or_default()
+                .screen_side;
+            if let Some((attached, guard)) = crate::vdd::windows::extended::attach(side) {
+                match extended_source(format, pointer, &attached.gdi_name) {
+                    Ok(source) => {
+                        return Ok(Box::new(Extended {
+                            source,
+                            _guard: guard,
+                        }) as Box<dyn FrameSource>);
+                    }
+                    Err(e) => {
+                        tracing::error!(
+                            "second screen: VDD's monitor cannot be captured, mirroring instead: {e}"
+                        );
+                        drop(guard);
+                    }
+                }
+            }
+            windows::DuplicationSource::start(format, pointer, windows::Monitor::Main)
                 .map(|s| Box::new(s) as Box<dyn FrameSource>)
         }),
+    }
+}
+
+/// How long VDD's monitor may take to show up among the outputs after
+/// its attach.
+#[cfg(windows)]
+const OUTPUT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Captures VDD's monitor, waiting up to [`OUTPUT_WAIT`] for it.
+#[cfg(windows)]
+fn extended_source(
+    format: StreamFormat,
+    pointer: bool,
+    gdi_name: &str,
+) -> Result<windows::DuplicationSource, String> {
+    let until = std::time::Instant::now() + OUTPUT_WAIT;
+    loop {
+        let monitor = windows::Monitor::Gdi(gdi_name.to_owned());
+        match windows::DuplicationSource::start(format, pointer, monitor) {
+            Ok(source) => return Ok(source),
+            Err(e) if std::time::Instant::now() >= until => return Err(e),
+            Err(e) => {
+                tracing::debug!("second screen: VDD's monitor not ready yet: {e}");
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
+        }
+    }
+}
+
+/// The extended screen's source: VDD's monitor detached when the stream
+/// ends (the capture stops first: fields drop in order).
+#[cfg(windows)]
+struct Extended {
+    source: windows::DuplicationSource,
+    _guard: crate::vdd::windows::extended::Guard,
+}
+
+#[cfg(windows)]
+impl fmt::Debug for Extended {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Extended").finish_non_exhaustive()
+    }
+}
+
+#[cfg(windows)]
+impl FrameSource for Extended {
+    fn next_frame(
+        &mut self,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<EncodedFrame>> + Send + '_>>
+    {
+        self.source.next_frame()
+    }
+
+    fn request_key_frame(&mut self) {
+        self.source.request_key_frame();
+    }
+
+    fn pointer(&mut self, input: touch::Pointer) {
+        self.source.pointer(input);
+    }
+
+    fn set_bitrate(&mut self, kbps: u32) {
+        self.source.set_bitrate(kbps);
     }
 }
 
@@ -260,10 +347,7 @@ pub fn factory(config: &crate::storage::ConfigDir, test: bool) -> Option<SourceF
     #[cfg(target_os = "linux")]
     return Some(screen_factory(config.clone()));
     #[cfg(windows)]
-    {
-        let _ = config;
-        return Some(screen_factory());
-    }
+    return Some(screen_factory(config.clone()));
     #[allow(unreachable_code, reason = "other systems have no screen source")]
     {
         let _ = config;

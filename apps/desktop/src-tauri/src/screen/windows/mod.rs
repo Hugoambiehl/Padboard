@@ -59,6 +59,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::w;
 
+pub use self::capture::Monitor;
 use self::capture::{Duplication, Gpu};
 use self::convert::Converter;
 use self::encoder::{Encoder, Hardware, Output, Software};
@@ -257,7 +258,7 @@ impl DuplicationSource {
     /// # Errors
     /// No Direct3D device, no duplication (another app holds it, a
     /// secure desktop), or no encoder.
-    pub fn start(format: StreamFormat, pointer: bool) -> Result<Self, String> {
+    pub fn start(format: StreamFormat, pointer: bool, monitor: Monitor) -> Result<Self, String> {
         let credits = Arc::new(AtomicUsize::new(ahead()));
         let key_frame = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
@@ -280,6 +281,7 @@ impl DuplicationSource {
             kbps: Arc::clone(&kbps),
             epoch,
             credit_at: Arc::clone(&credit_at),
+            monitor,
         };
         std::thread::Builder::new()
             .name("screen-capture".into())
@@ -367,6 +369,8 @@ struct Shared {
     epoch: Instant,
     /// When a credit last came back (µs since `epoch`).
     credit_at: Arc<AtomicU64>,
+    /// The monitor captured.
+    monitor: Monitor,
 }
 
 impl Shared {
@@ -448,6 +452,7 @@ impl Retry {
 /// The capture, its conversion and its encoder.
 struct Pipeline {
     format: StreamFormat,
+    monitor: Monitor,
     gpu: Gpu,
     /// `None` while lost (being made again).
     duplication: Option<Duplication>,
@@ -473,8 +478,9 @@ enum Blocked {
 
 impl Pipeline {
     fn start(format: StreamFormat, shared: &Shared) -> Result<Self, String> {
-        let gpu = Gpu::main_monitor().map_err(|e| format!("graphics card: {e}"))?;
-        let duplication = Duplication::new(&gpu).map_err(|e| format!("screen capture: {e}"))?;
+        let gpu = Gpu::for_monitor(&shared.monitor).map_err(|e| format!("graphics card: {e}"))?;
+        let duplication =
+            Duplication::new(&gpu, &shared.monitor).map_err(|e| format!("screen capture: {e}"))?;
         let converter = Converter::new(&gpu, format);
         let hardware = match converter {
             Converter::Gpu(_) => Hardware::start(&gpu, format, &shared.out),
@@ -495,10 +501,12 @@ impl Pipeline {
             encoder = encoder.name(),
             hardware = encoder.is_hardware(),
             ahead = ahead(),
+            monitor = ?shared.monitor,
             "second screen: Windows capture started"
         );
         Ok(Self {
             format,
+            monitor: shared.monitor.clone(),
             gpu,
             duplication: Some(duplication),
             retry: Retry::new(),
@@ -639,7 +647,7 @@ impl Pipeline {
                 std::thread::sleep((self.retry.next - now).min(frame_time));
                 return Ok(None);
             }
-            match Duplication::new(&self.gpu) {
+            match Duplication::new(&self.gpu, &self.monitor) {
                 Ok(duplication) => {
                     tracing::info!(
                         attempts = self.retry.attempts + 1,
