@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use padboard_protocol::StreamFrame;
+use padboard_protocol::{ScreenNotice, StreamFrame};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::time::Instant;
 use tokio_tungstenite::WebSocketStream;
@@ -141,6 +141,7 @@ where
     let mut second = tokio::time::interval(Duration::from_secs(1));
     second.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut stats = Stats::default();
+    let mut notice = ScreenNotice::None;
     let mut last_progress = Instant::now();
     loop {
         if *job.stop.borrow() {
@@ -172,9 +173,9 @@ where
                             job.source.pointer(input);
                         }
                     }
-                    // A video frame from the tablet, or a kind from a newer
-                    // tablet: ignored.
-                    Ok(StreamFrame::Video { .. }) | Err(_) => {}
+                    // A video frame or a notice from the tablet, or a kind
+                    // from a newer tablet: ignored.
+                    Ok(StreamFrame::Video { .. } | StreamFrame::Notice { .. }) | Err(_) => {}
                 },
                 Some(Ok(WsMessage::Close(_)) | Err(_)) | None => return StreamEnd::Closed,
                 Some(Ok(_)) => {}
@@ -202,11 +203,20 @@ where
                 }
                 stats.sent(frame.capture_us, frame.encoded_at);
             }
-            _ = second.tick(), if rate.is_some() => {
+            _ = second.tick() => {
                 let missed = misses.take(std::time::Instant::now());
                 if let Some(kbps) = rate.as_mut().and_then(|r| r.second(missed, fps)) {
                     tracing::info!(kbps, missed, "second screen: Wi-Fi bitrate changed");
                     job.source.set_bitrate(kbps);
+                }
+                let now = job.source.notice();
+                if now != notice {
+                    tracing::info!(notice = ?now, "second screen: notice to the tablet");
+                    let bytes = StreamFrame::Notice { notice: now }.encode();
+                    if ws.send(WsMessage::binary(bytes)).await.is_err() {
+                        return StreamEnd::Closed;
+                    }
+                    notice = now;
                 }
             }
             () = sleep_until_opt(job.gestures.deadline()), if job.gestures.deadline().is_some() => {

@@ -17,7 +17,7 @@ use windows::Win32::Graphics::Direct3D11::{
     ID3D11Multithread, ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dxgi::{
-    CreateDXGIFactory1, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET,
+    CreateDXGIFactory1, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET, DXGI_ERROR_NOT_FOUND,
     DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, DXGI_OUTDUPL_POINTER_SHAPE_INFO,
     IDXGIAdapter, IDXGIAdapter1, IDXGIDevice, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication,
     IDXGIResource,
@@ -180,8 +180,19 @@ fn find_output(
     }
     first.ok_or_else(|| match monitor {
         Monitor::Main => Error::new(E_FAIL, "no monitor on the desktop"),
-        Monitor::Gdi(name) => Error::new(E_FAIL, format!("no output {name} on the desktop")),
+        // Told apart from the lock screen (`input desktop: …`): the
+        // virtual monitor was turned off (Win+P, Settings), see [`gone`].
+        Monitor::Gdi(name) => Error::new(
+            DXGI_ERROR_NOT_FOUND,
+            format!("no output {name} on the desktop"),
+        ),
     })
+}
+
+/// Whether `e` means the captured monitor is no longer on the desktop
+/// (not the lock screen nor UAC, where it is still there).
+pub fn gone(e: &Error) -> bool {
+    e.code() == DXGI_ERROR_NOT_FOUND
 }
 
 /// Whether `e` means the device itself is gone (driver update, card

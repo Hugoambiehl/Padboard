@@ -28,10 +28,10 @@ pub mod notice;
 pub mod pace;
 #[cfg_attr(not(windows), allow(dead_code, reason = "partly: the Windows capture"))]
 pub mod picture;
-#[cfg_attr(not(windows), allow(dead_code, reason = "used by the Windows capture"))]
-pub mod rate_cap;
 #[cfg(target_os = "linux")]
 pub mod portal;
+#[cfg_attr(not(windows), allow(dead_code, reason = "used by the Windows capture"))]
+pub mod rate_cap;
 pub mod stream;
 pub mod ticket;
 pub mod touch;
@@ -44,7 +44,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
-use padboard_protocol::VideoCodec;
+use padboard_protocol::{ScreenNotice, VideoCodec};
 use tokio::sync::watch;
 
 pub use format::StreamFormat;
@@ -99,6 +99,12 @@ pub trait FrameSource: Send {
     /// source that cannot change it keeps its own. Must not block.
     fn set_bitrate(&mut self, kbps: u32) {
         let _ = kbps;
+    }
+    /// What the tablet should say over the picture now (read every
+    /// second, sent when it changes): the screen it shows disconnected on
+    /// the PC. Must not block.
+    fn notice(&self) -> ScreenNotice {
+        ScreenNotice::None
     }
 }
 
@@ -328,6 +334,10 @@ impl FrameSource for Extended {
 
     fn set_bitrate(&mut self, kbps: u32) {
         self.source.set_bitrate(kbps);
+    }
+
+    fn notice(&self) -> ScreenNotice {
+        self.source.notice()
     }
 }
 
@@ -560,6 +570,8 @@ pub mod testing {
         pub pointers: std::sync::Arc<Mutex<Vec<super::touch::Pointer>>>,
         /// Bitrates asked for (shared with the test).
         pub bitrates: std::sync::Arc<Mutex<Vec<u32>>>,
+        /// What it says about the picture (set by the test).
+        pub notice: std::sync::Arc<Mutex<Option<padboard_protocol::ScreenNotice>>>,
     }
 
     /// A factory of fake sources (H.264 only).
@@ -613,6 +625,13 @@ pub mod testing {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .push(input);
+        }
+
+        fn notice(&self) -> padboard_protocol::ScreenNotice {
+            self.notice
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .unwrap_or(padboard_protocol::ScreenNotice::None)
         }
     }
 }
