@@ -32,6 +32,7 @@ import io.github.hugoambiehl.padboard.R
 import io.github.hugoambiehl.padboard.connection.ScreenOffer
 import io.github.hugoambiehl.padboard.kiosk.KIOSK_EXIT_CORNER
 import io.github.hugoambiehl.padboard.protocol.ScreenStopReason
+import io.github.hugoambiehl.padboard.protocol.StreamFrame
 import io.github.hugoambiehl.padboard.screen.ScreenPlayer
 import io.github.hugoambiehl.padboard.screen.TouchFrames
 import java.util.concurrent.atomic.AtomicReference
@@ -59,6 +60,13 @@ fun SecondScreen(offer: ScreenOffer, onEnd: (ScreenStopReason?) -> Unit) {
     val ratio = offer.payload.width.toFloat() / offer.payload.height.toFloat()
     // The player lives with the surface; touches go through it.
     val player = remember(offer) { AtomicReference<ScreenPlayer?>(null) }
+    // What the PC says about the picture (its screen disconnected).
+    var notice by remember(offer) { mutableStateOf(StreamFrame.Notice.None) }
+    val noticeAlpha by animateFloatAsState(
+        if (notice == StreamFrame.Notice.None) 0f else 1f,
+        tween(durationMillis = 300),
+        label = "notice"
+    )
     Box(
         Modifier
             .fillMaxSize()
@@ -96,7 +104,13 @@ fun SecondScreen(offer: ScreenOffer, onEnd: (ScreenStopReason?) -> Unit) {
                     holder.addCallback(
                         object : SurfaceHolder.Callback {
                             override fun surfaceCreated(holder: SurfaceHolder) {
-                                player.set(ScreenPlayer(offer, holder.surface) { reason -> post { end(reason) } })
+                                player.set(
+                                    ScreenPlayer(
+                                        offer,
+                                        holder.surface,
+                                        onNotice = { next -> post { notice = next } }
+                                    ) { reason -> post { end(reason) } }
+                                )
                             }
 
                             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
@@ -114,6 +128,20 @@ fun SecondScreen(offer: ScreenOffer, onEnd: (ScreenStopReason?) -> Unit) {
             },
             modifier = Modifier.aspectRatio(ratio)
         )
+        if (noticeAlpha > 0f) {
+            Text(
+                text = stringResource(R.string.second_screen_display_gone),
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 48.dp)
+                    .graphicsLayer { alpha = noticeAlpha }
+                    .background(Color(0xE617181D), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            )
+        }
         if (hintAlpha > 0f) {
             Text(
                 text = stringResource(R.string.second_screen_exit_hint),
