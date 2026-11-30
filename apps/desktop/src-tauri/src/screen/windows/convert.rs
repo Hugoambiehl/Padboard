@@ -1,5 +1,10 @@
 //! The captured monitor (BGRA) made into the stream's picture (NV12,
-//! scaled to fit, black bars, the pointer drawn).
+//! scaled to fit, black bars, the pointer drawn: Desktop Duplication
+//! leaves it out unless Windows draws it in software).
+//!
+//! The pointer is drawn with its real shape (`picture::PointerShape`),
+//! a dot until Windows gave one. On the GPU only the pixels under it
+//! are read back, painted on the CPU and written into the canvas.
 //!
 //! On the GPU when the card can (`ID3D11VideoProcessor`): the picture
 //! stays a texture for a hardware encoder, or is read back for the
@@ -30,7 +35,7 @@ use windows::Win32::Graphics::Dxgi::Common::{
 use windows::core::{Error, Interface, Result as WinResult};
 
 use super::super::StreamFormat;
-use super::super::picture::{self, Fit, POINTER_RADIUS, Screen};
+use super::super::picture::{self, Area, Fit, POINTER_RADIUS, PointerShape, Screen};
 use super::capture::Gpu;
 
 /// The picture to encode.
@@ -85,6 +90,14 @@ impl Converter {
         match self {
             Self::Gpu(converter) => converter.take(gpu, texture, desc),
             Self::Cpu(converter) => converter.take(gpu, texture, desc),
+        }
+    }
+
+    /// The pointer's shape from now on.
+    pub fn set_shape(&mut self, shape: PointerShape) {
+        match self {
+            Self::Gpu(converter) => converter.pointer.shape = Some(shape),
+            Self::Cpu(converter) => converter.shape = Some(shape),
         }
     }
 
@@ -152,6 +165,113 @@ pub struct GpuConverter {
     bytes: Vec<u8>,
     /// The bind flags NV12 textures were created with (logged once).
     logged: bool,
+    pointer: PointerPainter,
+}
+
+/// The pointer's shape and what painting it on the GPU's canvas needs.
+#[derive(Default)]
+struct PointerPainter {
+    shape: Option<PointerShape>,
+    /// A BGRA staging texture for the pixels under it, and its size.
+    staging: Option<(ID3D11Texture2D, (u32, u32))>,
+    pixels: Vec<u8>,
+}
+
+impl PointerPainter {
+    /// Paints the shape, its top-left at (`x`, `y`), on `canvas` (a copy
+    /// of `clean`, `size`): the pixels under it read back from `clean`.
+    ///
+    /// # Safety
+    /// `clean` and `canvas` are live BGRA textures of `size`.
+    unsafe fn paint(
+        &mut self,
+        gpu: &Gpu,
+        clean: &ID3D11Texture2D,
+        canvas: &ID3D11Texture2D,
+        size: (u32, u32),
+        x: i32,
+        y: i32,
+    ) -> WinResult<()> {
+        let Some(shape) = &self.shape else {
+            return Ok(());
+        };
+        let (w, h) = (i64::from(size.0), i64::from(size.1));
+        let left = i64::from(x).clamp(0, w);
+        let top = i64::from(y).clamp(0, h);
+        let right = (i64::from(x) + i64::from(shape.width)).clamp(0, w);
+        let bottom = (i64::from(y) + i64::from(shape.height)).clamp(0, h);
+        if left >= right || top >= bottom {
+            return Ok(());
+        }
+        let (aw, ah) = ((right - left) as u32, (bottom - top) as u32);
+        if self
+            .staging
+            .as_ref()
+            .is_none_or(|(_, s)| s.0 < aw || s.1 < ah)
+        {
+            let desc = D3D11_TEXTURE2D_DESC {
+                Usage: D3D11_USAGE_STAGING,
+                CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+                BindFlags: 0,
+                ..texture_desc(
+                    shape.width.max(aw),
+                    shape.height.max(ah),
+                    DXGI_FORMAT_B8G8R8A8_UNORM,
+                    0,
+                )
+            };
+            self.staging = Some((create_texture(gpu, &desc)?, (desc.Width, desc.Height)));
+        }
+        let (staging, _) = self.staging.as_ref().ok_or_else(Error::empty)?;
+        let area = D3D11_BOX {
+            left: left as u32,
+            top: top as u32,
+            front: 0,
+            right: right as u32,
+            bottom: bottom as u32,
+            back: 1,
+        };
+        let row = aw as usize * 4;
+        self.pixels.resize(row * ah as usize, 0);
+        // SAFETY: the box lies inside `clean` (clamped above) and the
+        // staging texture is at least its size; the mapping is read
+        // within its row pitch and released right after; `pixels` holds
+        // the box's rows for UpdateSubresource.
+        unsafe {
+            gpu.context
+                .CopySubresourceRegion(staging, 0, 0, 0, 0, clean, 0, Some(&area));
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            gpu.context
+                .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+            let pitch = mapped.RowPitch as usize;
+            let base = mapped.pData.cast::<u8>();
+            for (r, line) in self.pixels.chunks_exact_mut(row).enumerate() {
+                line.copy_from_slice(std::slice::from_raw_parts(base.add(r * pitch), row));
+            }
+            gpu.context.Unmap(staging, 0);
+            shape.paint(
+                &mut Area {
+                    data: &mut self.pixels,
+                    x: left as i32,
+                    y: top as i32,
+                    width: aw,
+                    height: ah,
+                    stride: row,
+                },
+                x,
+                y,
+            );
+            gpu.context.UpdateSubresource(
+                canvas,
+                0,
+                Some(&area),
+                self.pixels.as_ptr().cast::<c_void>(),
+                row as u32,
+                0,
+            );
+        }
+        Ok(())
+    }
 }
 
 fn texture_desc(width: u32, height: u32, format: DXGI_FORMAT, bind: u32) -> D3D11_TEXTURE2D_DESC {
@@ -193,6 +313,7 @@ impl GpuConverter {
             staging: None,
             bytes: Vec::new(),
             logged: false,
+            pointer: PointerPainter::default(),
         };
         converter.processor = Some(converter.processor_for(gpu, 1920, 1080)?);
         Ok(converter)
@@ -387,15 +508,26 @@ impl GpuConverter {
         unsafe {
             gpu.context
                 .CopyResource(&processor.canvas, &processor.clean);
-            if let Some((x, y)) = pointer {
-                draw_pointer_rows(
+            match pointer {
+                Some((x, y)) if self.pointer.shape.is_some() => {
+                    self.pointer.paint(
+                        gpu,
+                        &processor.clean,
+                        &processor.canvas,
+                        (width, height),
+                        x,
+                        y,
+                    )?;
+                }
+                Some((x, y)) => draw_pointer_rows(
                     gpu,
                     &processor.canvas,
                     (width, height),
                     processor.radius,
                     x,
                     y,
-                );
+                ),
+                None => {}
             }
             let (output, view) = &processor.outputs[processor.next];
             processor.next = (processor.next + 1) % processor.outputs.len();
@@ -506,14 +638,18 @@ unsafe fn draw_pointer_rows(
 }
 
 /// Conversion on the CPU (`picture.rs`): the monitor is copied to
-/// system memory, scaled and converted there.
+/// system memory, the pointer painted on it, then scaled and converted.
 pub struct CpuConverter {
     format: StreamFormat,
     staging: Option<(ID3D11Texture2D, (u32, u32))>,
     fit: Fit,
     source: (u32, u32),
+    /// The last captured picture, BGRA rows of `source.0 * 4` bytes.
+    bgra: Vec<u8>,
     nv12: Vec<u8>,
-    frame: Vec<u8>,
+    shape: Option<PointerShape>,
+    /// The pixels under the pointer, put back after the conversion.
+    under: Vec<u8>,
 }
 
 impl CpuConverter {
@@ -523,8 +659,10 @@ impl CpuConverter {
             staging: None,
             fit: picture::fit(0, 0, format.width, format.height),
             source: (0, 0),
+            bgra: Vec::new(),
             nv12: Vec::new(),
-            frame: Vec::new(),
+            shape: None,
+            under: Vec::new(),
         }
     }
 
@@ -554,52 +692,93 @@ impl CpuConverter {
             self.fit = picture::fit(size.0, size.1, self.format.width, self.format.height);
         }
         let (staging, _) = self.staging.as_ref().ok_or_else(Error::empty)?;
+        let row = desc.Width as usize * 4;
+        self.bgra.resize(row * desc.Height as usize, 0);
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         // SAFETY: same size and format (the staging copy of `desc`); the
-        // mapping is read within its row pitch and released right after.
+        // mapping is read row by row within its pitch and released right
+        // after.
         unsafe {
             gpu.context.CopyResource(staging, texture);
             gpu.context
                 .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
-            let stride = mapped.RowPitch as usize;
-            let data = std::slice::from_raw_parts(
-                mapped.pData.cast::<u8>(),
-                stride * desc.Height as usize,
-            );
-            picture::bgra_to_nv12(
-                Screen {
-                    data,
-                    width: desc.Width,
-                    height: desc.Height,
-                    stride,
-                },
-                self.format.width,
-                self.format.height,
-                self.fit,
-                &mut self.nv12,
-            );
+            let pitch = mapped.RowPitch as usize;
+            let base = mapped.pData.cast::<u8>();
+            for (r, line) in self.bgra.chunks_exact_mut(row).enumerate() {
+                line.copy_from_slice(std::slice::from_raw_parts(base.add(r * pitch), row));
+            }
             gpu.context.Unmap(staging, 0);
         }
         Ok(())
     }
 
+    fn convert(&mut self) {
+        let (width, height) = self.source;
+        picture::bgra_to_nv12(
+            Screen {
+                data: &self.bgra,
+                width,
+                height,
+                stride: width as usize * 4,
+            },
+            self.format.width,
+            self.format.height,
+            self.fit,
+            &mut self.nv12,
+        );
+    }
+
     fn render(&mut self, pointer: Option<(i32, i32)>) -> &[u8] {
-        self.frame.clone_from(&self.nv12);
-        if let Some((x, y)) = pointer {
-            let (sw, sh) = (
-                i64::from(self.source.0.max(1)),
-                i64::from(self.source.1.max(1)),
-            );
-            let px = i64::from(self.fit.x) + i64::from(x) * i64::from(self.fit.width) / sw;
-            let py = i64::from(self.fit.y) + i64::from(y) * i64::from(self.fit.height) / sh;
-            picture::draw_pointer(
-                &mut self.frame,
-                self.format.width,
-                self.format.height,
-                px,
-                py,
-            );
+        let (width, height) = self.source;
+        let row = width as usize * 4;
+        match (pointer, &self.shape) {
+            (Some((x, y)), Some(shape)) => {
+                // Painted on the captured picture, then put back.
+                let left = x.clamp(0, width as i32) as usize;
+                let right = (x + shape.width as i32).clamp(0, width as i32) as usize;
+                let top = y.clamp(0, height as i32) as usize;
+                let bottom = (y + shape.height as i32).clamp(0, height as i32) as usize;
+                let span = (left * 4)..(right * 4);
+                self.under.clear();
+                for r in top..bottom {
+                    self.under
+                        .extend_from_slice(&self.bgra[r * row..][span.clone()]);
+                }
+                shape.paint(
+                    &mut Area {
+                        data: &mut self.bgra,
+                        x: 0,
+                        y: 0,
+                        width,
+                        height,
+                        stride: row,
+                    },
+                    x,
+                    y,
+                );
+                self.convert();
+                let saved = span.len();
+                if saved > 0 {
+                    for (r, line) in (top..bottom).zip(self.under.chunks_exact(saved)) {
+                        self.bgra[r * row..][span.clone()].copy_from_slice(line);
+                    }
+                }
+            }
+            (Some((x, y)), None) => {
+                self.convert();
+                let (sw, sh) = (i64::from(width.max(1)), i64::from(height.max(1)));
+                let px = i64::from(self.fit.x) + i64::from(x) * i64::from(self.fit.width) / sw;
+                let py = i64::from(self.fit.y) + i64::from(y) * i64::from(self.fit.height) / sh;
+                picture::draw_pointer(
+                    &mut self.nv12,
+                    self.format.width,
+                    self.format.height,
+                    px,
+                    py,
+                );
+            }
+            (None, _) => self.convert(),
         }
-        &self.frame
+        &self.nv12
     }
 }

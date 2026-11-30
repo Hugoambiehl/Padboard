@@ -17,13 +17,16 @@ use windows::Win32::Graphics::Direct3D11::{
 };
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET,
-    DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIAdapter, IDXGIAdapter1, IDXGIDevice,
-    IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
+    DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, DXGI_OUTDUPL_POINTER_SHAPE_INFO,
+    IDXGIAdapter, IDXGIAdapter1, IDXGIDevice, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication,
+    IDXGIResource,
 };
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_ACCESS_FLAGS, DESKTOP_CONTROL_FLAGS, OpenInputDesktop, SetThreadDesktop,
 };
 use windows::core::{Error, Interface, Result as WinResult};
+
+use super::super::picture::PointerShape;
 
 /// The graphics card showing the main monitor, and our device on it.
 pub struct Gpu {
@@ -193,8 +196,11 @@ pub struct Duplication {
     duplication: IDXGIOutputDuplication,
     /// Where the monitor is on the virtual desktop.
     pub monitor: RECT,
-    /// The pointer on the monitor (its pixels), when visible.
+    /// The pointer on the monitor (its pixels, the top-left of its
+    /// shape), when visible.
     pub pointer: Option<(i32, i32)>,
+    /// A shape Windows gave since [`Self::take_shape`] last ran.
+    new_shape: Option<PointerShape>,
     /// A picture was taken from this duplication: until then every frame
     /// is copied (the first one may carry only a pointer update, its
     /// texture still holds the whole desktop).
@@ -248,6 +254,7 @@ impl Duplication {
             duplication,
             monitor,
             pointer: None,
+            new_shape: None,
             have_picture: false,
         })
     }
@@ -293,6 +300,16 @@ impl Duplication {
             frame.pointer = pointer != self.pointer;
             self.pointer = pointer;
         }
+        if info.PointerShapeBufferSize > 0 {
+            match self.pointer_shape(info.PointerShapeBufferSize) {
+                Ok(Some(shape)) => {
+                    frame.pointer = true;
+                    self.new_shape = Some(shape);
+                }
+                Ok(None) => {}
+                Err(e) => tracing::debug!(error = %e, "second screen: pointer shape not read"),
+            }
+        }
         let result = match &resource {
             Some(resource) if info.LastPresentTime != 0 || !self.have_picture => {
                 self.copy(resource, take).map(|()| frame.picture = true)
@@ -304,6 +321,39 @@ impl Duplication {
         result?;
         released?;
         Ok(Some(frame))
+    }
+
+    /// The pointer's new shape, once (the converter keeps it).
+    pub fn take_shape(&mut self) -> Option<PointerShape> {
+        self.new_shape.take()
+    }
+
+    /// Reads the pointer's shape of the frame acquired (`size` bytes).
+    fn pointer_shape(&self, size: u32) -> WinResult<Option<PointerShape>> {
+        let mut data = vec![0u8; size as usize];
+        let mut required = 0;
+        let mut info = DXGI_OUTDUPL_POINTER_SHAPE_INFO::default();
+        // SAFETY: a buffer of `size` bytes and out pointers to locals,
+        // while the frame is acquired.
+        unsafe {
+            self.duplication.GetFramePointerShape(
+                size,
+                data.as_mut_ptr().cast(),
+                &mut required,
+                &mut info,
+            )?;
+        }
+        data.truncate(required.min(size) as usize);
+        let shape = PointerShape::new(info.Type, info.Width, info.Height, info.Pitch, data);
+        tracing::debug!(
+            kind = info.Type,
+            width = info.Width,
+            height = info.Height,
+            hotspot = ?(info.HotSpot.x, info.HotSpot.y),
+            used = shape.is_some(),
+            "second screen: pointer shape"
+        );
+        Ok(shape)
     }
 
     fn copy(

@@ -176,6 +176,154 @@ pub fn draw_pointer(picture: &mut [u8], width: u32, height: u32, x: i64, y: i64)
     }
 }
 
+/// How a pointer shape mixes with the screen (DXGI's pointer types).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeKind {
+    /// 1 bit per pixel: an AND mask, then an XOR mask (transparent,
+    /// black, white, or the screen inverted).
+    Monochrome,
+    /// BGRA blended with its alpha (arrow, hand…).
+    Color,
+    /// BGRA: alpha 0 = this colour, 0xFF = XOR with the screen.
+    MaskedColor,
+}
+
+/// The pointer's picture as Windows gives it (Desktop Duplication).
+#[derive(Clone, PartialEq, Eq)]
+pub struct PointerShape {
+    pub kind: ShapeKind,
+    /// Its size on the screen (a monochrome one's data has twice the
+    /// rows: both masks).
+    pub width: u32,
+    pub height: u32,
+    /// Bytes between rows of `data`.
+    pub pitch: usize,
+    pub data: Vec<u8>,
+}
+
+impl std::fmt::Debug for PointerShape {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PointerShape")
+            .field("kind", &self.kind)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Pixels of a part of the screen: BGRA, rows `stride` bytes apart, its
+/// top-left at (`x`, `y`) of the screen.
+#[derive(Debug)]
+pub struct Area<'a> {
+    pub data: &'a mut [u8],
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub stride: usize,
+}
+
+impl PointerShape {
+    /// The shape of DXGI's `kind` (1 monochrome, 2 color, 4 masked
+    /// color), `width` × `height` as DXGI gives them (a monochrome
+    /// height counts both masks); `None` when unknown or too short.
+    #[must_use]
+    pub fn new(kind: u32, width: u32, height: u32, pitch: u32, data: Vec<u8>) -> Option<Self> {
+        let kind = match kind {
+            1 => ShapeKind::Monochrome,
+            2 => ShapeKind::Color,
+            4 => ShapeKind::MaskedColor,
+            _ => return None,
+        };
+        let (rows, row_bytes) = match kind {
+            ShapeKind::Monochrome => (height, width.div_ceil(8)),
+            _ => (height, width * 4),
+        };
+        let height = if kind == ShapeKind::Monochrome {
+            height / 2
+        } else {
+            height
+        };
+        let pitch = pitch as usize;
+        if width == 0 || height == 0 || pitch < row_bytes as usize {
+            return None;
+        }
+        if data.len() < pitch * (rows as usize - 1) + row_bytes as usize {
+            return None;
+        }
+        Some(Self {
+            kind,
+            width,
+            height,
+            pitch,
+            data,
+        })
+    }
+
+    /// Paints the pointer, its top-left at (`x`, `y`) of the screen, on
+    /// the part of the screen `area` holds (clipped to it).
+    pub fn paint(&self, area: &mut Area<'_>, x: i32, y: i32) {
+        for row in 0..self.height as usize {
+            let sy = i64::from(y) + row as i64 - i64::from(area.y);
+            if sy < 0 || sy >= i64::from(area.height) {
+                continue;
+            }
+            for col in 0..self.width as usize {
+                let sx = i64::from(x) + col as i64 - i64::from(area.x);
+                if sx < 0 || sx >= i64::from(area.width) {
+                    continue;
+                }
+                let at = sy as usize * area.stride + sx as usize * 4;
+                let Some(pixel) = area.data.get_mut(at..at + 4) else {
+                    continue;
+                };
+                self.paint_pixel(row, col, pixel);
+            }
+        }
+    }
+
+    fn paint_pixel(&self, row: usize, col: usize, pixel: &mut [u8]) {
+        match self.kind {
+            ShapeKind::Monochrome => {
+                let bit = |r: usize| {
+                    let byte = self.data[r * self.pitch + col / 8];
+                    byte >> (7 - col % 8) & 1 == 1
+                };
+                let (and, xor) = (bit(row), bit(row + self.height as usize));
+                match (and, xor) {
+                    (true, false) => {}
+                    (false, false) => pixel[..3].fill(0),
+                    (false, true) => pixel[..3].fill(255),
+                    (true, true) => pixel[..3].iter_mut().for_each(|c| *c = !*c),
+                }
+                pixel[3] = 255;
+            }
+            ShapeKind::Color => {
+                let at = row * self.pitch + col * 4;
+                let src = &self.data[at..at + 4];
+                let alpha = u32::from(src[3]);
+                for (dst, &s) in pixel[..3].iter_mut().zip(&src[..3]) {
+                    *dst = ((u32::from(s) * alpha + u32::from(*dst) * (255 - alpha) + 127) / 255)
+                        as u8;
+                }
+                pixel[3] = 255;
+            }
+            ShapeKind::MaskedColor => {
+                let at = row * self.pitch + col * 4;
+                let src = &self.data[at..at + 4];
+                if src[3] == 0 {
+                    pixel[..3].copy_from_slice(&src[..3]);
+                } else {
+                    for (dst, &s) in pixel[..3].iter_mut().zip(&src[..3]) {
+                        *dst ^= s;
+                    }
+                }
+                pixel[3] = 255;
+            }
+        }
+    }
+}
+
 /// A point of the picture (0 to 1 on each axis) back on the screen (0 to
 /// 1), through `fit` in a `dst_w` × `dst_h` picture; a point on the black
 /// bars goes to the screen's nearest edge.
@@ -291,6 +439,79 @@ mod tests {
             assert_eq!((top.dx, &top.white), (bottom.dx, &bottom.white));
             assert_eq!(top.white.len() as i64, -2 * top.dx + 1);
         }
+    }
+
+    /// A 4 × 1 screen of grey (100) pixels as BGRA.
+    fn grey(width: usize) -> Vec<u8> {
+        [100u8, 100, 100, 255].repeat(width)
+    }
+
+    fn area(data: &mut [u8], x: i32, y: i32, width: u32, height: u32) -> Area<'_> {
+        Area {
+            stride: width as usize * 4,
+            data,
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    #[test]
+    fn a_monochrome_pointer_is_transparent_black_white_or_inverting() {
+        // 4 × 1: AND row 1010, XOR row 0110 (masks in the high bits).
+        let shape = PointerShape::new(1, 4, 2, 1, vec![0b1010_0000, 0b0110_0000]).unwrap();
+        assert_eq!((shape.kind, shape.height), (ShapeKind::Monochrome, 1));
+        let mut screen = grey(4);
+        shape.paint(&mut area(&mut screen, 0, 0, 4, 1), 0, 0);
+        // AND 1 XOR 0: screen kept; 0 1: white; 1 1: inverted; 0 0: black.
+        assert_eq!(&screen[0..3], &[100, 100, 100]);
+        assert_eq!(&screen[4..7], &[255, 255, 255]);
+        assert_eq!(&screen[8..11], &[155, 155, 155]);
+        assert_eq!(&screen[12..15], &[0, 0, 0]);
+    }
+
+    #[test]
+    fn a_colour_pointer_blends_with_its_alpha() {
+        // Opaque red, half-transparent white, fully transparent.
+        let data = [0, 0, 255, 255, 255, 255, 255, 128, 9, 9, 9, 0].to_vec();
+        let shape = PointerShape::new(2, 3, 1, 12, data).unwrap();
+        let mut screen = grey(3);
+        shape.paint(&mut area(&mut screen, 0, 0, 3, 1), 0, 0);
+        assert_eq!(&screen[0..3], &[0, 0, 255]);
+        assert_eq!(&screen[4..7], &[178, 178, 178]);
+        assert_eq!(&screen[8..11], &[100, 100, 100]);
+    }
+
+    #[test]
+    fn a_masked_colour_pointer_replaces_or_xors() {
+        let data = [1, 2, 3, 0, 0xFF, 0, 0x0F, 0xFF].to_vec();
+        let shape = PointerShape::new(4, 2, 1, 8, data).unwrap();
+        let mut screen = grey(2);
+        shape.paint(&mut area(&mut screen, 0, 0, 2, 1), 0, 0);
+        assert_eq!(&screen[0..3], &[1, 2, 3]);
+        assert_eq!(&screen[4..7], &[100 ^ 0xFF, 100, 100 ^ 0x0F]);
+    }
+
+    #[test]
+    fn a_pointer_is_clipped_to_the_area_it_is_painted_on() {
+        // A 2 × 2 white pointer half outside a 2 × 2 area at (10, 10).
+        let shape = PointerShape::new(4, 2, 2, 8, [255u8, 255, 255, 0].repeat(4)).unwrap();
+        let mut screen = grey(4);
+        shape.paint(&mut area(&mut screen, 10, 10, 2, 2), 11, 9);
+        // Only its bottom-left pixel lands, on the area's top-right one.
+        assert_eq!(&screen[4..7], &[255, 255, 255]);
+        assert_eq!(&screen[0..3], &[100, 100, 100]);
+        assert_eq!(&screen[8..11], &[100, 100, 100]);
+        shape.paint(&mut area(&mut screen, 10, 10, 2, 2), -500, 900);
+    }
+
+    #[test]
+    fn unknown_or_short_shapes_are_refused() {
+        assert!(PointerShape::new(3, 2, 2, 8, vec![0; 16]).is_none());
+        assert!(PointerShape::new(2, 2, 2, 8, vec![0; 15]).is_none());
+        assert!(PointerShape::new(1, 8, 2, 1, vec![0; 1]).is_none());
+        assert!(PointerShape::new(2, 0, 2, 8, vec![0; 16]).is_none());
     }
 
     #[test]
