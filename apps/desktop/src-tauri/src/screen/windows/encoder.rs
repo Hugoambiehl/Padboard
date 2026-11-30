@@ -7,6 +7,7 @@
 //! Encoded frames go straight to the stream's channel: from the capture
 //! thread (software) or from the hardware encoder's event thread.
 
+use std::collections::VecDeque;
 use std::mem::ManuallyDrop;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -41,6 +42,7 @@ use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_UI4};
 use windows::core::{GUID, Interface, Result as WinResult};
 
 use super::super::h264::ParameterSets;
+use super::super::pace::Pace;
 use super::super::{EncodedFrame, StreamFormat};
 use super::capture::Gpu;
 use super::convert::Rendered;
@@ -57,6 +59,10 @@ const STALLED: Duration = Duration::from_secs(1);
 pub struct Output {
     pub frames: mpsc::UnboundedSender<Option<EncodedFrame>>,
     pub credits: Arc<AtomicUsize>,
+    /// Wakes the capture loop when the hardware encoder asks for input.
+    pub wake: std::sync::mpsc::Sender<()>,
+    /// The hardware encoder's input → output times.
+    pub pace: Arc<Pace>,
 }
 
 /// One of the encoders.
@@ -491,7 +497,12 @@ struct HardwareState {
     /// The last time the encoder gave a frame (or took the first one).
     last_output: Mutex<Instant>,
     failed: AtomicBool,
+    /// Sample times of the pictures given, and when (for its latency).
+    inputs: Mutex<VecDeque<(i64, Instant)>>,
 }
+
+/// Inputs remembered for the latency at most (older ones are dropped).
+const INPUTS_KEPT: usize = 16;
 
 /// A COM object used from the event thread: asynchronous MFTs are called
 /// from any thread (Media Foundation's own work queues do).
@@ -669,6 +680,7 @@ impl Hardware {
                 in_flight: AtomicUsize::new(0),
                 last_output: Mutex::new(Instant::now()),
                 failed: AtomicBool::new(false),
+                inputs: Mutex::new(VecDeque::new()),
             });
             let thread = {
                 let state = Arc::clone(&state);
@@ -720,6 +732,17 @@ impl Hardware {
             sample.AddBuffer(&buffer)?;
             sample.SetSampleTime(sample_time(capture_us))?;
             sample.SetSampleDuration(self.frame_100ns)?;
+            {
+                let mut inputs = self
+                    .state
+                    .inputs
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if inputs.len() >= INPUTS_KEPT {
+                    inputs.pop_front();
+                }
+                inputs.push_back((sample_time(capture_us), Instant::now()));
+            }
             take_one(&self.state.need_input);
             if self.state.in_flight.fetch_add(1, Ordering::AcqRel) == 0 {
                 *self
@@ -783,6 +806,22 @@ impl Drop for Hardware {
     }
 }
 
+/// Counts the latency of the frame of sample `time` (inputs before it
+/// gave no frame: forgotten).
+fn latency(state: &HardwareState, time: i64, pace: &Pace) {
+    let mut inputs = state.inputs.lock().unwrap_or_else(PoisonError::into_inner);
+    while let Some(&(input, at)) = inputs.front() {
+        if input > time {
+            break;
+        }
+        inputs.pop_front();
+        if input == time {
+            pace.output(at.elapsed());
+            break;
+        }
+    }
+}
+
 /// The hardware encoder's events until it is shut down: its requests for
 /// input counted, its frames sent to the stream.
 fn events(
@@ -806,11 +845,13 @@ fn events(
         let kind = unsafe { event.GetType() }.unwrap_or(0);
         if kind == METransformNeedInput.0 as u32 {
             state.need_input.fetch_add(1, Ordering::AcqRel);
+            let _ = out.wake.send(());
         } else if kind == METransformHaveOutput.0 as u32 {
             // SAFETY: as above.
             match unsafe { take_output(transform, &mut info, 0) } {
                 Ok(Some((unit, key, time))) => {
                     take_one(&state.in_flight);
+                    latency(state, time, &out.pace);
                     *state
                         .last_output
                         .lock()

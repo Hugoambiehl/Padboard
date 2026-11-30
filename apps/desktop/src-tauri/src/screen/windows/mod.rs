@@ -16,7 +16,10 @@
 //! One thread owns the capture: it waits for the screen to change (at
 //! most every `1/fps`), keeps the last picture, and lets a picture into
 //! the encoder only with a credit ([`ENCODER_AHEAD`], one back each time
-//! the stream takes a frame), as the Linux source does. A still screen
+//! the stream takes a frame), as the Linux source does. A picture held
+//! back (no credit, or the hardware encoder has not asked for input)
+//! waits for that, not for the screen, then the newest one goes. Where
+//! the time goes is logged every second at DEBUG (`pace.rs`). A still screen
 //! sends its last picture again every [`STILL`] (a key frame asked for
 //! then still comes). A lost duplication (lock screen, UAC, mode change)
 //! is made again until it works, the last picture repeated meanwhile, at
@@ -32,7 +35,7 @@ mod encoder;
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -59,9 +62,36 @@ use windows::core::w;
 use self::capture::{Duplication, Gpu};
 use self::convert::Converter;
 use self::encoder::{Encoder, Hardware, Output, Software};
+use super::pace::{self, Pace};
 use super::picture::{self, Fit};
 use super::touch::{Button, Pointer};
 use super::{ENCODER_AHEAD, EncodedFrame, FrameSource, StreamFormat};
+
+/// Knobs for measuring the frame rate (Windows test plan section 23),
+/// read once from the environment: `PADBOARD_SCREEN_AHEAD` (1 to 8)
+/// pictures in the encoder ahead of the stream (default
+/// [`ENCODER_AHEAD`]); `PADBOARD_SCREEN_PACING=frame` keeps the loop of
+/// section 22 (waits for the screen to change even while a picture is
+/// held back for a credit), to compare.
+#[derive(Debug, Clone, Copy)]
+struct Tuning {
+    ahead: usize,
+    wait_for_frame: bool,
+}
+
+fn tuning() -> Tuning {
+    static TUNING: OnceLock<Tuning> = OnceLock::new();
+    *TUNING.get_or_init(|| Tuning {
+        ahead: std::env::var("PADBOARD_SCREEN_AHEAD")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .map_or(ENCODER_AHEAD, |n| n.clamp(1, 8)),
+        wait_for_frame: std::env::var("PADBOARD_SCREEN_PACING").is_ok_and(|v| v.trim() == "frame"),
+    })
+}
+
+/// How often the pace of the capture is logged (DEBUG).
+const PACE_EVERY: Duration = Duration::from_secs(1);
 
 /// A still screen's last picture is sent again this often.
 const STILL: Duration = Duration::from_millis(500);
@@ -209,6 +239,16 @@ pub struct DuplicationSource {
     key_frame: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     pointer: Option<std::sync::mpsc::Sender<Pointer>>,
+    pace: Arc<Pace>,
+    /// When a credit last came back (µs since `epoch`), and the wake-up
+    /// of a capture loop waiting for it.
+    epoch: Instant,
+    credit_at: Arc<AtomicU64>,
+    wake: std::sync::mpsc::Sender<()>,
+    /// When the stream last took a frame, and when it started asking for
+    /// the current one (kept across cancelled calls).
+    given: Option<Instant>,
+    asked: Option<Instant>,
 }
 
 impl std::fmt::Debug for DuplicationSource {
@@ -225,22 +265,30 @@ impl DuplicationSource {
     /// No Direct3D device, no duplication (another app holds it, a
     /// secure desktop), or no encoder.
     pub fn start(format: StreamFormat, pointer: bool) -> Result<Self, String> {
-        let credits = Arc::new(AtomicUsize::new(ENCODER_AHEAD));
+        let credits = Arc::new(AtomicUsize::new(tuning().ahead));
         let key_frame = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
+        let pace = Arc::new(Pace::default());
+        let epoch = Instant::now();
+        let credit_at = Arc::new(AtomicU64::new(0));
         let (frames_tx, frames) = mpsc::unbounded_channel();
         let (ready_tx, ready) = std::sync::mpsc::channel();
+        let (wake, woken) = std::sync::mpsc::channel();
         let shared = Shared {
             out: Output {
                 frames: frames_tx,
                 credits: Arc::clone(&credits),
+                wake: wake.clone(),
+                pace: Arc::clone(&pace),
             },
             key_frame: Arc::clone(&key_frame),
             stop: Arc::clone(&stop),
+            epoch,
+            credit_at: Arc::clone(&credit_at),
         };
         std::thread::Builder::new()
             .name("screen-capture".into())
-            .spawn(move || capture_thread(format, &shared, &ready_tx))
+            .spawn(move || capture_thread(format, &shared, &woken, &ready_tx))
             .map_err(|e| e.to_string())?;
         let geometry = ready
             .recv()
@@ -256,6 +304,12 @@ impl DuplicationSource {
             key_frame,
             stop,
             pointer,
+            pace,
+            epoch,
+            credit_at,
+            wake,
+            given: None,
+            asked: None,
         })
     }
 }
@@ -270,8 +324,19 @@ impl Drop for DuplicationSource {
 impl FrameSource for DuplicationSource {
     fn next_frame(&mut self) -> Pin<Box<dyn Future<Output = Option<EncodedFrame>> + Send + '_>> {
         Box::pin(async move {
+            let asked = *self.asked.get_or_insert_with(Instant::now);
+            if let Some(given) = self.given.take() {
+                pace::add_time(&self.pace.stream_gap_us, asked - given);
+            }
             let frame = self.frames.recv().await.flatten()?;
+            self.asked = None;
+            pace::add_time(&self.pace.starved_us, asked.elapsed());
+            pace::add(&self.pace.taken, 1);
+            self.given = Some(Instant::now());
             self.credits.fetch_add(1, Ordering::AcqRel);
+            self.credit_at
+                .store(micros(self.epoch.elapsed()), Ordering::Release);
+            let _ = self.wake.send(());
             Some(frame)
         })
     }
@@ -287,11 +352,19 @@ impl FrameSource for DuplicationSource {
     }
 }
 
+fn micros(time: Duration) -> u64 {
+    u64::try_from(time.as_micros()).unwrap_or(u64::MAX)
+}
+
 /// What the capture thread shares with the source.
 struct Shared {
     out: Output,
     key_frame: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
+    /// Capture times count from here.
+    epoch: Instant,
+    /// When a credit last came back (µs since `epoch`).
+    credit_at: Arc<AtomicU64>,
 }
 
 impl Shared {
@@ -302,7 +375,12 @@ impl Shared {
 
 type Ready = std::sync::mpsc::Sender<Result<Arc<Mutex<Geometry>>, String>>;
 
-fn capture_thread(format: StreamFormat, shared: &Shared, ready: &Ready) {
+fn capture_thread(
+    format: StreamFormat,
+    shared: &Shared,
+    woken: &std::sync::mpsc::Receiver<()>,
+    ready: &Ready,
+) {
     if !media_foundation() {
         let _ = ready.send(Err(
             "Media Foundation is missing: install the Media Feature Pack (Windows N)".to_owned(),
@@ -318,7 +396,7 @@ fn capture_thread(format: StreamFormat, shared: &Shared, ready: &Ready) {
     match Pipeline::start(format, shared) {
         Ok(mut pipeline) => {
             let _ = ready.send(Ok(Arc::clone(&pipeline.geometry)));
-            pipeline.run(shared);
+            pipeline.run(shared, woken);
         }
         Err(e) => {
             let _ = ready.send(Err(e));
@@ -377,6 +455,16 @@ struct Pipeline {
     geometry: Arc<Mutex<Geometry>>,
     /// The pointer last seen (kept while the duplication is lost).
     pointer: Option<(i32, i32)>,
+    pace: Arc<Pace>,
+}
+
+/// Why a picture due to be sent waits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Blocked {
+    /// No credit: the stream has not taken the frames encoded before.
+    Credit,
+    /// The hardware encoder has not asked for input.
+    Encoder,
 }
 
 impl Pipeline {
@@ -402,6 +490,12 @@ impl Pipeline {
             conversion = converter.kind(),
             encoder = encoder.name(),
             hardware = encoder.is_hardware(),
+            ahead = tuning().ahead,
+            pacing = if tuning().wait_for_frame {
+                "frame"
+            } else {
+                "credit"
+            },
             "second screen: Windows capture started"
         );
         Ok(Self {
@@ -413,18 +507,55 @@ impl Pipeline {
             encoder,
             geometry,
             pointer: None,
+            pace: Arc::clone(&shared.out.pace),
         })
     }
 
-    fn run(&mut self, shared: &Shared) {
-        let started = Instant::now();
+    fn run(&mut self, shared: &Shared, woken: &std::sync::mpsc::Receiver<()>) {
         let frame_time = Duration::from_secs(1) / self.format.fps.max(1);
+        let wait_for_frame = tuning().wait_for_frame;
         let mut have_picture = false;
         let mut changed = false;
         let mut last_sent = Instant::now();
+        // A captured picture not encoded yet, and what holds it back.
+        let mut unsent = false;
+        let mut blocked: Option<Blocked> = None;
+        let mut report = Instant::now();
         while !shared.stop.load(Ordering::Acquire) {
-            match self.capture(frame_time) {
+            if report.elapsed() >= PACE_EVERY {
+                let counts = self.pace.take();
+                if !counts.is_idle() {
+                    counts.log(report.elapsed());
+                }
+                report = Instant::now();
+            }
+            // Held back: wait for what holds it (a credit, the encoder's
+            // request), then take the newest picture without waiting.
+            // Waiting for the screen instead left a credit unused up to a
+            // frame time (the section 22 loop, `PADBOARD_SCREEN_PACING`).
+            let timeout = if blocked.is_some() && !wait_for_frame {
+                let idle = Instant::now();
+                let _ = woken.recv_timeout(frame_time);
+                while woken.try_recv().is_ok() {}
+                pace::add_time(&self.pace.idle_us, idle.elapsed());
+                Duration::ZERO
+            } else {
+                frame_time
+            };
+            match self.capture(timeout) {
                 Ok(Some(frame)) => {
+                    if frame.picture {
+                        if unsent {
+                            match blocked {
+                                Some(Blocked::Credit) => pace::add(&self.pace.skipped_credit, 1),
+                                Some(Blocked::Encoder) => {
+                                    pace::add(&self.pace.skipped_encoder, 1);
+                                }
+                                None => {}
+                            }
+                        }
+                        unsent = true;
+                    }
                     have_picture |= frame.picture;
                     changed |= frame.picture || frame.pointer;
                 }
@@ -440,18 +571,38 @@ impl Pipeline {
                 }
                 continue;
             }
-            if !have_picture
-                || !(changed || last_sent.elapsed() >= STILL)
-                || !self.encoder.ready()
-                || !shared.take_credit()
-            {
+            if !have_picture || !(changed || last_sent.elapsed() >= STILL) {
+                blocked = None;
                 continue;
             }
+            if !self.encoder.ready() {
+                blocked = Some(Blocked::Encoder);
+                continue;
+            }
+            if !shared.take_credit() {
+                blocked = Some(Blocked::Credit);
+                continue;
+            }
+            if blocked == Some(Blocked::Credit) {
+                // How long the credit that came back sat unused.
+                let at =
+                    shared.epoch + Duration::from_micros(shared.credit_at.load(Ordering::Acquire));
+                pace::add(&self.pace.credit_late, 1);
+                pace::add_time(&self.pace.credit_late_us, at.elapsed());
+            }
+            blocked = None;
             let force = shared.key_frame.swap(false, Ordering::AcqRel);
-            let capture_us = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+            let capture_us = micros(shared.epoch.elapsed());
             let texture = self.encoder.is_hardware();
+            let converting = Instant::now();
             let result = match self.converter.render(&self.gpu, self.pointer, texture) {
-                Ok(picture) => self.encoder.encode(picture, capture_us, force),
+                Ok(picture) => {
+                    pace::add_time(&self.pace.convert_us, converting.elapsed());
+                    let encoding = Instant::now();
+                    let result = self.encoder.encode(picture, capture_us, force);
+                    pace::add_time(&self.pace.encode_us, encoding.elapsed());
+                    result
+                }
                 Err(e) => Err(format!("conversion: {e}")),
             };
             if let Err(e) = result {
@@ -466,6 +617,8 @@ impl Pipeline {
                 tracing::warn!(error = e, "second screen: encoding failed");
                 return;
             }
+            pace::add(&self.pace.encoded, 1);
+            unsent = false;
             changed = false;
             last_sent = Instant::now();
         }
@@ -473,7 +626,8 @@ impl Pipeline {
 
     /// Waits for the screen, or makes the lost duplication again when its
     /// time comes. `Err`: the device is gone.
-    fn capture(&mut self, frame_time: Duration) -> windows::core::Result<Option<capture::Frame>> {
+    fn capture(&mut self, timeout: Duration) -> windows::core::Result<Option<capture::Frame>> {
+        let frame_time = Duration::from_secs(1) / self.format.fps.max(1);
         let Some(duplication) = &mut self.duplication else {
             let now = Instant::now();
             if now < self.retry.next {
@@ -497,10 +651,22 @@ impl Pipeline {
             return Ok(None);
         };
         let (gpu, converter) = (&self.gpu, &mut self.converter);
-        match duplication.next(frame_time, |texture, desc| {
-            converter.take(gpu, texture, desc)
-        }) {
+        let waiting = Instant::now();
+        let result = duplication.next(timeout, |texture, desc| converter.take(gpu, texture, desc));
+        pace::add_time(&self.pace.acquire_us, waiting.elapsed());
+        match result {
             Ok(frame) => {
+                match &frame {
+                    Some(frame) => {
+                        pace::add(&self.pace.acquired, 1);
+                        if frame.picture {
+                            pace::add(&self.pace.pictures, 1);
+                            pace::add(&self.pace.accumulated, u64::from(frame.accumulated));
+                        }
+                    }
+                    None if !timeout.is_zero() => pace::add(&self.pace.timeouts, 1),
+                    None => {}
+                }
                 self.pointer = duplication.pointer;
                 Ok(frame)
             }

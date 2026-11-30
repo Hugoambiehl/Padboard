@@ -22,6 +22,8 @@ pub mod gst;
 pub mod h264;
 #[cfg(target_os = "linux")]
 pub mod notice;
+#[cfg_attr(not(windows), allow(dead_code, reason = "used by the Windows capture"))]
+pub mod pace;
 #[cfg_attr(not(windows), allow(dead_code, reason = "partly: the Windows capture"))]
 pub mod picture;
 #[cfg(target_os = "linux")]

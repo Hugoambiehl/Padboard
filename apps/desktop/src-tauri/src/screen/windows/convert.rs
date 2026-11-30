@@ -29,8 +29,8 @@ use windows::Win32::Graphics::Dxgi::Common::{
 };
 use windows::core::{Error, Interface, Result as WinResult};
 
+use super::super::StreamFormat;
 use super::super::picture::{self, Fit, POINTER_RADIUS, Screen};
-use super::super::{ENCODER_AHEAD, StreamFormat};
 use super::capture::Gpu;
 
 /// The picture to encode.
@@ -269,7 +269,7 @@ impl GpuConverter {
             // driver takes that flag.
             let mut bind = (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_VIDEO_ENCODER.0) as u32;
             let mut outputs = Vec::new();
-            for _ in 0..ENCODER_AHEAD + 2 {
+            for _ in 0..super::tuning().ahead + 2 {
                 let texture = match create_texture(gpu, &texture_desc(w, h, DXGI_FORMAT_NV12, bind))
                 {
                     Ok(texture) => texture,
