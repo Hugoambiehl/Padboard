@@ -11,6 +11,7 @@ use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 
 use super::Job;
+use super::bitrate::{Adaptive, Misses};
 use super::flow::Flow;
 
 /// No acknowledgement for this long with frames in flight: the tablet is
@@ -110,12 +111,13 @@ impl TouchStats {
     }
 }
 
-/// Serves `job` on `ws` until it ends.
-pub async fn serve<S>(ws: &mut WebSocketStream<S>, mut job: Job) -> StreamEnd
+/// Serves `job` on `ws` until it ends; over Wi-Fi the bitrate adapts
+/// to the link ([`super::bitrate`]).
+pub async fn serve<S>(ws: &mut WebSocketStream<S>, mut job: Job, wifi: bool) -> StreamEnd
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let end = run(ws, &mut job).await;
+    let end = run(ws, &mut job, wifi).await;
     // A button still held by a drag is released, whatever ended it.
     for input in job.gestures.release_all() {
         job.source.pointer(input);
@@ -123,12 +125,21 @@ where
     end
 }
 
-async fn run<S>(ws: &mut WebSocketStream<S>, job: &mut Job) -> StreamEnd
+async fn run<S>(ws: &mut WebSocketStream<S>, job: &mut Job, wifi: bool) -> StreamEnd
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let mut touches = TouchStats::default();
     let mut flow = Flow::default();
+    let fps = job.format.fps;
+    let mut misses = Misses::new(fps);
+    let mut rate = wifi.then(Adaptive::default);
+    if let Some(rate) = &rate {
+        job.source.set_bitrate(rate.kbps());
+        tracing::info!(kbps = rate.kbps(), "second screen: Wi-Fi bitrate");
+    }
+    let mut second = tokio::time::interval(Duration::from_secs(1));
+    second.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut stats = Stats::default();
     let mut last_progress = Instant::now();
     loop {
@@ -148,6 +159,9 @@ where
                 Some(Ok(WsMessage::Binary(bytes))) => match StreamFrame::decode(&bytes) {
                     Ok(StreamFrame::Ack { capture_us, .. }) => {
                         flow.acked(capture_us);
+                        if flow.can_send() {
+                            misses.freed(std::time::Instant::now());
+                        }
                         stats.acked(capture_us);
                         last_progress = Instant::now();
                     }
@@ -183,7 +197,17 @@ where
                     last_progress = Instant::now();
                 }
                 flow.sent(frame.capture_us);
+                if !flow.can_send() {
+                    misses.full(std::time::Instant::now());
+                }
                 stats.sent(frame.capture_us, frame.encoded_at);
+            }
+            _ = second.tick(), if rate.is_some() => {
+                let missed = misses.take(std::time::Instant::now());
+                if let Some(kbps) = rate.as_mut().and_then(|r| r.second(missed, fps)) {
+                    tracing::info!(kbps, missed, "second screen: Wi-Fi bitrate changed");
+                    job.source.set_bitrate(kbps);
+                }
             }
             () = sleep_until_opt(job.gestures.deadline()), if job.gestures.deadline().is_some() => {
                 for input in job.gestures.tick(std::time::Instant::now()) {

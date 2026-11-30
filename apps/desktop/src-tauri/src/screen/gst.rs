@@ -29,8 +29,9 @@ use tokio::sync::mpsc;
 use super::touch::Pointer;
 use super::{ENCODER_AHEAD, EncodedFrame, FrameSource, StreamFormat};
 
-/// Bitrate over USB (design: 12 Mbit/s; the Wi-Fi adaptation comes later).
-const KBPS: u32 = 12_000;
+/// The bitrate a pipeline starts with (over Wi-Fi the stream sets its
+/// own right away: [`FrameSource::set_bitrate`]).
+const KBPS: u32 = super::bitrate::USB_KBPS;
 
 /// GStreamer, initialised once; the error if it cannot be.
 fn init() -> Result<(), String> {
@@ -148,7 +149,7 @@ fn pipeline(input: &Input, format: StreamFormat) -> String {
             "{convert}vapostproc ! \
              video/x-raw(memory:VAMemory),format=NV12,width={w},height={h} ! \
              identity name=gate ! \
-             vah264enc rate-control=cbr bitrate={KBPS} key-int-max={key} b-frames=0 target-usage=7 ! \
+             vah264enc name=enc rate-control=cbr bitrate={KBPS} key-int-max={key} b-frames=0 target-usage=7 ! \
              video/x-h264,profile=main ! h264parse config-interval=-1 ! \
              video/x-h264,stream-format=byte-stream,alignment=au",
             convert = if matches!(input, Input::Pattern) {
@@ -160,7 +161,7 @@ fn pipeline(input: &Input, format: StreamFormat) -> String {
         ),
         VideoCodec::Vp8 => format!(
             "videoconvert ! video/x-raw,format=I420 ! identity name=gate ! \
-             vp8enc deadline=1 cpu-used=16 end-usage=cbr target-bitrate={bps} \
+             vp8enc name=enc deadline=1 cpu-used=16 end-usage=cbr target-bitrate={bps} \
              keyframe-max-dist={key} lag-in-frames=0 threads=4 error-resilient=default",
             bps = KBPS * 1000,
             key = fps * 2
@@ -181,6 +182,9 @@ pub struct GstSource {
     input: Input,
     /// Mouse input for the portal's pointer (its own thread: D-Bus calls).
     pointer: Option<std::sync::mpsc::Sender<Pointer>>,
+    /// The encoder, whose bitrate the stream may change.
+    encoder: gst::Element,
+    codec: VideoCodec,
 }
 
 impl GstSource {
@@ -202,6 +206,7 @@ impl GstSource {
             src.set_property("keepalive-time", 500_i32);
         }
         let gate = pipeline.by_name("gate").ok_or("no gate")?;
+        let encoder = pipeline.by_name("enc").ok_or("no encoder")?;
         let sink = pipeline
             .by_name("sink")
             .ok_or("no sink")?
@@ -274,6 +279,8 @@ impl GstSource {
             credits,
             input,
             pointer,
+            encoder,
+            codec: format.codec,
         })
     }
 }
@@ -398,6 +405,18 @@ impl FrameSource for GstSource {
         );
         self.sink.send_event(event);
     }
+
+    fn set_bitrate(&mut self, kbps: u32) {
+        // Both encoders take a new rate while playing (vah264enc: kbit/s,
+        // vp8enc: bit/s, reconfigured on the next picture).
+        match self.codec {
+            VideoCodec::H264 => self.encoder.set_property("bitrate", kbps),
+            VideoCodec::Vp8 => self.encoder.set_property(
+                "target-bitrate",
+                i32::try_from(kbps.saturating_mul(1000)).unwrap_or(i32::MAX),
+            ),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -418,6 +437,7 @@ mod tests {
         for codec in [VideoCodec::H264, VideoCodec::Vp8] {
             let p = pipeline(&Input::Pattern, format(codec));
             assert!(p.contains("identity name=gate"), "{p}");
+            assert!(p.contains("enc name=enc"), "{p}");
             assert!(p.contains("appsink name=sink"), "{p}");
             assert!(!p.contains("x264"), "{p}");
         }
@@ -453,6 +473,12 @@ mod tests {
             key |= source.next_frame().await.unwrap().key_frame;
         }
         assert!(key, "no key frame after the request");
+        // A new bitrate while playing: taken, frames keep coming.
+        source.set_bitrate(3_000);
+        assert_eq!(source.encoder.property::<i32>("target-bitrate"), 3_000_000);
+        for _ in 0..5 {
+            assert!(!source.next_frame().await.unwrap().data.is_empty());
+        }
     }
 
     /// Streams `source` for `secs` with a window of two unacknowledged
