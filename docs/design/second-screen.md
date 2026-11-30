@@ -613,6 +613,58 @@ If a standard user cannot do it (decided): an administrator prompt at
 each start of the extended screen, explained the first time; the mirror
 stays available without any prompt.
 
+**Step 0 result (2026-11-30, Windows test plan 25.1): a standard user
+can.** Not elevated, every `SetDisplayConfig` returned 0. Detach
+71–101 ms, attach 61–90 ms, no flicker, the main monitor untouched.
+What it changes for the steps below:
+- **Finding VDD**: by its target name `VDD by MTT` or device path
+  `\\?\DISPLAY#MTT1337#…`. Adapter LUIDs change at every boot and GDI
+  names move, so neither is ever kept.
+- **The mode is always Padboard's**: Windows' own topology (at install,
+  and through Win+P *Étendre*) attached VDD in 800×600 @ 30 Hz.
+  Padboard always supplies the 1728×1080 source mode itself. Writing
+  only 1728×1080 in `vdd_settings.xml` (step 3) also keeps Win+P from
+  picking another one.
+- **Windows go back by themselves**: with *Mémoriser les emplacements
+  des fenêtres* on (a Windows setting, on by default on many PCs),
+  windows that were on the virtual monitor go back onto it at the next
+  attach, and not always (they stayed on the main monitor during a 2 s
+  cycle). Padboard never changes that setting. install-windows.md says
+  so: a window may reopen on the tablet's screen, and it comes back when
+  the screen stops.
+- **Saved or not** (choice for Hugo, below). Measured:
+  - *Not saved*: a reboot while attached comes back **detached** (good),
+    but Win+P does not see the attach. The panel shows *Écran du PC
+    uniquement* already selected and choosing it does nothing. The
+    rescue then takes **two steps** (*Étendre*, which re-attaches it at
+    800×600 @ 30, then *Écran du PC uniquement*).
+  - *Saved* (`SDC_SAVE_TO_DATABASE` on attach and on detach): Win+P
+    shows *Étendre* and one *Écran du PC uniquement* detaches it.
+    Not measured: a reboot with a saved attach (expected to come back
+    attached, until Padboard's launch detaches it, item 4.3).
+  - **Proposed (Hugo leans this way)**: save both the attach and the
+    detach. The rescue works in one step, and Padboard's launch
+    detaches a monitor left attached. The cost: after a crash and a
+    reboot, the monitor stays attached until Padboard starts (it starts
+    with the session when autostart is on). Not saving instead means a
+    two-step rescue, which users will get wrong.
+  - **Rescue for the docs** (install-windows.md and the dialog), with
+    the saved choice: *if the tablet's screen stays on the PC after
+    Padboard closed: press Win+P, then choose « Écran du PC
+    uniquement »*. Without saving, it would be: *Win+P → « Étendre »,
+    then Win+P → « Écran du PC uniquement »*.
+- **Open question, to check in rc.2** (Hugo's PC, without remote
+  access, with the LG at a high refresh rate): attaching and detaching
+  must **never change the mode (resolution, refresh rate) of a physical
+  monitor**. Padboard passes their paths and modes back unchanged, but
+  `SDC_ALLOW_CHANGES` lets Windows adjust them. In step 0 the LG ended
+  at 60 Hz where WMI read 179 at the start, most likely because the
+  remote access reimposes 60 Hz when it reconnects after a reboot; not
+  proven either way. If it does change, drop `SDC_ALLOW_CHANGES` or
+  read the modes back and restore them.
+- Not done in step 0: a physical monitor switched off and on while
+  attached (it would have cut the remote access), Windows 10.
+
 **1. Download and checks** (`screen/windows/vdd/`, like `platform_tools/`):
 - Pinned: release `25.7.23`, asset `VirtualDisplayDriver-x86.Driver.Only.zip`
   (x64 driver 24.12.24), its size and SHA-256. `scripts/vdd-pin.sh`
@@ -674,8 +726,8 @@ Padboard or by someone else): used as is, after checking its version.
   against the main one and top-aligned; the other paths are untouched.
 - **Attach**: when the second screen starts, before the capture.
   **Detach**: when it stops (the source's `Drop`).
-- **Never left attached** (from step 0, the attach is not saved to the
-  database if that is enough):
+- **Never left attached** (saved to the database or not: see *Step 0
+  result* above, Hugo's choice):
   1. The source's `Drop`, and a panic hook.
   2. Ctrl+C, the end of the Windows session and every clean exit (the
      shutdown path that already saves pending edits).
