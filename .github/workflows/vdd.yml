@@ -1,0 +1,32 @@
+# Checks every week that the Virtual Display Driver asset pinned for the
+# Windows extended screen (#20) is still the one GitHub serves: the
+# release, the asset's size and digest, and the download's SHA-256. A
+# replaced asset would make every install fail; a failed run says so before
+# users do (GitHub mails the failure of a scheduled run). A newer release is
+# only reported. Also runs when the pin or the script changes.
+name: VDD pin
+
+on:
+  schedule:
+    # Mondays, 06:23 UTC.
+    - cron: "23 6 * * 1"
+  push:
+    paths:
+      - scripts/vdd-pin.sh
+      - apps/desktop/src-tauri/src/vdd/mod.rs
+      - .github/workflows/vdd.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Pin is GitHub's current asset
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/vdd-pin.sh --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
