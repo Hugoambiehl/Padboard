@@ -642,7 +642,7 @@ What it changes for the steps below:
     shows *Étendre* and one *Écran du PC uniquement* detaches it.
     Not measured: a reboot with a saved attach (expected to come back
     attached, until Padboard's launch detaches it, item 4.3).
-  - **Proposed (Hugo leans this way)**: save both the attach and the
+  - **Decided (Hugo, 2026-11-30)**: save both the attach and the
     detach. The rescue works in one step, and Padboard's launch
     detaches a monitor left attached. The cost: after a crash and a
     reboot, the monitor stays attached until Padboard starts (it starts
@@ -726,8 +726,16 @@ Padboard or by someone else): used as is, after checking its version.
   against the main one and top-aligned; the other paths are untouched.
 - **Attach**: when the second screen starts, before the capture.
   **Detach**: when it stops (the source's `Drop`).
-- **Never left attached** (saved to the database or not: see *Step 0
-  result* above, Hugo's choice):
+- **Saved**: every attach and detach with `SDC_SAVE_TO_DATABASE`, so
+  Win+P sees the real state and its rescue takes one step.
+- **Physical monitors untouched**: their paths and modes are passed
+  back as they are. After each change Padboard reads the active
+  configuration again; a physical monitor whose resolution, position
+  or refresh rate moved is put back (the previous configuration applied
+  again), the attach counted as failed (mirror) and logged at WARN.
+  `SDC_ALLOW_CHANGES` is tried only when the exact configuration is
+  refused, and the same check follows.
+- **Never left attached**:
   1. The source's `Drop`, and a panic hook.
   2. Ctrl+C, the end of the Windows session and every clean exit (the
      shutdown path that already saves pending edits).
@@ -823,6 +831,14 @@ settings XML + elevated install / removal → CCD (pure part, then the
 calls) → guard and recovery → capture and touch on the output → UI and
 dialog → docs (install-windows.md, SECURITY.md, Licences) → test plan
 section.
+
+**Decided by Hugo after step 0 (2026-11-30)**: VDD found by its target
+name or device path only (never a `DISPLAYn`, never a LUID kept across
+calls); the 1728×1080 mode always supplied by Padboard; attaches and
+detaches saved to the database, so Win+P works in one step; the exact
+rescue in the docs (*Win+P, then « Écran du PC uniquement »*); the
+mode of physical monitors never changed. Code on its own branch
+(`feat/vdd`, on top of #64), not merged before rc.1.
 
 **Decided by Hugo (2026-11-30)**: no guard process in rc.2 (Win+P
 documented instead); the uninstaller's checkbox as above; an
