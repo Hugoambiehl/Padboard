@@ -15,7 +15,8 @@
 //!
 //! One thread owns the capture: it waits for the screen to change (at
 //! most every `1/fps`), keeps the last picture, and lets a picture into
-//! the encoder only with a credit ([`ENCODER_AHEAD`], one back each time
+//! the encoder at most `fps` times a second ([`RateCap`]: the desktop is
+//! composed at the fastest monitor's rate, 26.1) and only with a credit ([`ENCODER_AHEAD`], one back each time
 //! the stream takes a frame), as the Linux source does. A picture held
 //! back (no credit, or the hardware encoder has not asked for input)
 //! waits for that, not for the screen, then the newest one goes. Where
@@ -63,6 +64,7 @@ pub use self::capture::Monitor;
 use self::capture::{Duplication, Gpu};
 use self::convert::Converter;
 use self::encoder::{Encoder, Hardware, Output, Software};
+use super::rate_cap::RateCap;
 use super::pace::{self, Pace};
 use super::picture::{self, Fit};
 use super::touch::{Button, Pointer};
@@ -470,6 +472,8 @@ struct Pipeline {
 /// Why a picture due to be sent waits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Blocked {
+    /// The stream's frame rate: too soon after the last frame.
+    Rate,
     /// No credit: the stream has not taken the frames encoded before.
     Credit,
     /// The hardware encoder has not asked for input.
@@ -527,6 +531,7 @@ impl Pipeline {
         // A captured picture not encoded yet, and what holds it back.
         let mut unsent = false;
         let mut blocked: Option<Blocked> = None;
+        let mut cap = RateCap::new(self.format.fps);
         let mut report = Instant::now();
         while !shared.stop.load(Ordering::Acquire) {
             if report.elapsed() >= PACE_EVERY {
@@ -541,7 +546,13 @@ impl Pipeline {
             // Waiting for the screen instead left the encoder's request
             // unanswered up to a frame time: 13.6 fps on a 60 fps video
             // (Windows test plan 23.1).
-            let timeout = if blocked.is_some() {
+            let timeout = if blocked == Some(Blocked::Rate) {
+                // Only time holds it: then the newest picture goes.
+                let idle = Instant::now();
+                std::thread::sleep(cap.wait(idle));
+                pace::add_time(&self.pace.idle_us, idle.elapsed());
+                Duration::ZERO
+            } else if blocked.is_some() {
                 let idle = Instant::now();
                 let _ = woken.recv_timeout(frame_time);
                 while woken.try_recv().is_ok() {}
@@ -559,7 +570,8 @@ impl Pipeline {
                                 Some(Blocked::Encoder) => {
                                     pace::add(&self.pace.skipped_encoder, 1);
                                 }
-                                None => {}
+                                // Replaced by a newer picture before its time: expected.
+                                Some(Blocked::Rate) | None => {}
                             }
                         }
                         unsent = true;
@@ -581,6 +593,10 @@ impl Pipeline {
             }
             if !have_picture || !(changed || last_sent.elapsed() >= STILL) {
                 blocked = None;
+                continue;
+            }
+            if !cap.wait(Instant::now()).is_zero() {
+                blocked = Some(Blocked::Rate);
                 continue;
             }
             if !self.encoder.ready() {
@@ -631,6 +647,7 @@ impl Pipeline {
                 return;
             }
             pace::add(&self.pace.encoded, 1);
+            cap.sent(Instant::now());
             unsent = false;
             changed = false;
             last_sent = Instant::now();
