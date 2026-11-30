@@ -2241,6 +2241,116 @@ after each install or removal.
 | Bitdefender | Throughout | Any alert, ATC detection or quarantine (note it exactly) |
 | Windows 10 | If available | Same |
 
+### 26.1 Results (2026-11-30, Windows 11 26300)
+
+**Answer: the extended screen works** (attach 81–106 ms, detach
+96–113 ms, no admin, physical monitors untouched by Padboard), but the
+**install** and **removal** paths have bugs to fix before rc.2 (list
+at the end), and Windows' own attach at install changed a physical
+monitor's refresh rate.
+
+**Setup.** Times are local (UTC+1). `feat/vdd` 7cc1aad; artefact `padboard-windows-installer`
+of run 46440261867 (built 23d9f5d, the same tree as b4012ed before
+the branch was rewritten; docs only since), zip SHA-256 `0d969762…7429747`
+= GitHub's digest, downloaded with `gh` (Chrome had blocked the zip as
+« dangereux »: to check with the published installer, see
+`releasing.md`). Installer SHA-256 `8DBD7CA9…249FAD5D` (VirusTotal
+1/66: SecureAge only, as for 0.4.0), `padboard-desktop.exe` extracted
+with 7-Zip into `C:\PadboardTest`, SHA-256 `B8D21936…482A61BA`
+(VirusTotal 0/68). Test mode `%TEMP%\padboard-test-vdd`, port 47390,
+`PADBOARD_SCREEN_SOURCE=screen`, a *Second écran* button added to the
+test configuration; *Padboard (dev)* 0.5.0-dev on the tablet, adb of
+the installed Padboard. The installed Padboard (older, no VDD code)
+kept running, untouched. Tester **on site, no remote access**. Displays
+read with section 25's probe (`-Action List` only, never Attach /
+Detach). No simulated input on the PC: the tester clicked (UAC,
+*Autoriser*, Win+P, Win+L, Settings); adb gestures on the tablet, on
+the virtual screen only after a capture showing no window.
+
+**Starting layout (the reference).** Two active monitors:
+`\\.\DISPLAY1` LG ULTRAGEAR (`GSM5C8A`) 1920×1080 at (0,0), **main**,
+**179.96 Hz** (dynamic refresh off); `\\.\DISPLAY2` LG ULTRAGEAR
+(`GSM5BB1`) 1920×1080 at (1920,0), 143.98 Hz. Parsec's 16 targets
+unavailable. No VDD (two leftover non-present `VDD by MTT` monitors of
+section 25). Bitdefender: quarantine empty (`cache.db`,
+`pending_actions.json` only), no alert since the afternoon.
+
+| Step | Result |
+|---|---|
+| Card | OK: « Écran virtuel non installé : le second écran est un miroir de l'écran principal » + *Installer l'écran virtuel…*; library and inspector: « Miroir : la tablette montre un écran existant du PC, car ce PC ne sait pas encore en ajouter un » |
+| Dialog | Texts OK (separate project, MIT and MS-PL, what is installed, control channel, Win+P, removal). **Both links open nothing in test mode**: `openHelp` goes through the action executor, which only records them (20 `open` in `actions.jsonl`). Same for every `openHelp` link |
+| UAC refused | OK (*Non* at the prompt, 19:15:27): « L'invite administrateur a été refusée : rien n'a été changé. » in red; nothing installed by that attempt |
+| Driver trust cancelled (by accident, the attempt before) | *Oui* at UAC, then **Annuler** at Windows' « Sécurité de Windows : voulez-vous installer ce logiciel de périphérique ? » (SignPath Foundation, not a trusted publisher on this PC): `UpdateDriverForPlugAndPlayDevicesW: 0xE0000243` (setupapi: « user does not trust signer »), elevated exit code 3, UI « Échec : UpdateDriverForPlugAndPlayDevicesW: 0xE0000243 ». **Left behind**: the device `ROOT\DISPLAY\0001` (`Root\MttVDD`, no driver, no class) and `C:\VirtualDisplayDriver\vdd_settings.xml` |
+| Install (over the leftover) | *Oui*, then *Installer* in « Sécurité de Windows » (« Toujours faire confiance » unchecked), 24 s. **A second device was created** (`ROOT\DISPLAY\0002`): the leftover was not found (`elevated.rs` looks in the Display class only, the failed device had none). The driver went on both; Windows attached **both** monitors between the LGs (second LG moved to x 5376); Padboard's detach after install put it back (`a physical monitor changed with the detach`, 168 ms) |
+| Removal (two devices) | Both devices removed, `oem38.inf` deleted, then **error**: « Échec : SetupUninstallOEMInfW oem38.inf: Le fichier spécifié est introuvable. (0x80070002) »: the same INF listed twice (once per device). `C:\VirtualDisplayDriver` and the marker left; a second *Retirer* (code 0) removed them |
+| Install (clean) | One prompt + « Sécurité de Windows » *Installer*, ~6 s; one device `ROOT\DISPLAY\0001`, `oem38.inf` (MikeTheTech 11.30.4.434), `vdd_settings.xml` only 1728×1080 @ 60, monitor not active after it. **The LG main monitor went 179.96 → 143.98 Hz** and the tester saw **a black screen** at 19:25 (Windows' own attach at install; Padboard's detach compares only before / after itself, so it saw nothing). The tester set 179.96 Hz back by hand |
+| Start right | 19:40:23: attach 81 ms (`allow_changes=false`), `\\.\DISPLAY41` at (3840,0) 1728×1080 (right of the second LG), duplication 0.23 s later, NVENC, GPU conversion, first picture 0.6 s after *Autoriser*. Tablet: empty desktop (wallpaper) full frame, no bars. LGs unchanged (179.96 / 143.98 Hz), no black screen nor flicker. A window dragged right of the second LG shows on the tablet and is usable |
+| Frame rate | At rest 30.0 fps (never lower); while a window moves 40.8 → 94.4 → 72.5 → 33.3 over shortened windows (3–4 s instead of 10): above 60 is likely a counting artefact. Ack p50 17–23 ms |
+| Touch | Tap: pointer and left click where touched on the virtual screen; hold: desktop context menu under the finger; drag: selection rectangle following the finger, released at the end; two-finger scroll (by the tester): OK. After the drag the pointer was not visible in the next capture |
+| Pointer | One pointer, real shapes (arrow, hand on a link, text bar) |
+| Stop | Volume long press alone stopped it (`stopped by the tablet reason=User`), detach 113 ms, *Arrêter* not needed; Settings: inactive again; no black screen; LGs unchanged |
+| Left | 20:09:59: attach 102 ms, (−1728,0) top-aligned, LG still main at (0,0), rates unchanged, no flicker |
+| Physical modes | Probe after every attach, detach, Win+P and lock: LG main 179.96 Hz and second LG 143.98 Hz **every time** (Padboard never changed them). The only change came from Windows at install (above) |
+| Win+P (two LGs) | During a stream (« Étendre » highlighted): « Écran du PC uniquement » **turned the second LG off** and the tablet stayed **frozen on the last picture** with no explanation (log: `duplication lost` 0x887A0026, then `screen not back yet (lock screen, UAC?) … no output \\.\DISPLAY41 on the desktop`); « Étendre » brought back the second LG **and** the virtual screen at the same place (saved topology), capture back by itself after 13.9 s (16 attempts). Rates unchanged |
+| Lock | Lock screen on the main LG only; tablet black like the second LG; back with the second LG at unlock. Log: lost, `input desktop: Accès refusé (0x80070005)`, back after 0.7 s (secure desktop), lost again at unlock, back after 2.5 s. **Distinct from Win+P's `no output … on the desktop`** |
+| Killed | `Stop-Process` (= Task Manager's *End task*) of the test app during a stream (20:19:10): the virtual monitor stays attached; tablet: dimmed grid, « PC non connecté » |
+| Killed, relaunch (main rescue) | Relaunched without anything else (20:27:11): `recovery: VDD's monitor was left attached (Padboard closed while it ran), detached` (WARN), detach 97 ms, 0.3 s after start |
+| Killed, Settings (fallback rescue) | Killed again during a stream; *Settings → Display → the virtual screen → « Déconnecter cet écran »*: **one step, second LG stays on**; relaunch: `recovery: VDD's monitor was already detached` |
+| Win+P rescue | Not used: it turns any other monitor off (row Win+P), see the fixes |
+| Reboot attached | Killed during a stream (20:41:02), reboot without Win+P: **back attached** after the reboot (saved topology), at (−1728,0) as `\\.\DISPLAY21` (GDI name and LUIDs changed: Padboard finds it by name / path). The installed Padboard (no VDD code) started with Windows and left it. Test app relaunched by hand: `recovery: … left attached …, detached` (93 ms) |
+| Quit | Test mode has no tray icon: closing its window during a stream quits through the same exit path: `duplication lost`, `detach … 96 ms`, `VDD's monitor detached`, then `exited` (20:36:48) |
+| Parsec | Every probe of the session: its 16 targets unavailable, never active nor changed |
+| Remove | *Retirer*, *Oui* (20:46:24, code 0): device removed, `oem38.inf` deleted, no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`, no marker; LG rates unchanged (179.96 / 143.98 Hz); card « Écran virtuel non installé… », *Second écran* a mirror again. **No confirmation message**. Five non-present `VDD by MTT` monitors stay in Device Manager (two of section 25, three of today) |
+| Remove refused | **Not done** (*Oui* clicked by mistake: the final removal); same elevation path as the refused install, already OK |
+| Uninstaller, Update | **Skipped** (test mode, nothing installed): with the real rc.2 installed |
+| Bitdefender | No alert, ATC detection nor quarantine from the start to the end (quarantine unchanged; `cache.db` rewritten at boot, normal) |
+| Windows 10 | Not available |
+
+**To fix in `feat/vdd` before rc.2** (tester's decisions):
+
+1. **Physical modes around install and removal** (priority): read every
+   physical monitor's mode (resolution, rate, position) **before**
+   creating the device, and after the detach that follows the install
+   put back any that changed, logged; same for the removal. A unit test
+   of that comparison, and a test plan row (two monitors at different
+   rates). The dialog warns that the screen may go black for a moment
+   during the install.
+2. **A failed install undoes itself**: an error after the device was
+   created removes it and `C:\VirtualDisplayDriver`, unless a VDD was
+   there before. Finding an existing device: look for `Root\MttVDD`
+   whatever its class (a device whose driver failed has none).
+3. **Windows' driver prompt**: the dialog announces « Sécurité de
+   Windows » (publisher SignPath Foundation, click *Installer*, « Toujours
+   faire confiance » can stay unchecked); cancelling it gets its own
+   clear message (installation cancelled, nothing left), distinct from
+   « invite administrateur refusée ».
+4. **Removal**: dedupe the INF list; an INF already gone is not a
+   failure; a confirmation « L'écran virtuel a été retiré. ». To
+   evaluate: also remove the non-present monitors of VDD (only VDD's).
+5. **Rescue text**: Win+P « Écran du PC uniquement » turns every other
+   monitor off (and « Étendre » brings the saved virtual screen back).
+   Main rescue: « relancez Padboard, il détache l'écran virtuel au
+   démarrage »; fallback: *Paramètres → Écran → l'écran virtuel →
+   Déconnecter cet écran*; Win+P only for a PC with one monitor. And
+   « Si l'écran de la tablette reste allumé » → « Si l'écran virtuel
+   reste actif sur le PC après la fermeture de Padboard (des fenêtres
+   semblent disparaître) ».
+6. **Virtual screen gone during a stream** (Win+P, Settings, Windows):
+   after a few seconds without capture the tablet says so (e.g.
+   « L'écran virtuel a été déconnecté sur le PC ») and resumes by itself
+   if it comes back; told apart from the lock (`no output … on the
+   desktop` vs `input desktop: Accès refusé`), where the current wait is
+   right.
+7. **Links of a dialog** never go through the action executor: they
+   work in test mode as for real.
+8. Refused prompt message: add « Le second écran reste disponible en
+   miroir. ».
+
+After the session: the layout is the reference again (LG main 179.96 Hz
+at (0,0), second LG 143.98 Hz at (1920,0)), no VDD, `adb reverse
+--remove tcp:47390`, `adb reverse tcp:47321 tcp:47321`, *Padboard (dev)*
+stopped, `svc power stayon false`.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
