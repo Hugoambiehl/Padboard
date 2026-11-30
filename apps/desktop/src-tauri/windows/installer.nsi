@@ -456,6 +456,9 @@ FunctionEnd
 ; 1. Confirm uninstall page
 Var DeleteAppDataCheckbox
 Var DeleteAppDataCheckboxState
+; Padboard: "Retirer aussi l'écran virtuel" (docs/design/second-screen.md, section 7).
+Var RemoveVddCheckbox
+Var RemoveVddCheckboxState
 !define /ifndef WS_EX_LAYOUTRTL         0x00400000
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.ConfirmShow
 Function un.ConfirmShow ; Add add a `Delete app data` check box
@@ -488,10 +491,38 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   Pop $DeleteAppDataCheckbox
   SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1
   SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $1 1
+  ; Padboard: "Retirer aussi l'écran virtuel", checked by default, only when
+  ; Padboard installed Virtual Display Driver (its marker); never on an
+  ; update (returned above).
+  Call un.VddInstalled
+  Pop $0
+  ${If} $0 = 1
+    IntOp $5 130 * $2
+    IntOp $5 $5 / 96
+    System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(padboardRemoveVdd)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
+    Pop $RemoveVddCheckbox
+    SendMessage $RemoveVddCheckbox ${WM_SETFONT} $1 1
+    SendMessage $RemoveVddCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+  ${EndIf}
 FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.ConfirmLeave
 Function un.ConfirmLeave
   SendMessage $DeleteAppDataCheckbox ${BM_GETCHECK} 0 0 $DeleteAppDataCheckboxState
+  ; Padboard: the virtual screen's checkbox, when shown.
+  ${If} $RemoveVddCheckbox <> 0
+    SendMessage $RemoveVddCheckbox ${BM_GETCHECK} 0 0 $RemoveVddCheckboxState
+  ${EndIf}
+FunctionEnd
+
+; Padboard: 1 on the stack when Padboard installed Virtual Display Driver
+; (the elevated install's marker, removed by its removal).
+Function un.VddInstalled
+  ReadEnvStr $9 "ProgramData"
+  ${If} ${FileExists} "$9\Padboard\vdd\installed-by-padboard.json"
+    Push 1
+  ${Else}
+    Push 0
+  ${EndIf}
 FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -525,6 +556,10 @@ LangString padboardUnknown ${LANG_ENGLISH} "unknown"
 LangString padboardUnknown ${LANG_FRENCH} "inconnue"
 LangString padboardChooseHowToInstall ${LANG_ENGLISH} "Choose how you want to install ${PRODUCTNAME}."
 LangString padboardChooseHowToInstall ${LANG_FRENCH} "Choisissez comment installer ${PRODUCTNAME}."
+LangString padboardRemoveVdd ${LANG_ENGLISH} "Also remove the virtual screen (Virtual Display Driver)"
+LangString padboardRemoveVdd ${LANG_FRENCH} "Retirer aussi l'écran virtuel (Virtual Display Driver)"
+LangString padboardRemoveVddFailed ${LANG_ENGLISH} "The virtual screen (Virtual Display Driver) was not removed: the administrator prompt was refused, or the removal failed. To remove it later, install Padboard again and use $\"Remove the virtual screen$\" (Connections, Extended screen card), or in Device Manager: Display adapters, Virtual Display Driver, Uninstall device, ticking the driver's removal."
+LangString padboardRemoveVddFailed ${LANG_FRENCH} "L'écran virtuel (Virtual Display Driver) n'a pas été retiré : l'invite administrateur a été refusée, ou le retrait a échoué. Pour le retirer plus tard, réinstalle Padboard et utilise « Retirer l'écran virtuel » (Connexions, carte Écran étendu), ou dans le Gestionnaire de périphériques : Cartes graphiques, Virtual Display Driver, Désinstaller l'appareil, en cochant la suppression du pilote."
 LangString padboardWebview2AbortError ${LANG_ENGLISH} "Failed to install WebView2! The app can't run without it. Try restarting the installer."
 LangString padboardWebview2AbortError ${LANG_FRENCH} "L'installation de WebView2 a échoué ! L'application ne peut s'exécuter sans WebView2. Veuillez essayer de redémarrer l'installation."
 
@@ -849,6 +884,20 @@ Section Uninstall
   !endif
 
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+
+  ; Padboard: removes Virtual Display Driver with Padboard's own routine (the
+  ; same as "Retirer l'écran virtuel": an elevated padboard-desktop.exe),
+  ; before its files go; never during an update. A refused prompt leaves the
+  ; marker: the user is told how to remove it later.
+  ${If} $RemoveVddCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--remove-display-driver" SW_HIDE
+    Call un.VddInstalled
+    Pop $0
+    ${If} $0 = 1
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(padboardRemoveVddFailed)" /SD IDOK
+    ${EndIf}
+  ${EndIf}
 
   ; Delete the app directory and its content from disk
   ; Copy main executable

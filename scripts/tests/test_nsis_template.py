@@ -96,6 +96,21 @@ class NsisTemplateTest(unittest.TestCase):
         self.assertIn("Push $0", init)
         self.assertIn("Pop $0", init)
 
+    def test_virtual_screen_removal(self):
+        t = self.template
+        show = t[t.index("Function un.ConfirmShow") : t.index("FunctionEnd", t.index("Function un.ConfirmShow"))]
+        # Never offered to an update, only when Padboard installed it, checked.
+        self.assertLess(show.index("$UpdateMode = 1"), show.index("Call un.VddInstalled"))
+        self.assertIn("BM_SETCHECK} ${BST_CHECKED}", show)
+        self.assertIn("installed-by-padboard.json", t)
+        section = t[t.index("Section Uninstall") :]
+        removal = section.index('"--remove-display-driver"')
+        # Padboard's own elevated routine, never on an update, before its exe goes.
+        self.assertIn('ExecShellWait "runas" "$INSTDIR\\${MAINBINARYNAME}.exe"', section)
+        self.assertIn("${AndIf} $UpdateMode <> 1", section[:removal])
+        self.assertLess(removal, section.index('Delete "$INSTDIR\\${MAINBINARYNAME}.exe"'))
+        self.assertIn("$(padboardRemoveVddFailed)", section)
+
     def test_french_texts_corrected(self):
         t = self.template
         # Tauri's mistyped strings are no longer used...
@@ -111,7 +126,8 @@ class NsisTemplateTest(unittest.TestCase):
             self.assertNotIn(f"$({key})", t, key)
         # ...ours are, each defined once in English and once in French.
         used = set(re.findall(r"\$\((padboard\w+)\)", t))
-        self.assertEqual(len(used), 7, used)
+        # 7 corrected texts, 2 for the virtual screen's removal.
+        self.assertEqual(len(used), 9, used)
         for key in used:
             for lang in ("ENGLISH", "FRENCH"):
                 self.assertEqual(
