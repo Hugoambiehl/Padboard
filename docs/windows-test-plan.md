@@ -1753,8 +1753,9 @@ Same preparation as 22 (the new `padboard-windows-installer` artefact,
 Buck Bunny 60 fps in VLC full screen on DISPLAY1, no sound. Each run:
 start the test app with the variables of the row, start the second
 screen, play 30 s, stop it with *Arrêter*, quit the test app, and copy
-the test folder's `app.log` under the run's name (`app.log` starts afresh
-at each launch).
+the test folder's `app.log` under the run's name (in test mode `app.log`
+grows across launches, never started afresh: tell the runs apart by
+time, or delete it before each run).
 
 | Run | Variables | Keep |
 |---|---|---|
