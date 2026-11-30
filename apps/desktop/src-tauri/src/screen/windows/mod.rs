@@ -67,26 +67,17 @@ use super::picture::{self, Fit};
 use super::touch::{Button, Pointer};
 use super::{ENCODER_AHEAD, EncodedFrame, FrameSource, StreamFormat};
 
-/// Knobs for measuring the frame rate (Windows test plan section 23),
-/// read once from the environment: `PADBOARD_SCREEN_AHEAD` (1 to 8)
-/// pictures in the encoder ahead of the stream (default
-/// [`ENCODER_AHEAD`]); `PADBOARD_SCREEN_PACING=frame` keeps the loop of
-/// section 22 (waits for the screen to change even while a picture is
-/// held back for a credit), to compare.
-#[derive(Debug, Clone, Copy)]
-struct Tuning {
-    ahead: usize,
-    wait_for_frame: bool,
-}
-
-fn tuning() -> Tuning {
-    static TUNING: OnceLock<Tuning> = OnceLock::new();
-    *TUNING.get_or_init(|| Tuning {
-        ahead: std::env::var("PADBOARD_SCREEN_AHEAD")
+/// Pictures in the encoder ahead of the stream: [`ENCODER_AHEAD`], or
+/// `PADBOARD_SCREEN_AHEAD` (1 to 8), a test setting read once from the
+/// environment, to try another GPU's encoder (Intel and AMD MFTs may
+/// hold a different number of frames; Windows test plan section 23).
+fn ahead() -> usize {
+    static AHEAD: OnceLock<usize> = OnceLock::new();
+    *AHEAD.get_or_init(|| {
+        std::env::var("PADBOARD_SCREEN_AHEAD")
             .ok()
             .and_then(|v| v.trim().parse::<usize>().ok())
-            .map_or(ENCODER_AHEAD, |n| n.clamp(1, 8)),
-        wait_for_frame: std::env::var("PADBOARD_SCREEN_PACING").is_ok_and(|v| v.trim() == "frame"),
+            .map_or(ENCODER_AHEAD, |n| n.clamp(1, 8))
     })
 }
 
@@ -265,7 +256,7 @@ impl DuplicationSource {
     /// No Direct3D device, no duplication (another app holds it, a
     /// secure desktop), or no encoder.
     pub fn start(format: StreamFormat, pointer: bool) -> Result<Self, String> {
-        let credits = Arc::new(AtomicUsize::new(tuning().ahead));
+        let credits = Arc::new(AtomicUsize::new(ahead()));
         let key_frame = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
         let pace = Arc::new(Pace::default());
@@ -490,12 +481,7 @@ impl Pipeline {
             conversion = converter.kind(),
             encoder = encoder.name(),
             hardware = encoder.is_hardware(),
-            ahead = tuning().ahead,
-            pacing = if tuning().wait_for_frame {
-                "frame"
-            } else {
-                "credit"
-            },
+            ahead = ahead(),
             "second screen: Windows capture started"
         );
         Ok(Self {
@@ -513,7 +499,6 @@ impl Pipeline {
 
     fn run(&mut self, shared: &Shared, woken: &std::sync::mpsc::Receiver<()>) {
         let frame_time = Duration::from_secs(1) / self.format.fps.max(1);
-        let wait_for_frame = tuning().wait_for_frame;
         let mut have_picture = false;
         let mut changed = false;
         let mut last_sent = Instant::now();
@@ -531,9 +516,10 @@ impl Pipeline {
             }
             // Held back: wait for what holds it (a credit, the encoder's
             // request), then take the newest picture without waiting.
-            // Waiting for the screen instead left a credit unused up to a
-            // frame time (the section 22 loop, `PADBOARD_SCREEN_PACING`).
-            let timeout = if blocked.is_some() && !wait_for_frame {
+            // Waiting for the screen instead left the encoder's request
+            // unanswered up to a frame time: 13.6 fps on a 60 fps video
+            // (Windows test plan 23.1).
+            let timeout = if blocked.is_some() {
                 let idle = Instant::now();
                 let _ = woken.recv_timeout(frame_time);
                 while woken.try_recv().is_ok() {}
