@@ -19,6 +19,8 @@ const info = ref<VddInfo | null>(null);
 const installing = ref(false);
 const removing = ref(false);
 const error = ref<string | null>(null);
+/** « L'écran virtuel a été retiré. » after a removal. */
+const removed = ref(false);
 
 onMounted(async () => {
   try {
@@ -32,8 +34,10 @@ async function remove() {
   if (removing.value || !info.value) return;
   removing.value = true;
   error.value = null;
+  removed.value = false;
   try {
     info.value = await removeVdd();
+    removed.value = true;
   } catch (e) {
     const failure = asVddError(e);
     error.value =
@@ -47,6 +51,7 @@ async function remove() {
 
 async function choose(side: ScreenSide) {
   error.value = null;
+  removed.value = false;
   try {
     info.value = await setScreenSide(side);
   } catch (e) {
@@ -56,6 +61,7 @@ async function choose(side: ScreenSide) {
 
 function installed(next: VddInfo) {
   info.value = next;
+  removed.value = false;
   installing.value = false;
 }
 
@@ -130,6 +136,9 @@ const sides: ScreenSide[] = ["left", "right"];
       </div>
       <p class="text-xs text-muted">{{ t("extendedScreen.removeHint") }}</p>
     </template>
+    <p v-if="removed && !info.installed" class="text-sm text-cat-teal" data-vdd-removed>
+      {{ t("extendedScreen.removed") }}
+    </p>
     <p v-if="error" class="text-sm text-cat-red" data-vdd-card-error>{{ error }}</p>
     <VddDialog
       v-if="installing"

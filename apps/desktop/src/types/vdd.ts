@@ -26,4 +26,6 @@ export type VddError =
   | { code: "signature"; file: string; detail: string }
   /** The administrator prompt was refused. */
   | { code: "refused" }
+  /** The driver was not accepted in « Sécurité de Windows »: nothing left. */
+  | { code: "driverDeclined" }
   | { code: "install"; detail: string };
