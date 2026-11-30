@@ -326,7 +326,7 @@ SM-T580, always measure in release builds.
 - **Second screen on Windows** (`screen/windows/`): Desktop Duplication
   of the main monitor on the card that shows it (`capture.rs`), scaled
   and converted to NV12 by that card's video processor (`convert.rs`,
-  the pointer painted as a dot), encoded by its hardware MFT (NVENC,
+  Windows' own pointer when the capture has it, else a dot), encoded by its hardware MFT (NVENC,
   Quick Sync, AMF: asynchronous, D3D11 textures, `encoder.rs`); logged
   fallbacks: Microsoft's software MFT (picture read back), the CPU
   conversion (`screen/picture.rs`, pure, tested on Linux). A lost
