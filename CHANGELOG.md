@@ -3,6 +3,43 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.0-rc.1 (2026-11-30)
+
+**Second screen.** A *Second écran* button shows the PC on the tablet, over USB or Wi-Fi (on Wi-Fi the picture's bitrate follows the network). Linux (GNOME; other desktops with screen sharing should work, mirror only where no virtual screen is available): an extra screen. Windows: the main monitor, captured and encoded on the graphics card (an extended screen comes in a later release candidate). Touch the picture to use the mouse: tap to click, hold for a right click, drag, scroll with two fingers. Hold a volume key to go back to the buttons, or press *Arrêter* on the PC. The PC asks before a device shows its screen for the first time, and remembers the answer only for a paired or USB-checked connection. Where it cannot run (no encoder, Windows N without the Media Feature Pack), the library shows it greyed out with what to do.
+
+**Open.** The *Ouvrir* action now says what it opens (application, file, folder, website), and the library has *Lancer une application*, *Ouvrir un fichier ou un dossier* and *Ouvrir un site web*.
+
+**USB.** Only the adb server may connect to the USB port now; another program is refused, and the USB card says which one.
+
+**Windows.** *Supprimer adb* works while adb is busy.
+
+Update the PC first, then the tablet from the PC.
+
+### Features
+
+- **desktop**: Accept USB connections only from the adb server
+- **android**: Say when the PC refuses the USB connection
+- **editor**: Clear library entries for the open action
+- Second écran action, with its stop on the PC
+- **desktop**: Share a virtual Linux screen through the ScreenCast portal
+- **android**: Show the PC's second screen
+- **desktop**: Ask on the PC before a device's first second screen
+- **desktop**: Ask about a second screen in a desktop notification
+- **desktop**: Turn the tablet's touches into mouse gestures
+- **desktop**: Move the PC's pointer from the tablet on Linux
+- **android**: Send the second screen's touches to the PC
+- **desktop**: Capture the Windows screen for the tablet
+- **desktop**: Mirror a monitor where Linux cannot add a screen
+- **desktop**: Offer the second screen by default, greyed out when it cannot run
+- **desktop**: Capture the Windows screen through the GPU and survive a lock
+- **desktop**: Offer the automatic adb search back once a location is chosen
+- **desktop**: Draw the Windows pointer with its real shape
+- **desktop**: Adapt the second screen's bitrate over Wi-Fi
+
+### Fixes
+
+- **desktop**: Remove the downloaded adb even while a command runs
+
 ## 0.4.0 (2026-11-27)
 
 ### Features
