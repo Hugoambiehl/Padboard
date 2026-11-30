@@ -691,7 +691,9 @@
     "downloaded": {
       "title": "Téléchargé à la demande, non inclus dans Padboard",
       "license": "Licence du SDK Android (non libre)",
-      "text": "Sous Windows uniquement et seulement si tu le demandes (« Installer adb », carte Appareils USB), après acceptation de la licence de Google. Facultatif : la connexion Wi-Fi n’en a pas besoin, et sous Linux adb vient du paquet libre de ta distribution (Apache-2.0)."
+      "text": "Sous Windows uniquement et seulement si tu le demandes (« Installer adb », carte Appareils USB), après acceptation de la licence de Google. Facultatif : la connexion Wi-Fi n’en a pas besoin, et sous Linux adb vient du paquet libre de ta distribution (Apache-2.0).",
+      "vdd": "MIT et MS-PL (logiciel libre)",
+      "vddText": "Sous Windows uniquement et seulement si tu le demandes (« Installer l’écran virtuel… », carte Écran étendu) : téléchargé depuis la release officielle signée, jamais inclus dans Padboard. Facultatif : sans lui, le second écran est un miroir."
     }
   },
   "obs": {
@@ -827,5 +829,50 @@
     "allowedAt": "Autorisé le {date}",
     "forget": "Retirer",
     "hint": "Ces appareils affichent le second écran sans que le PC demande. Retiré, l’appareil demandera de nouveau."
+  },
+  "extendedScreen": {
+    "title": "Écran étendu",
+    "intro": "Pour que la tablette soit un écran de plus (on peut y déplacer des fenêtres), Padboard installe un écran virtuel. Sans lui, le second écran reste un miroir de l’écran principal.",
+    "notInstalled": "Écran virtuel non installé : le second écran est un miroir de l’écran principal.",
+    "installed": "Écran virtuel installé (Virtual Display Driver). Éteint au repos, allumé seulement quand la tablette l’affiche.",
+    "installedElsewhere": "Écran virtuel installé par un autre programme (Virtual Display Driver) : Padboard l’utilise tel quel.",
+    "shown": "Affiché sur {name}.",
+    "install": "Installer l’écran virtuel…",
+    "remove": "Retirer l’écran virtuel",
+    "removing": "Retrait…",
+    "removeHint": "Retire le pilote, son appareil et C:\\VirtualDisplayDriver (une invite administrateur). Le second écran redevient un miroir.",
+    "side": "Position",
+    "left": "À gauche",
+    "right": "À droite",
+    "sideHint": "Par rapport à tes écrans ; prise en compte au prochain démarrage du second écran.",
+    "rescue": "Si l’écran de la tablette reste allumé sur le PC après la fermeture de Padboard : Win+P, puis « Écran du PC uniquement ».",
+    "help": "Aide",
+    "dialog": {
+      "title": "Installer l’écran virtuel",
+      "what": "Padboard va télécharger Virtual Display Driver {version}, un pilote d’écran virtuel d’un projet séparé (VirtualDrivers/Virtual-Display-Driver), puis l’installer. Il n’est pas fait par Padboard ni inclus dans Padboard.",
+      "license": "Logiciel libre : licence MIT, avec des parties sous MS-PL (issues de l’exemple de Microsoft). Signé par la SignPath Foundation.",
+      "changes": "Ce qui est installé : un pilote, un appareil « Virtual Display Driver » et le dossier C:\\VirtualDisplayDriver (ses réglages : un seul écran, 1728×1080). Aucun service, aucune tâche planifiée.",
+      "channel": "Ce pilote a son propre canal de commande, ouvert à tous les comptes du PC sans droits administrateur (n’importe quel programme local peut changer ses réglages ou le recharger). Padboard ne s’en sert pas.",
+      "next": "Ensuite : une invite administrateur (une seule fois). Au repos, l’écran virtuel est éteint ; il ne s’allume que lorsque la tablette l’affiche.",
+      "rescue": "Si l’écran de la tablette reste allumé après la fermeture de Padboard : Win+P, puis « Écran du PC uniquement ».",
+      "remove": "Pour l’enlever : « Retirer l’écran virtuel » dans cette carte, ou à la désinstallation de Padboard.",
+      "without": "Sans lui, le second écran reste un miroir de l’écran principal.",
+      "checks": "Padboard vérifie l’empreinte SHA-256 de l’archive (figée pour cette version) et la signature de chaque fichier signé (SignPath Foundation, certificat émis par GlobalSign) avant d’installer, puis de nouveau en mode administrateur.",
+      "project": "Page du projet",
+      "readLicense": "Lire la licence",
+      "cancel": "Annuler",
+      "install": "Installer",
+      "installing": "Vérification et installation…"
+    },
+    "error": {
+      "unsupported": "L’écran étendu n’est proposé que sous Windows (64 bits, x64).",
+      "unavailable": "GitHub ne propose plus la version {version} que Padboard sait vérifier ; une prochaine version de Padboard proposera la version à jour.",
+      "network": "Téléchargement impossible : {detail}",
+      "checksum": "Le fichier reçu n’est pas l’archive attendue ({received} octets sur {expected}) : rien n’a été installé. Si un portail Wi-Fi ou un proxy est en cause, ouvre une page dans ton navigateur, puis réessaie.",
+      "signature": "{file} n’est pas signé comme prévu (SignPath Foundation) : rien n’a été installé.",
+      "refused": "L’invite administrateur a été refusée : rien n’a été changé.",
+      "install": "Échec : {detail}",
+      "removeRefused": "L’invite administrateur a été refusée : l’écran virtuel est toujours installé. Tu peux le retirer plus tard ici, ou dans le Gestionnaire de périphériques (Cartes graphiques → Virtual Display Driver → Désinstaller l’appareil, en cochant la suppression du pilote)."
+    }
   }
 }

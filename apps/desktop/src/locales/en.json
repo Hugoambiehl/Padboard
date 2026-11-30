@@ -691,7 +691,9 @@
     "downloaded": {
       "title": "Downloaded on request, not included in Padboard",
       "license": "Android SDK License (not free)",
-      "text": "On Windows only, and only when you ask for it (“Install adb”, USB devices card), after you accept Google's license. Optional: Wi-Fi does not need it, and on Linux adb comes from your distribution's free package (Apache-2.0)."
+      "text": "On Windows only, and only when you ask for it (“Install adb”, USB devices card), after you accept Google's license. Optional: Wi-Fi does not need it, and on Linux adb comes from your distribution's free package (Apache-2.0).",
+      "vdd": "MIT and MS-PL (free software)",
+      "vddText": "On Windows only and only if you ask (“Install the virtual screen…”, Extended screen card): downloaded from the official signed release, never included in Padboard. Optional: without it, the second screen is a mirror."
     }
   },
   "obs": {
@@ -827,5 +829,50 @@
     "allowedAt": "Allowed on {date}",
     "forget": "Remove",
     "hint": "These devices show the second screen without the PC asking. Removed, the device will ask again."
+  },
+  "extendedScreen": {
+    "title": "Extended screen",
+    "intro": "For the tablet to be an extra screen (windows can be moved onto it), Padboard installs a virtual screen. Without it, the second screen stays a mirror of the main monitor.",
+    "notInstalled": "Virtual screen not installed: the second screen mirrors the main monitor.",
+    "installed": "Virtual screen installed (Virtual Display Driver). Off at rest, on only while the tablet shows it.",
+    "installedElsewhere": "Virtual screen installed by another program (Virtual Display Driver): Padboard uses it as it is.",
+    "shown": "Shown on {name}.",
+    "install": "Install the virtual screen…",
+    "remove": "Remove the virtual screen",
+    "removing": "Removing…",
+    "removeHint": "Removes the driver, its device and C:\\VirtualDisplayDriver (one administrator prompt). The second screen mirrors again.",
+    "side": "Position",
+    "left": "Left",
+    "right": "Right",
+    "sideHint": "Next to your monitors; used the next time the second screen starts.",
+    "rescue": "If the tablet's screen stays on the PC after Padboard closed: Win+P, then “PC screen only”.",
+    "help": "Help",
+    "dialog": {
+      "title": "Install the virtual screen",
+      "what": "Padboard will download Virtual Display Driver {version}, a virtual monitor driver from a separate project (VirtualDrivers/Virtual-Display-Driver), then install it. It is not made by Padboard nor included in Padboard.",
+      "license": "Free software: MIT license, with parts under MS-PL (from Microsoft's sample). Signed by the SignPath Foundation.",
+      "changes": "What is installed: a driver, a “Virtual Display Driver” device and the folder C:\\VirtualDisplayDriver (its settings: one screen, 1728×1080). No service, no scheduled task.",
+      "channel": "This driver has its own control channel, open to every account of the PC without administrator rights (any local program can change its settings or reload it). Padboard does not use it.",
+      "next": "Next: one administrator prompt (once). At rest the virtual screen is off; it is on only while the tablet shows it.",
+      "rescue": "If the tablet's screen stays on after Padboard closed: Win+P, then “PC screen only”.",
+      "remove": "To remove it: “Remove the virtual screen” in this card, or when uninstalling Padboard.",
+      "without": "Without it, the second screen stays a mirror of the main monitor.",
+      "checks": "Padboard checks the archive's SHA-256 fingerprint (fixed for this version) and the signature of every signed file (SignPath Foundation, certificate issued by GlobalSign) before installing, then again as administrator.",
+      "project": "Project page",
+      "readLicense": "Read the license",
+      "cancel": "Cancel",
+      "install": "Install",
+      "installing": "Checking and installing…"
+    },
+    "error": {
+      "unsupported": "The extended screen is only offered on Windows (64-bit, x64).",
+      "unavailable": "GitHub no longer serves version {version}, the one Padboard can check; a later Padboard version will offer the current one.",
+      "network": "Download failed: {detail}",
+      "checksum": "The file received is not the expected archive ({received} of {expected} bytes): nothing was installed. If a Wi-Fi portal or a proxy is the cause, open a page in your browser, then try again.",
+      "signature": "{file} is not signed as expected (SignPath Foundation): nothing was installed.",
+      "refused": "The administrator prompt was refused: nothing was changed.",
+      "install": "Failed: {detail}",
+      "removeRefused": "The administrator prompt was refused: the virtual screen is still installed. You can remove it later here, or in Device Manager (Display adapters → Virtual Display Driver → Uninstall device, ticking the driver's removal)."
+    }
   }
 }

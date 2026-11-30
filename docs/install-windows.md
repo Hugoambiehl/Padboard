@@ -206,9 +206,9 @@ it (see *Updates*), but if it happens:
 
 ## Second screen
 
-The *Second écran* button shows the PC's **main monitor** on the tablet
-that pressed it (a mirror; an extra screen comes in a later version).
-Touch the picture to use the mouse: tap to click, hold for a right
+The *Second écran* button shows a screen of the PC on the tablet that
+pressed it: an **extra screen** once the virtual screen is installed
+(below), otherwise a mirror of the **main monitor**. Touch the picture to use the mouse: tap to click, hold for a right
 click, drag, two fingers to scroll. Hold a volume key on the tablet, or
 press *Arrêter* on the PC (window or notification area), to go back to
 the buttons. The first time a device asks, Padboard's window asks you
@@ -219,6 +219,38 @@ first (its taskbar button flashes if it stays behind).
 - Windows N editions need the **Media Feature Pack** (*Settings* →
   *Apps* → *Optional features*) for the video encoder: without it the
   button is greyed out in the library and says so.
+
+## The extended screen
+
+To use the tablet as an **extra screen** (windows can be moved onto
+it), Padboard needs a virtual monitor: *Connexions* → *Écran étendu* →
+*Installer l'écran virtuel…*. It is
+[Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver),
+a separate free project (MIT, parts MS-PL), not made by Padboard and
+never shipped with it: Padboard downloads its official signed release,
+checks its fingerprint and its signatures (SignPath Foundation), then
+installs it after **one administrator prompt**. Nothing else is
+installed: no service, no scheduled task.
+
+- At rest the virtual monitor is **off** (detached): Windows and your
+  windows ignore it. Padboard turns it on (1728×1080, right of your
+  monitors, or left: *Écran étendu* card) only while the tablet shows
+  it, and off again when the second screen stops. Your monitors'
+  resolution and refresh rate never change.
+- A window left on the tablet's screen moves back to your monitor when
+  it stops. With *Remember window locations based on monitor
+  connection* (a Windows setting), Windows may put it back on the
+  tablet's screen next time.
+- **If the tablet's screen stays on the PC after Padboard closed**
+  (Padboard was killed or crashed): press **Win+P**, then choose
+  **« Écran du PC uniquement »** (*PC screen only*). Padboard also turns
+  it off at its next launch.
+- VDD has its own control channel, open to every account of the PC
+  ([SECURITY.md](../SECURITY.md)). Remove it with *Retirer l'écran
+  virtuel* (one administrator prompt): the device, its driver and
+  `C:\VirtualDisplayDriver` go. Uninstalling Padboard offers to remove
+  it too (checked by default).
+- Without it, the second screen stays a mirror of the main monitor.
 
 ## Good to know
 
@@ -238,7 +270,10 @@ Quit Padboard (notification area icon → *Quit Padboard*), then *Settings* →
 *Apps* → *Installed apps* → *Padboard* → *Uninstall*. Tick *Delete the
 application data* to remove your configuration too
 (`%APPDATA%\io.github.hugoambiehl.padboard\`); otherwise it stays for a
-later install. Turn *Startup* off first if you enabled it.
+later install. Turn *Startup* off first if you enabled it. If Padboard
+installed the virtual screen, the uninstaller offers *Retirer aussi
+l'écran virtuel* (checked by default, one administrator prompt); an
+update never removes it.
 
 After uninstalling, Windows may keep a `Padboard` value under
 `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`.

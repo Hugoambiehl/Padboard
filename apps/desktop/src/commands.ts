@@ -4,6 +4,7 @@ import type { ActionOutcome, PairingView } from "./types/status";
 import type { Edit, EditOutcome, EditorState } from "./generated/types";
 import type { UpdatePreferences, UpdatesView } from "./types/updates";
 import type { PlatformToolsInfo } from "./types/platformTools";
+import type { ScreenSide, VddInfo } from "./types/vdd";
 
 export const startPairing = () => invoke<PairingView>("start_pairing");
 export const cancelPairing = () => invoke<void>("cancel_pairing");
@@ -90,7 +91,14 @@ export const showUpdateInstaller = () => invoke<void>("show_update_installer");
 /** The available version's page (or the releases), in the browser. */
 export const openReleasePage = () => invoke<void>("open_release_page");
 /** Pages of the user guides (the backend builds the address). */
-export type HelpTopic = "antivirus" | "usbDriver" | "sdkLicense" | "platformTools";
+export type HelpTopic =
+  | "antivirus"
+  | "usbDriver"
+  | "sdkLicense"
+  | "platformTools"
+  | "vddProject"
+  | "vddLicense"
+  | "extendedScreen";
 export const openHelp = (topic: HelpTopic) => invoke<void>("open_help", { topic });
 
 /** Google's Platform-Tools, downloaded on request (Windows). */
@@ -99,3 +107,11 @@ export const platformToolsInfo = () => invoke<PlatformToolsInfo>("platform_tools
 export const installPlatformTools = (licenseAccepted: boolean) =>
   invoke<PlatformToolsInfo>("install_platform_tools", { licenseAccepted });
 export const removePlatformTools = () => invoke<PlatformToolsInfo>("remove_platform_tools");
+
+/** Virtual Display Driver, the extended screen (Windows). */
+export const vddInfo = () => invoke<VddInfo>("vdd_info");
+/** One administrator prompt; rejects with a `VddError`. */
+export const installVdd = () => invoke<VddInfo>("install_vdd");
+/** One administrator prompt; rejects with a `VddError`. */
+export const removeVdd = () => invoke<VddInfo>("remove_vdd");
+export const setScreenSide = (side: ScreenSide) => invoke<VddInfo>("set_screen_side", { side });
