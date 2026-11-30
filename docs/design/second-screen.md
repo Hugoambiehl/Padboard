@@ -124,8 +124,8 @@ at 1728×1080, so no bars.
   conversion and pointer on WARP when the runner's card has no video
   support, hardware encoder skipped without one). Windows test plan,
   section 22. The pointer: on the test PC (section 22.1) Windows' own
-  pointer is in the captured picture and no dot is drawn (the
-  duplication reports it hidden), kept; a PC whose capture leaves it
+  pointer is in the captured picture and no dot was seen (so the
+  duplication presumably reports it hidden; not logged), kept; a PC whose capture leaves it
   out gets the dot. Not done: drawing the real shape there, the
   hotspot. Section 22.1: a 60 fps video at 20–23 frames/s, CPU and
   encoder nearly idle; the loop now waits for a credit, not for the
