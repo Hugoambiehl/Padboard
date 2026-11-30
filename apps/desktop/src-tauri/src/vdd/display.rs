@@ -29,6 +29,13 @@ pub fn is_vdd(name: &str, device_path: &str) -> bool {
     name == NAME || device_path.to_ascii_uppercase().contains(DEVICE_PATH_PART)
 }
 
+/// Is this a hardware ID of VDD's monitor (`MONITOR\MTT1337`, the
+/// monitor device Windows keeps, greyed out, once VDD's device is gone)?
+#[must_use]
+pub fn is_vdd_monitor_id(id: &str) -> bool {
+    id.eq_ignore_ascii_case(r"MONITOR\MTT1337")
+}
+
 /// Where the virtual monitor goes, next to the PC's monitors.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -185,12 +192,43 @@ pub fn physical_changes(before: &[PathView], after: &[PathView]) -> Vec<String> 
                     old.name, old.device_path
                 ));
             };
-            (old.rect != new.rect || old.refresh != new.refresh).then(|| {
+            (old.rect != new.rect || !same_rate(old.refresh, new.refresh)).then(|| {
                 format!(
                     "{} ({}): {:?} @ {:?} became {:?} @ {:?}",
                     old.name, old.device_path, old.rect, old.refresh, new.rect, new.refresh
                 )
             })
+        })
+        .collect()
+}
+
+/// Two refresh rates (numerator, denominator) are the same rate, however
+/// Windows wrote the fraction.
+fn same_rate(a: Option<(u32, u32)>, b: Option<(u32, u32)>) -> bool {
+    match (a, b) {
+        (Some((an, ad)), Some((bn, bd))) => {
+            u64::from(an) * u64::from(bd) == u64::from(bn) * u64::from(ad)
+        }
+        (a, b) => a == b,
+    }
+}
+
+/// The active physical monitors, for the log: name, size, place, rate.
+#[must_use]
+pub fn describe(views: &[PathView]) -> Vec<String> {
+    views
+        .iter()
+        .filter(|p| p.active && !p.vdd())
+        .map(|p| {
+            let rect = p.rect.map_or_else(
+                || "no mode".to_owned(),
+                |r| format!("{}x{} at ({},{})", r.width, r.height, r.x, r.y),
+            );
+            let hz = p.refresh.filter(|&(_, d)| d != 0).map_or_else(
+                || "? Hz".to_owned(),
+                |(n, d)| format!("{:.2} Hz", f64::from(n) / f64::from(d)),
+            );
+            format!("{} {rect} {hz}", p.name)
         })
         .collect()
 }
@@ -266,6 +304,10 @@ mod tests {
         assert!(!is_vdd("Parsec Virtual Display", PARSEC));
         assert!(!is_vdd("LG ULTRAGEAR", LG));
         assert!(!is_vdd("VDD", r"\\?\DISPLAY#MTT1338#"));
+        assert!(is_vdd_monitor_id(r"MONITOR\MTT1337"));
+        assert!(is_vdd_monitor_id(r"monitor\mtt1337"));
+        assert!(!is_vdd_monitor_id(r"MONITOR\GSM5BB1"));
+        assert!(!is_vdd_monitor_id(r"MONITOR\MTT13370"));
     }
 
     #[test]
@@ -398,5 +440,62 @@ mod tests {
         assert_eq!(physical_changes(&before, &after[1..]).len(), 1);
         // VDD's own changes are not physical ones.
         assert!(physical_changes(&after, &before).is_empty());
+        // The same rate written as another fraction is no change.
+        let mut same = before.clone();
+        same[0].refresh = Some((60_000_000, 1_000_000));
+        assert!(physical_changes(&before, &same).is_empty());
+    }
+
+    /// Windows test plan 26.1: installing the driver, Windows attached
+    /// VDD between the two LGs (the second one moved) and dropped the
+    /// main LG from 179.96 to 143.98 Hz; Padboard's detach put the second
+    /// one back but not the rate. Both are seen against the layout read
+    /// before the device was created, and only physical monitors count.
+    #[test]
+    fn the_install_layout_change_of_section_26_is_seen() {
+        let mut main = path(
+            LG,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 0),
+            Some(rect(0, 0, 1920, 1080)),
+        );
+        main.refresh = Some((179_960, 1_000));
+        let mut second = path(
+            LG2,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 1),
+            Some(rect(1920, 0, 1920, 1080)),
+        );
+        second.refresh = Some((143_980, 1_000));
+        let before = vec![main.clone(), second.clone()];
+        assert_eq!(
+            describe(&before),
+            [
+                "LG ULTRAGEAR 1920x1080 at (0,0) 179.96 Hz",
+                "LG ULTRAGEAR 1920x1080 at (1920,0) 143.98 Hz"
+            ]
+        );
+
+        // Windows' attach at install: VDD between them, the rate dropped.
+        let mut slow = main.clone();
+        slow.refresh = Some((143_980, 1_000));
+        let mut moved = second.clone();
+        moved.rect = Some(rect(5376, 0, 1920, 1080));
+        let vdd = path(
+            VDD,
+            "VDD by MTT",
+            (0x27661, 0, 0),
+            Some(rect(1920, 0, 3456, 2160)),
+        );
+        let attached = vec![slow.clone(), moved, vdd];
+        assert_eq!(physical_changes(&before, &attached).len(), 2);
+
+        // After the detach: only the rate is left to put back.
+        let detached = vec![slow, second];
+        let changes = physical_changes(&before, &detached);
+        assert_eq!(changes.len(), 1);
+        assert!(changes[0].contains("179960"), "{changes:?}");
+        // Put back: nothing left.
+        assert!(physical_changes(&before, &before).is_empty());
     }
 }

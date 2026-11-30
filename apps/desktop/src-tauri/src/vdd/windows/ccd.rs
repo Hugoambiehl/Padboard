@@ -316,6 +316,84 @@ pub fn detach() -> Result<bool, String> {
     Ok(true)
 }
 
+/// The active monitors now, for [`restore_physical`]; logged.
+///
+/// # Errors
+/// Reading the configuration failed.
+pub fn snapshot(what: &str) -> Result<Config, String> {
+    let config = query(false)?;
+    tracing::info!(
+        what,
+        monitors = ?display::describe(&config.views),
+        "physical monitors before"
+    );
+    Ok(config)
+}
+
+/// Puts the physical monitors back as `before` had them (resolution,
+/// place, refresh rate) if one changed since, VDD's monitor left
+/// detached: installing the driver, Windows attaches its monitor itself
+/// and may change a physical monitor's mode on the way (Windows test plan
+/// 26.1: the main monitor dropped from 179.96 to 143.98 Hz). Returns the
+/// changes found (empty: none), every step logged.
+pub fn restore_physical(before: &Config, what: &str) -> Vec<String> {
+    let after = match query(false) {
+        Ok(after) => after,
+        Err(e) => {
+            tracing::error!(what, "cannot read the monitors to compare them: {e}");
+            return Vec::new();
+        }
+    };
+    let changes = display::physical_changes(&before.views, &after.views);
+    if changes.is_empty() {
+        tracing::info!(what, "physical monitors unchanged");
+        return changes;
+    }
+    tracing::warn!(
+        what,
+        ?changes,
+        "a physical monitor changed: putting it back"
+    );
+    let mut paths = before.paths.clone();
+    for i in display::attached(&before.views) {
+        paths[i].flags &= !PATH_ACTIVE;
+    }
+    if let Err(e) = apply(&paths, &before.modes, "restore") {
+        tracing::error!(what, "putting the physical monitors back failed: {e}");
+        return changes;
+    }
+    match query(false) {
+        Ok(now) => {
+            let left = display::physical_changes(&before.views, &now.views);
+            if left.is_empty() {
+                tracing::info!(
+                    what,
+                    monitors = ?display::describe(&now.views),
+                    "physical monitors put back"
+                );
+            } else {
+                tracing::error!(
+                    what,
+                    ?left,
+                    "physical monitors still changed after putting them back"
+                );
+            }
+        }
+        Err(e) => tracing::warn!(what, "cannot read the monitors back: {e}"),
+    }
+    changes
+}
+
+/// The GDI name VDD's monitor has now, when attached (Windows may give
+/// it another one when it attaches it again itself: Win+P « Étendre »).
+#[must_use]
+pub fn attached_gdi_name() -> Option<String> {
+    let active = query(false).ok()?;
+    let index = *display::attached(&active.views).first()?;
+    let source = &active.paths[index].sourceInfo;
+    source_gdi_name(source.adapterId, source.id)
+}
+
 /// Validates then applies, saved to the database: first exactly as given,
 /// then, if Windows refuses that, letting it adjust (`SDC_ALLOW_CHANGES`,
 /// what the step 0 probe always used); the caller checks the physical
