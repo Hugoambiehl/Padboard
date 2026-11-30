@@ -1776,6 +1776,86 @@ waiting for the tablet's acks), `stream_starved_ms` (the stream waiting
 for an encoded frame). Note in the results the fps of each run and a
 typical pace line.
 
+### 23.1 Results
+
+Run on 2026-11-30 on the PC of section 22 (Windows 11 Home 26300, RTX
+4060, DISPLAY1 1920×1080 at 179 Hz), CI run 46383291133 (commit
+`9e98241`, artefact zip SHA-256 `8621143297d3…a46da78a` = the run's
+digest), test mode as in 22, *Padboard (dev)* on the SM-T580 over USB.
+Encoders: NVENC (`NVIDIA H.264 Encoder MFT`), GPU conversion, stream
+1728×1080 at 60 fps. Big Buck Bunny 1080p 60 fps in VLC full screen on
+DISPLAY1, no sound, ~40 s measured per run (from 5 s after VLC
+started).
+
+| | A (default) | B (`PACING=frame`) |
+|---|---|---|
+| *capture started* | `ahead=2 pacing="credit"` | `ahead=2 pacing="frame"` |
+| fps (frames taken by the stream) | **60.0** (stream lines 59.7–60.0) | **13.6** (stream lines 14.1–16.0) |
+| AcquireNextFrame pictures / s | 60.4 (59–62) | 61.4 (60–64) |
+| AcquireNextFrame timeouts / s | 2.4 (0–4) | 3.1 (0–5) |
+| AccumulatedFrames / s | 60.4 (always 1 per picture) | 61.4 (always 1 per picture) |
+| encoded / s | 60.4 | 13.8 (7–18) |
+| skipped_encoder_busy / s | 0 | **47.7** (43–55) |
+| skipped_no_credit / s | 0.0 (1 in 41 s) | 0 |
+| credit_late / s (avg ms) | 0.1 (0.0 ms) | **0** (0.0 ms) |
+| convert_avg_ms / encode_avg_ms | 0.0 / 0.2 | 0.0 / 0.2 |
+| encoder latency avg (max) | 16.6 ms (17.3, 32.8 once) | **67 ms** (47–100; max 100–284) |
+| stream_gap_ms / stream_starved_ms per s | 171 / 837 | 4 / 1005 |
+| tablet ack p50 / p90 | 18.5–19.0 / 19.6–20.2 ms | 16.9–21.5 / 22.9–24.1 ms |
+
+Typical lines: A `acquired=61 pictures=61 accumulated=61 timeouts=2
+encoded=61 skipped_no_credit=0 skipped_encoder_busy=0 credit_late=0
+encoder_latency_avg_ms="16.6" encoder_latency_max_ms="16.9" taken=60
+stream_gap_ms="195.2" stream_starved_ms="804.8"`; B `acquired=62
+pictures=62 accumulated=62 timeouts=4 encoded=16
+skipped_encoder_busy=47 credit_late=0 encoder_latency_avg_ms="58.3"
+encoder_latency_max_ms="150.0" taken=16 stream_gap_ms="1.1"
+stream_starved_ms="1032.1"`.
+
+**A reaches 60 fps: C and D not run.** Analysis:
+
+- The screen is not the limit: Desktop Duplication gives a new picture
+  ~60 times a second in both runs (one screen update each,
+  `AccumulatedFrames` = 1, nothing merged), full screen video included.
+  Conversion and encoding calls cost nothing (0.0 / 0.2 ms).
+- In B, what holds pictures back is **the encoder, not the credits**:
+  `credit_late` is 0 and every lost picture is `skipped_encoder_busy`
+  (~48 of 62 a second). The section 22 loop checks the hardware MFT's
+  input request only after `AcquireNextFrame` returns, so a request
+  that arrives during that wait sits there; meanwhile the next pictures
+  replace the held one.
+- The encoder latency follows the input rate: 16.6 ms in A (= one frame
+  at 60 fps), 67 ms in B (≈ 1000 / 13.8 = 72 ms between inputs). The
+  NVIDIA MFT gives frame N out when frame N+1 goes in, so feeding it
+  late also delays every output, and the stream (`stream_starved` ~1 s
+  in each second in B) waits for it: a loop that feeds itself.
+- The change of the build (wait on what holds the picture, woken by
+  the credit **and** the encoder's request, then take the newest
+  picture) removes it: no picture lost to a busy encoder in A, the
+  stream fed every frame. The suspected cause written above (a credit
+  sitting unused) was not what B showed; the same fix covers the
+  encoder's request.
+- Not checked: `PADBOARD_SCREEN_AHEAD=4` (C), VLC windowed (D), another
+  GPU (Intel / AMD MFTs may hold different numbers of frames).
+
+Note: `app.log` is **not** started afresh at each launch in test mode
+(appended): `app-23A.log` holds two earlier launches of the preparation
+and A; `app-23B.log` holds the same plus B. Runs are told apart by
+time: A 10:27:18–10:31:27Z, B 10:50:11–10:52:18Z.
+
+Also seen: the first tap after a few minutes only wakes the tablet's
+screensaver (the waking touch is consumed, by design); a second tap
+starts the second screen. The consent once expired after 60 s (tester
+away): *second screen refused on the PC*, as intended.
+
+Afterwards: test app and VLC stopped, `adb reverse --remove
+tcp:47390`, `adb reverse tcp:47321 tcp:47321`, `svc power stayon false`
+(set to `usb` during the test, the tablet dozing while out of kiosk
+mode), no Bitdefender change. Left on the PC for the tester to delete:
+`D:\padboard-05-tests` (installer zip, `s23-setup`, test video,
+`s23-*.png`, `app-23A.log`, `app-23B.log`), `C:\PadboardTest`,
+`%TEMP%\padboard-test-s23`.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
