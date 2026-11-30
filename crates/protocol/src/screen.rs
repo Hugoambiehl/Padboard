@@ -148,6 +148,7 @@ mod kind {
     pub const ACK: u8 = 2;
     pub const KEY_FRAME_REQUEST: u8 = 3;
     pub const TOUCH: u8 = 4;
+    pub const NOTICE: u8 = 5;
 }
 
 /// What a finger did ([`StreamFrame::Touch`]).
@@ -183,6 +184,35 @@ impl TouchAction {
     }
 }
 
+/// What the PC says about the picture ([`StreamFrame::Notice`]), shown on
+/// the tablet over the last picture until another notice replaces it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ScreenNotice {
+    /// Nothing to say (clears the previous notice).
+    None,
+    /// The screen the tablet shows was disconnected on the PC (Windows:
+    /// the virtual monitor turned off by Win+P or the Settings); the
+    /// picture comes back by itself when it is reconnected.
+    DisplayGone,
+}
+
+impl ScreenNotice {
+    fn byte(self) -> u8 {
+        match self {
+            Self::None => 0,
+            Self::DisplayGone => 1,
+        }
+    }
+
+    /// A notice this side does not know (a newer PC) shows nothing.
+    fn from_byte(byte: u8) -> Self {
+        match byte {
+            1 => Self::DisplayGone,
+            _ => Self::None,
+        }
+    }
+}
+
 /// `flags` bit of a video frame: it starts a group (decodable alone).
 const KEY_FRAME: u8 = 1;
 
@@ -194,11 +224,14 @@ const KEY_FRAME: u8 = 1;
 /// | ack (tablet → PC) | `02`, capture time µs (u64) of the frame shown, decode time µs (u32) |
 /// | key frame request (tablet → PC) | `03` |
 /// | touch (tablet → PC) | `04`, action (`00` down, `01` move, `02` up, `03` cancel), finger (u8), x (u16), y (u16), age µs (u32) |
+/// | notice (PC → tablet) | `05`, notice (`00` none, `01` display gone; unknown = none) |
 ///
 /// A touch's `x` and `y` are its position on the picture, 0 (left, top)
 /// to 65535 (right, bottom); `age_us` is how long ago the tablet saw it,
 /// when sent (latency measurements). Touches that start in the tablet's
-/// kiosk exit corner are never sent.
+/// kiosk exit corner are never sent. A notice is sent when it changes;
+/// a tablet that does not know the kind ignores it (added after protocol
+/// 5's first second screen, no version change).
 ///
 /// Test vectors: `fixtures/vectors/stream.json` (Rust and Kotlin).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -222,6 +255,8 @@ pub enum StreamFrame<'a> {
         y: u16,
         age_us: u32,
     },
+    /// What the PC says about the picture (sent when it changes).
+    Notice { notice: ScreenNotice },
 }
 
 /// Why a stream message was not read.
@@ -290,6 +325,7 @@ impl<'a> StreamFrame<'a> {
                 out.extend_from_slice(&age_us.to_be_bytes());
                 out
             }
+            Self::Notice { notice } => vec![kind::NOTICE, notice.byte()],
         }
     }
 
@@ -338,6 +374,12 @@ impl<'a> StreamFrame<'a> {
                     age_us: u32::from_be_bytes([a0, a1, a2, a3]),
                 })
             }
+            kind::NOTICE => {
+                let &byte = rest.first().ok_or(StreamFrameError::Truncated)?;
+                Ok(Self::Notice {
+                    notice: ScreenNotice::from_byte(byte),
+                })
+            }
             other => Err(StreamFrameError::UnknownKind(other)),
         }
     }
@@ -373,6 +415,12 @@ mod tests {
                 y: 0x1234,
                 age_us: 1500,
             },
+            StreamFrame::Notice {
+                notice: ScreenNotice::DisplayGone,
+            },
+            StreamFrame::Notice {
+                notice: ScreenNotice::None,
+            },
         ] {
             let bytes = frame.encode();
             assert_eq!(StreamFrame::decode(&bytes), Ok(frame));
@@ -390,6 +438,7 @@ mod tests {
             &[1u8][..],
             &[1, 1, 0, 0, 0, 0, 0, 0, 0],
             &[2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            &[5],
         ] {
             assert_eq!(
                 StreamFrame::decode(short),

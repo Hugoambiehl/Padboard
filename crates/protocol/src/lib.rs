@@ -68,9 +68,9 @@ mod screen;
 pub use fingerprint::{short_fingerprint, spki_sha256};
 pub use layout::{ButtonIcon, ButtonView, Category, Folder, GridSize, Layout, Page, ProfileInfo};
 pub use screen::{
-    STREAM_PATH, STREAM_TICKET_HEADER, ScreenCapability, ScreenDecoder, ScreenOfferPayload,
-    ScreenStopPayload, ScreenStopReason, ScreenStoppedPayload, ScreenStoppedReason, StreamFrame,
-    StreamFrameError, TouchAction, VideoCodec,
+    STREAM_PATH, STREAM_TICKET_HEADER, ScreenCapability, ScreenDecoder, ScreenNotice,
+    ScreenOfferPayload, ScreenStopPayload, ScreenStopReason, ScreenStoppedPayload,
+    ScreenStoppedReason, StreamFrame, StreamFrameError, TouchAction, VideoCodec,
 };
 
 /// Version of the wire protocol. Checked during the `hello` / `welcome` handshake.

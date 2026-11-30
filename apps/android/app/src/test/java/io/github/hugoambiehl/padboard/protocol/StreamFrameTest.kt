@@ -69,9 +69,17 @@ class StreamFrameTest {
                         ),
                         frame
                     )
+                "notice" ->
+                    assertEquals(
+                        StreamFrame.NoticeFrame(
+                            StreamFrame.Notice.valueOf(case.text("notice").replaceFirstChar { it.uppercase() })
+                        ),
+                        frame
+                    )
                 else -> error("unknown kind in $case")
             }
-            // An unknown touch action is read as cancel: it encodes as 03.
+            // An unknown touch action is read as cancel (it encodes as 03),
+            // an unknown notice as none.
             if ("note" in case) continue
             val encoded = frame.encode()
             assertArrayEquals("$case", bytes.copyOf(encoded.size), encoded)

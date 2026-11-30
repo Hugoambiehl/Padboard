@@ -67,6 +67,22 @@
       "y": 2,
       "ageUs": 255,
       "note": "unknown action 09: read as cancel"
+    },
+    {
+      "hex": "0501",
+      "kind": "notice",
+      "notice": "displayGone"
+    },
+    {
+      "hex": "0500",
+      "kind": "notice",
+      "notice": "none"
+    },
+    {
+      "hex": "05ff00",
+      "kind": "notice",
+      "notice": "none",
+      "note": "unknown notice ff: read as none"
     }
   ],
   "refused": [
@@ -92,6 +108,10 @@
     },
     {
       "hex": "0401000000000000",
+      "error": "truncated"
+    },
+    {
+      "hex": "05",
       "error": "truncated"
     }
   ]

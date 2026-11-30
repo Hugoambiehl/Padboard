@@ -11,7 +11,9 @@ package io.github.hugoambiehl.padboard.protocol
  * - key frame request (tablet → PC): `03`;
  * - touch (tablet → PC): `04`, action (`00` down, `01` move, `02` up,
  *   `03` cancel; unknown = cancel), finger (u8), x (u16), y (u16) on the
- *   picture from 0 to 65535, age µs (u32) of the touch when sent.
+ *   picture from 0 to 65535, age µs (u32) of the touch when sent;
+ * - notice (PC → tablet): `05`, notice (`00` none, `01` display gone;
+ *   unknown = none), sent when it changes.
  */
 sealed class StreamFrame {
     /** [data] is a view on the received bytes from [offset], [length] long. */
@@ -27,6 +29,17 @@ sealed class StreamFrame {
 
     data class Touch(val action: TouchAction, val finger: Int, val x: Int, val y: Int, val ageUs: UInt) :
         StreamFrame()
+
+    /** What the PC says about the picture, shown over it until the next one. */
+    enum class Notice(val byte: Byte) {
+        /** Nothing (clears the previous notice). */
+        None(0),
+
+        /** The screen shown was disconnected on the PC; it comes back by itself. */
+        DisplayGone(1)
+    }
+
+    data class NoticeFrame(val notice: Notice) : StreamFrame()
 
     fun encode(): ByteArray = when (this) {
         is Video -> {
@@ -55,6 +68,7 @@ sealed class StreamFrame {
             putInt(out, 7, ageUs)
             out
         }
+        is NoticeFrame -> byteArrayOf(NOTICE, notice.byte)
     }
 
     /** Why a message was not read. */
@@ -78,6 +92,7 @@ sealed class StreamFrame {
         private const val ACK: Byte = 2
         private const val KEY_FRAME_REQUEST: Byte = 3
         private const val TOUCH: Byte = 4
+        private const val NOTICE: Byte = 5
         private const val TOUCH_SIZE = 11
         private const val KEY_FRAME: Byte = 1
         private const val VIDEO_HEADER = 10
@@ -121,6 +136,12 @@ sealed class StreamFrame {
                                 ageUs = getLong(bytes, 7, 4).toUInt()
                             )
                         )
+                    }
+                NOTICE ->
+                    if (bytes.size < 2) {
+                        Decoded.Refused(Error.Truncated)
+                    } else {
+                        Decoded.Frame(NoticeFrame(Notice.entries.firstOrNull { it.byte == bytes[1] } ?: Notice.None))
                     }
                 else -> Decoded.Refused(Error.UnknownKind)
             }
