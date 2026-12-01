@@ -382,6 +382,10 @@ pub enum ErrorReason {
     /// USB connection refused: the PC could not check that it came from
     /// the adb server (`unauthorized`). The PC's USB card says what to do.
     UsbUnverified,
+    /// A second screen refused by the PC's user, or left unanswered
+    /// (`action_failed`). Sent only to a full session, after a press:
+    /// an older tablet ignores the message (no banner).
+    ScreenRefused,
 }
 
 #[typeshare]

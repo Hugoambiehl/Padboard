@@ -90,6 +90,11 @@ fn all_messages() -> Vec<Message> {
             message: "not verified".into(),
             reason: Some(ErrorReason::UsbUnverified),
         }),
+        Message::Error(ErrorPayload {
+            code: ErrorCode::ActionFailed,
+            message: "second screen refused on the PC".into(),
+            reason: Some(ErrorReason::ScreenRefused),
+        }),
         Message::LayoutSync(layout(5, 3, vec![vec![button("a", 0, 0)]])),
         Message::ButtonPress(ButtonEvent {
             button_id: "a".into(),

@@ -101,6 +101,11 @@ enum class ErrorReason(val string: String) {
 	/// the adb server (`unauthorized`). The PC's USB card says what to do.
 	@SerialName("usb_unverified")
 	UsbUnverified("usb_unverified"),
+	/// A second screen refused by the PC's user, or left unanswered
+	/// (`action_failed`). Sent only to a full session, after a press:
+	/// an older tablet ignores the message (no banner).
+	@SerialName("screen_refused")
+	ScreenRefused("screen_refused"),
 }
 
 @Serializable
