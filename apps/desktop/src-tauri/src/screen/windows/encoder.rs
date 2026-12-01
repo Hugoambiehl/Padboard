@@ -534,6 +534,9 @@ struct HardwareState {
     /// The last time the encoder gave a frame (or took the first one).
     last_output: Mutex<Instant>,
     failed: AtomicBool,
+    /// The encoder is being shut down: an output that fails meanwhile
+    /// (`E_UNEXPECTED` from NVENC, Windows test plan 24.3) is no failure.
+    stopping: AtomicBool,
     /// Sample times of the pictures given, and when (for its latency).
     inputs: Mutex<VecDeque<(i64, Instant)>>,
 }
@@ -717,6 +720,7 @@ impl Hardware {
                 in_flight: AtomicUsize::new(0),
                 last_output: Mutex::new(Instant::now()),
                 failed: AtomicBool::new(false),
+                stopping: AtomicBool::new(false),
                 inputs: Mutex::new(VecDeque::new()),
             });
             let thread = {
@@ -817,6 +821,8 @@ impl Hardware {
 
 impl Drop for Hardware {
     fn drop(&mut self) {
+        // The event thread may be taking a frame out right now.
+        self.state.stopping.store(true, Ordering::Release);
         // SAFETY: COM calls on live interfaces; shutting the MFT down
         // ends its event thread's wait (MF_E_SHUTDOWN).
         unsafe {
@@ -904,6 +910,10 @@ fn events(
                     }
                 }
                 Ok(None) => {}
+                Err(e) if state.stopping.load(Ordering::Acquire) => {
+                    tracing::debug!(error = %e, "second screen: hardware encoder output ended by the stop");
+                    return;
+                }
                 Err(e) => {
                     tracing::warn!(error = %e, "second screen: hardware encoder output failed");
                     state.failed.store(true, Ordering::Release);
