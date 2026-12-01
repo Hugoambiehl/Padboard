@@ -1857,14 +1857,94 @@ mode), no Bitdefender change. Left on the PC for the tester to delete:
 `s23-*.png`, `app-23A.log`, `app-23B.log`), `C:\PadboardTest`,
 `%TEMP%\padboard-test-s23`.
 
-## 24. Release candidate 0.5.0-rc.1: to check (list in progress)
+## 24. Release candidate 0.5.0-rc.1 installed: update from 0.4.0, second screen in kiosk mode (Bitdefender active)
 
-Filled while the rc is prepared; run on the installed rc, not a CI
-artefact.
+The published rc.1 (pre-release `v0.5.0-rc.1`), not a CI artefact, on
+the PC of sections 22 and 23, Bitdefender active with no exception for
+Padboard. 0.4.0 installed, the SM-T580 on 0.4.0 (versionCode 40099), out
+of kiosk mode since the 0.5 sessions. Sections 17 to 23 ran in test
+mode: here the same features run in the installed app, with your
+configuration, the tablet's real app and kiosk mode. The *Padboard
+(dev)* app stays on the tablet but is not started (no `adb reverse` of
+47390). About 1 h 30.
 
-| Check | Steps | Expected |
+### 24.0 Before starting
+
+- In 0.4.0: *Versions de test* **on**.
+- Note the autostart state (`Run` value, `StartupApproved`, *Démarrage*
+  card) and the sound (playback and recording devices, volumes, mute), to
+  restore them in 24.7.
+- Quit Padboard and save both data folders, as in 13.0 (e.g. to
+  `D:\padboard-backup-0.4.0`).
+- Start 0.4.0 again; the tablet plugged in over USB and connected.
+
+### 24.1 0.4.0 → 0.5.0-rc.1
+
+| Check | Do | Expect |
 |---|---|---|
-| Pointer drawn with its real shape (d330b66, not yet run on Windows) | Second screen on the section 22 PC; move the pointer over the desktop, a text field (I-beam), a window edge (resize arrows); hide it (type in a text field) | The pointer **once only**, with its real shape, at its place; `app.log` DEBUG *pointer shape* (kind, size, hotspot, `used`) at each change. Twice (Windows' own and a drawn one) = Padboard draws over a capture that already has it: note the *pointer shape* lines and a photo of the tablet |
+| Update | *Rechercher*, *Télécharger*, *Quitter Padboard*, run the file | `padboard.log`: *update available version=0.5.0-rc.1*, *installer downloaded and checked*, not started by Padboard (the Explorer shows the file); SHA-256 `0961cb3af1e8c9b655c694a1cada40ce467b3b75b405228bbabd473d22b93596`; no folder page; configuration and `Run` value kept; one entry in *Settings → Apps* (0.5.0-rc.1) |
+| First launch | Start it, watch 5 min | *second screen encoders [H264]*; the library shows *Second écran*, *Lancer une application*, *Ouvrir un fichier ou un dossier*, *Ouvrir un site web*; the tablet connects over USB (*USB connection from the adb server* at DEBUG, nothing refused in the USB card) |
+| Bitdefender | Whole section 24 | No detection, no quarantine, no ATC feedback |
+
+### 24.2 SM-T580: update, then kiosk mode back on
+
+| Check | Do | Expect |
+|---|---|---|
+| Update | *Mettre à jour vers 0.5.0-rc.1* in the USB card | *updating a USB tablet*, then *tablet updated over USB* from 40099 to 50001; reconnected over USB |
+| Kiosk on | *Activer le mode kiosque* | Device owner (`adb shell dpm list-owners`), lock task `LOCKED`, Padboard in front; *kiosk mode enabled* |
+
+From here the tablet stays in kiosk mode.
+
+### 24.3 The second screen over USB, kiosk mode
+
+Put *Second écran* on a button if your profile has none. Note the
+*second screen stream* lines (fps, ack, wait) in the results.
+
+| Check | Do | Expect |
+|---|---|---|
+| Question | Press *Second écran* (this tablet was never allowed in your configuration) | Padboard's window asks *Second écran* (*Refuser* selected; its taskbar button flashes if it stays behind). *Refuser*: the tablet says it was refused. Again, *Autoriser*: it starts |
+| Remembered | Leave (volume key held), press again | No question: USB is checked (adb server), so the answer is kept; the tablet is listed in *Connexions* → *Second écran autorisé* |
+| Picture | A 60 fps video on the main monitor | Smooth; *second screen stream* fps ≈ 60; GPU path as in 22.1 (no *on the CPU*, no software encoder) |
+| Pointer (d330b66, first run on Windows) | Move the pointer over the desktop, a text field (I-beam), a window edge (resize arrows); hide it (type in a text field) | The pointer **once only**, with its real shape, at its place; *pointer shape* at DEBUG (kind, size, hotspot, `used`) at each change. Twice (Windows' own and a drawn one) = Padboard draws over a capture that already has it: note the *pointer shape* lines and take a photo of the tablet |
+| Touches | Tap, hold ~0.5 s, drag a window, two fingers in a long page | Click; context menu; the window follows; it scrolls |
+| Lock | Win+L, unlock | The picture freezes, then comes back (*duplication lost, starting it again*) |
+| Kiosk corner | Hold the bottom-left corner 5 s | The kiosk exit confirmation shows, nothing clicked or held on the PC; *Annuler* |
+| Screensaver | No touch for longer than the screensaver's delay | Never dimmed; after leaving, the screensaver comes after its delay |
+| Volume keys | Short press; then hold ~1 s | Short: nothing (no panel, no volume change). Held: back to the grid, no volume panel. On the grid, a volume key changes the volume as usual |
+| Stop from the PC | *Arrêter* in the header, then in the tray menu | Back to the grid each time |
+| Forget | *Retirer* in *Second écran autorisé*, press *Second écran* | Asked again; *Autoriser* |
+
+### 24.4 The second screen over Wi-Fi (skip if the tablet is not paired over Wi-Fi with this PC)
+
+| Check | Do | Expect |
+|---|---|---|
+| Start | Unplug the USB cable (the tablet goes over to Wi-Fi), press *Second écran* | No question (allowed again at the end of 24.3: the answer belongs to the device, and a paired Wi-Fi session is verified too); the picture starts; *second screen: Wi-Fi bitrate* kbps=8000 |
+| Steps | Play the video; if the picture stutters, walk away from the router | *Wi-Fi bitrate changed* down (8000 → 5000 → 3000) after lossy seconds, back up after clean ones; note the lines |
+| Back to USB | Plug the cable back in during the stream | The stream ends or carries on without a freeze longer than a few seconds; note which; the buttons work over USB |
+
+### 24.5 USB port, library, adb
+
+| Check | Do | Expect |
+|---|---|---|
+| Another program | PowerShell: `$c = New-Object Net.Sockets.TcpClient('127.0.0.1', 47321)` | Refused: the USB card names `powershell.exe` and its PID, *USB connection refused: not opened by the adb server*; the tablet stays connected. `$c.Close()` |
+| Lancer une application | As 19: *Application…*, a `.lnk`, *Tester l'action*, then from the tablet | The program starts |
+| Supprimer adb (only if Padboard's own copy is in use) | As 17, *Busy copy* | Removed without error; *Installer adb…* puts it back |
+
+### 24.6 Tray and startup
+
+| Check | Do | Expect |
+|---|---|---|
+| Tray by hand | Close the window → (explanation, first time only) → the icon stays, the tablet keeps working → *Ouvrir Padboard* → close again → *Quitter Padboard* in the tray menu | As in `docs/releasing.md`'s checklist; Padboard exits |
+| Startup | If autostart was on: sign out and back in | Padboard starts hidden, the tablet connects |
+
+### 24.7 Afterwards
+
+Restore the autostart state and the sound noted in 24.0, compare the
+configuration with the backup of 24.0 (expected differences:
+`update-pending.json`, `screen-devices.json`), leave rc.1 installed, the tablet in kiosk
+mode and Bitdefender on. Send the report (a table per subsection, the
+exact texts shown where they differ, Bitdefender's events) with
+`padboard.log` and `padboard.log.1`.
 
 ## 25. Before any VDD code: attach and detach with SetDisplayConfig (#20, step 4)
 
