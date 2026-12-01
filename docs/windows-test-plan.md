@@ -2353,18 +2353,67 @@ stopped, `svc power stayon false`.
 
 ## 27. Release candidate 0.5.0-rc.2: the fixes of 26.1 (#20, step 4)
 
-The fixes made after 26.1, on `feat/vdd` (or rc.2). Same setup as 26:
-on site, no remote access, two monitors at **different** rates (the LG
-main at 179.96 Hz, the second at 143.98 Hz), Parsec as is, a PC without
-VDD to start. Before each install or removal, write down both monitors'
+The fixes made after 26.1, on `feat/vdd` (or rc.2). As in 26: on site,
+no remote access, two monitors at **different** rates (the LG main at
+179.96 Hz, the second at 143.98 Hz), Parsec as is, a PC without VDD to
+start. Before each install or removal, write down both monitors'
 resolution, position and rate (section 25's `-Action List`, or
-*Settings → Display → Advanced display*). Keep `padboard.log` and
+*Settings → Display → Advanced display*). Keep the test app's log and
 `%ProgramData%\Padboard\vdd\elevated.log` (gone after a successful
 removal: that is expected).
+
+**Setup (2026-12-01): the real tablet app, the test app on the USB
+port.** The tablet runs the **real 0.5.0-rc.1 in kiosk mode** (device
+owner; *Padboard (dev)* uninstalled in 24.2). The test app takes the
+place of the installed Padboard on port 47321:
+
+1. Quit the installed Padboard (rc.1): tray → *Quitter Padboard*; no
+   `padboard-desktop.exe` left from `D:\Programme Files\Padboard`
+   (Task Manager, *Details*, column *Command line*). It holds port 47321
+   and adb's tracking otherwise.
+2. The `padboard-desktop.exe` of the CI artefact (installer extracted
+   with 7-Zip into `C:\PadboardTest`, as in 26), started from
+   PowerShell in system test mode:
+
+   ```powershell
+   $env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-vdd"
+   $env:PADBOARD_TEST_SYSTEM = "1"
+   $env:PADBOARD_PORT = "47321"
+   $env:PADBOARD_SCREEN_SOURCE = "screen"
+   & C:\PadboardTest\padboard-desktop.exe
+   ```
+
+   Keep this window: every relaunch (*Killed, rescue*) uses the same
+   variables. The log is `%TEMP%\padboard-test-vdd\app.log`.
+3. Expected: the tablet connects over USB (the USB card: kiosk mode on,
+   the peer check passed, nothing refused). The test app is 0.5.0-dev:
+   it offers the tablet **no update** (the card says why), and the
+   tablet shows the test configuration (its *Second écran* button from
+   26). Its first *Second écran* asks on the PC (another device than the
+   dev app): *Autoriser*.
+
+System test mode really runs actions on the PC: on the tablet, press
+only *Second écran* and navigation buttons, never a shortcut. In the
+test app, never click *Libérer la tablette* nor *Activer le mode
+kiosque*.
+
+**What the rc.1 tablet cannot show** (to check again with rc.2 on both
+sides):
+- the stream's notice 05, « L'écran virtuel a été déconnecté sur le
+  PC. … »: rc.1 does not know it, logs `unexpected stream message` and
+  keeps the last picture, frozen, without a message;
+- the dedicated refusal, « Le second écran a été refusé sur le PC. »
+  (#70): rc.1 cannot read an error with that reason and shows **no
+  banner at all** (not even the generic one); the tablet logs
+  `ignoring unreadable message`.
+
+The tablet's log: `& $adb logcat -d -s ScreenPlayer Session` (or the
+whole `logcat -d` searched for those texts).
 
 | Step | Do | Expected / to note |
 |---|---|---|
 | Links in test mode | The dialog's two links and the card's *Aide*, in the test app | The pages open in the browser; nothing new in `actions.jsonl` |
+| Refusal | Only once: *Second écran*, then *Refuser* on the PC | Not offered, the grid stays; PC log `second screen refused on the PC`; **rc.1**: no banner (see above), the dedicated text is for rc.2 |
 | Frame rate in mirror | Before installing VDD: a stream in mirror (both LGs at their rates), nothing moving for 10 s, then a 60 fps animation or a window dragged for 10 s; three times | `second screen stream fps=` never above **60** (24.3 on rc.1, one LG at 60 Hz: 78.4, 79.6 and 88.7 when motion started); pace lines `encoded=` ≤ 61 a second |
 | Dialog | Read it | Announces « Sécurité de Windows » (SignPath Foundation, *Installer*, « Toujours faire confiance » unchecked) and a possible black screen; rescue = relaunch Padboard, else *Settings → Déconnecter cet écran*, Win+P only with one monitor |
 | UAC refused | *Installer*, *Non* | « … rien n'a été changé. Le second écran reste disponible en miroir. » |
@@ -2372,14 +2421,29 @@ removal: that is expected).
 | Install after a leftover | Only if a cancelled attempt still left a device (else skip): *Installer* | **One** `Root\MttVDD` device afterwards (`a Root\MttVDD device exists already: driver installed on it` in the log) |
 | Install | *Installer*, *Oui*, *Installer* in « Sécurité de Windows » | `elevated.log`: `physical monitors before` (both, with their rates), then `physical monitors unchanged` **or** `a physical monitor changed: putting it back` followed by `physical monitors put back`; at the end both monitors at their rates and places (a black screen for a moment is allowed); note the times |
 | Frame rate | A stream on the extended screen, drag a window around on it for 20 s | `second screen stream fps=` never above **60** (26.1: 72 and 94); pace lines `encoded=` ≤ 61 a second |
-| Win+P during a stream | « Écran du PC uniquement » (the second LG goes off), wait 10 s, then « Étendre » | Within ~3 s the tablet says « L'écran virtuel a été déconnecté sur le PC. L'image revient dès qu'il est reconnecté. » over the last picture; log `no longer on the desktop … telling the tablet`; after « Étendre » the picture comes back by itself and the message goes (`back on the desktop`); a GDI name change, if any, is logged (`has another name now`) |
+| Win+P during a stream | « Écran du PC uniquement » (the second LG goes off), wait 10 s, then « Étendre » | **rc.1**: the last picture stays, frozen, no message (tablet log `unexpected stream message`); **rc.2**: within ~3 s « L'écran virtuel a été déconnecté sur le PC. L'image revient dès qu'il est reconnecté. » over the last picture. PC log `no longer on the desktop … telling the tablet`; after « Étendre » the picture comes back by itself and the message goes (`back on the desktop`); a GDI name change, if any, is logged (`has another name now`) |
 | Settings during a stream | *Settings → Display →* the virtual screen *→ Déconnecter cet écran*, then reconnect it (*Étendre ces écrans*) | Same as the row above |
 | Lock during a stream | Win+L, wait 10 s, unlock | **No** message on the tablet (black then back as in 26.1) |
-| Killed, rescue | Kill the test app during a stream; relaunch it | Detached at launch (`recovery: … detached`); then kill again and use *Settings → Déconnecter cet écran*: one step, the second LG stays on |
+| Killed, rescue | Kill the test app during a stream; relaunch it from the same PowerShell window | The tablet shows its disconnected card, then reconnects; detached at launch (`recovery: … detached`); then kill again and use *Settings → Déconnecter cet écran*: one step, the second LG stays on |
 | Remove | *Retirer l'écran virtuel*, *Oui* | « L'écran virtuel a été retiré. » in the card; no device, no driver package, no `C:\VirtualDisplayDriver`; Device Manager (hidden devices shown): **no** greyed-out « VDD by MTT » monitor left (other monitors' ghosts untouched); `%ProgramData%\Padboard\vdd` gone; both monitors' modes as before |
 | Remove with two devices | Only if a leftover device can be reproduced (install cancelled in « Sécurité de Windows » on a build before these fixes, then installed): *Retirer* | No error; both devices removed, each INF deleted once (`already deleted` allowed) |
-| Uninstaller, Update | As in 26, with rc.2 installed | As in 26 |
+| Uninstaller, Update | As in 26, with rc.2 installed | **Not tonight**: with rc.2 |
 | Bitdefender | Throughout | Any alert, ATC detection or quarantine |
+
+**Afterwards.** No virtual screen left attached (only the two LGs, at
+their rates and places). Close the test app's window (it quits: no tray
+icon in test mode); no `padboard-desktop.exe` from `C:\PadboardTest`
+left. Start the installed Padboard (Start menu); in its USB card the
+tablet is connected, in kiosk mode, nothing refused. Then check the
+redirection, with the installed Padboard's adb (or the one in `PATH`):
+
+```powershell
+& $adb reverse --list
+```
+
+Expected: a line `… tcp:47321 tcp:47321`. If it is missing:
+`& $adb reverse tcp:47321 tcp:47321`. The tablet stays on the real
+rc.1, in kiosk mode.
 
 ## Known Windows limits
 
