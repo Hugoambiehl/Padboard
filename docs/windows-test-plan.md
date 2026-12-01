@@ -2365,6 +2365,7 @@ removal: that is expected).
 | Step | Do | Expected / to note |
 |---|---|---|
 | Links in test mode | The dialog's two links and the card's *Aide*, in the test app | The pages open in the browser; nothing new in `actions.jsonl` |
+| Frame rate in mirror | Before installing VDD: a stream in mirror (both LGs at their rates), nothing moving for 10 s, then a 60 fps animation or a window dragged for 10 s; three times | `second screen stream fps=` never above **60** (24.3 on rc.1, one LG at 60 Hz: 78.4, 79.6 and 88.7 when motion started); pace lines `encoded=` ≤ 61 a second |
 | Dialog | Read it | Announces « Sécurité de Windows » (SignPath Foundation, *Installer*, « Toujours faire confiance » unchecked) and a possible black screen; rescue = relaunch Padboard, else *Settings → Déconnecter cet écran*, Win+P only with one monitor |
 | UAC refused | *Installer*, *Non* | « … rien n'a été changé. Le second écran reste disponible en miroir. » |
 | Windows Security cancelled | *Installer*, *Oui*, then **Ne pas installer** in « Sécurité de Windows » | « L'installation du pilote a été annulée dans « Sécurité de Windows » : rien n'est resté sur le PC. … miroir. »; no `Root\MttVDD` device (Device Manager, hidden devices shown), no `C:\VirtualDisplayDriver`; `elevated.log`: `install failed: undoing it`, `install undone`; both monitors' modes as before |
