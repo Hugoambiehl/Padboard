@@ -1865,8 +1865,8 @@ Padboard. 0.4.0 installed, the SM-T580 on 0.4.0 (versionCode 40099), out
 of kiosk mode since the 0.5 sessions. Sections 17 to 23 ran in test
 mode: here the same features run in the installed app, with your
 configuration, the tablet's real app and kiosk mode. The *Padboard
-(dev)* app stays on the tablet but is not started (no `adb reverse` of
-47390). About 1 h 30.
+(dev)* app is uninstalled in 24.2 and never started before (no `adb
+reverse` of 47390). About 1 h 30.
 
 ### 24.0 Before starting
 
@@ -1890,6 +1890,7 @@ configuration, the tablet's real app and kiosk mode. The *Padboard
 
 | Check | Do | Expect |
 |---|---|---|
+| Dev app | `& $adb uninstall io.github.hugoambiehl.padboard.dev` (adb of the installed Padboard, as in the 0.5 preparation; it is never device owner, so nothing to clear first) | `Success`; `& $adb shell pm list packages padboard` lists only `io.github.hugoambiehl.padboard` |
 | Update | *Mettre à jour vers 0.5.0-rc.1* in the USB card | *updating a USB tablet*, then *tablet updated over USB* from 40099 to 50001; reconnected over USB |
 | Kiosk on | *Activer le mode kiosque* | Device owner (`adb shell dpm list-owners`), lock task `LOCKED`, Padboard in front; *kiosk mode enabled* |
 
