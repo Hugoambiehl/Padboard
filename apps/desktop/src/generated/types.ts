@@ -199,6 +199,12 @@ export enum ErrorReason {
 	 * the adb server (`unauthorized`). The PC's USB card says what to do.
 	 */
 	UsbUnverified = "usb_unverified",
+	/**
+	 * A second screen refused by the PC's user, or left unanswered
+	 * (`action_failed`). Sent only to a full session, after a press:
+	 * an older tablet ignores the message (no banner).
+	 */
+	ScreenRefused = "screen_refused",
 }
 
 export interface ErrorPayload {
