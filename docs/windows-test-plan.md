@@ -1947,6 +1947,118 @@ mode and Bitdefender on. Send the report (a table per subsection, the
 exact texts shown where they differ, Bitdefender's events) with
 `padboard.log` and `padboard.log.1`.
 
+### 24.8 Results (2026-12-01, Windows 11 26300, remote session)
+
+Run from main ffad4ac with the published pre-release `v0.5.0-rc.1`
+(published 08:12 UTC). Hugo was **remote**: one LG at 1920×1080, 60 Hz,
+primary (his remote access imposes 60 Hz), the other LG inactive. What
+needs him in front of the PC is marked **tonight**. Times are local
+(UTC+1). Driving: the tablet by adb (Padboard's own adb), Padboard's
+window by UI Automation (Invoke on its own buttons, found by name, with
+a PC capture before and after, allowed by Hugo during the session);
+never simulated keys or mouse. Bitdefender active, no exception, no
+detection, no quarantine, no notification during the whole section
+(quarantine folder unchanged since the 08:26 boot rewrite of
+`cache.db`).
+
+**24.0**: Padboard 0.4.0 running (`D:\Programme Files\Padboard`),
+*Versions de test* on (`prereleases=true`); autostart on (`Run` value
+`"…\padboard-desktop.exe" --hidden`, `StartupApproved` `02…`). Sound
+read by Hugo (it cannot be read without compiled code): PRO X 100 %,
+MV6 94 %, nothing muted. The tablet:
+0.4.0 (40099), not in kiosk mode, *Padboard (dev)* still installed,
+`adb reverse` 47321 in place. Release files downloaded with `gh`
+(`D:\padboard-rc1\release`): installer SHA-256
+`0961cb3af1e8c9b655c694a1cada40ce467b3b75b405228bbabd473d22b93596`,
+every `SHA256SUMS` line matches. Hugo quit Padboard from the tray;
+`%APPDATA%\io.github.hugoambiehl.padboard` copied to
+`D:\padboard-backup-0.4.0` (11 files, every SHA-256 equal to the
+source). `%LOCALAPPDATA%` (adb copy, WebView2 data) was not saved: only
+the roaming folder was allowed. Padboard 0.4.0 started again; it used
+**Touch Portal's adb** (first in `PATH`), which stays true for the
+whole section (the session's environment).
+
+**24.1 0.4.0 → 0.5.0-rc.1**
+
+| Check | Result |
+|---|---|
+| Update | **OK.** *update available version=0.5.0-rc.1* (09:32:22), *installer downloaded and checked* (09:37:13, `D:\Téléchargements\Padboard_0.5.0-rc.1_x64-setup.exe`, SHA-256 as expected), *the installer is not started by Padboard why="no trusted publisher in this build"*. Hugo ran it: no folder page, nothing reported by SmartScreen or Bitdefender. One *Padboard 0.5.0-rc.1* entry, same folder; `Run` value kept; configuration kept (only `screen-devices.json` added at first launch). No `update-pending.json` left after the install |
+| First launch | **OK.** 09:37:56: *update installed version=0.5.0-rc.1*, *second screen encoders gpu="NVIDIA GeForce RTX 4060" gpu_conversion=true hardware=["NVIDIA H.264 Encoder MFT"] software=true*, *second screen available source="screen" mirror=true encoders=[H264]*; *USB connection from the adb server* (DEBUG) then *tablet connected* over USB. Library (Hugo): *Second écran*, *Lancer une application*, *Ouvrir un fichier ou un dossier*, *Ouvrir un site web* present; nothing refused in the USB card |
+| Bitdefender | **OK**: nothing for the whole section |
+| Chrome | **OK.** The installer downloaded by Hugo from the release page with Chrome: no warning, downloaded normally. The block seen during section 26 only concerned the CI artefact's zip |
+
+**24.2 SM-T580**
+
+| Check | Result |
+|---|---|
+| Dev app | **OK.** `Success`; only `io.github.hugoambiehl.padboard` left |
+| Update | **OK.** *updating a USB tablet* (09:54:14), *tablet APK downloaded and checked*, *tablet updated over USB from=40099 to=50001* (09:54:17, 3.3 s); reconnected over USB |
+| Kiosk on | **OK.** *kiosk mode enabled* (09:54:22); `dpm list-owners`: `KioskAdmin,DeviceOwner,Affiliated`; lock task `LOCKED`, `HomeAlias` in front |
+
+**24.3 The second screen over USB, kiosk mode** (*Second écran* put by
+Hugo on a new page 2 of his profile)
+
+| Check | Result |
+|---|---|
+| Question | **OK, one problem.** Padboard's window came forward and its taskbar button flashed (Hugo). *Refuser* (10:01:12 and 10:02:33, `allow=false`): the tablet shows a red banner **« L'action a échoué sur le PC. »** (capture 10:02:34): generic, it does not say the PC refused. Unanswered (10:03:04): refused alone after 60 s (10:04:04). *Autoriser* (10:04:36): starts. Note: at the first press (09:57:39) Hugo answered *Autoriser* by mistake, and his first *Retirer* did not register (no *device no longer allowed*, file unchanged); his second did (10:00:34) |
+| Remembered | **OK.** Left by a long press on volume down through adb (10:04:48, *stopped by the tablet reason=User*), pressed again: started at 10:04:57 without a question (`remembered=true` for a USB session); listed in *Second écran autorisé* (« Autorisé le 1 déc., 10:04 ») |
+| Picture | **OK.** A local 60 fps animation (browser at 60 fps) in a window: *second screen stream* fps 60.0 in every 5 s window from 10:07:17 to 10:09:42, ack p50 17.8–18.6 ms, p90 18.7–19.5 ms, wait p50 0.1 ms; pace: 60–61 acquired, encoded and taken per second, `skipped_no_credit=0`. GPU path (*conversion="gpu"*, *NVIDIA H.264 Encoder MFT*, `hardware=true`), never *on the CPU* nor the software encoder. 1728×1080 @ 60. Seen: three windows above 60 when motion starts after a quiet period (78.4, 79.6, 88.7 fps; one pace second with `acquired=115 encoded=87`): bursts over short windows, not a visible problem |
+| Pointer | **Tonight.** Hugo's remote access hides the cursor. The tablet captures show one pointer (the busy cursor once, at its place), and *pointer shape* lines (kind 1, 2, 4, `used=true`) at each change; text field, window edge and hidden pointer not checked |
+| Touches | **Tonight** (gestures on the picture would be real clicks on the desktop) |
+| Lock | **OK.** `LockWorkStation` (10:10:10): *duplication lost* (0x887A0026), *screen not back yet (lock screen, UAC?)* (input desktop: access denied), *screen captured again attempts=3 after_ms=702*: the tablet shows the Windows lock screen (not frozen). Unlock (≈10:10:22): lost again, back after 3503 ms, the desktop again |
+| Kiosk corner | **Partly.** A tap at (20, 1180) during the stream (10:05:22): nothing on the PC (pointer (162, 799) before and after, same desktop), the stream carried on. The 5 s hold with a finger: **tonight** |
+| Screensaver | **OK.** Delay 10 min (read in the UI). Stream untouched from 10:24:58: at 10:35:31 still the PC picture at full brightness, `mWakefulness=Awake`. After leaving (last touch 10:38:05): grid at 10:47:45, screensaver (clock 10:48, « Mardi 1 décembre ») at 10:48:35 |
+| Volume keys | **Partly.** Injected short press (`input keyevent KEYCODE_VOLUME_DOWN`, 10:10:48): no panel, music volume unchanged (8), the stream carried on. Injected long press: back to the grid. Real keys and the volume on the grid: **tonight** |
+| Stop from the PC | **OK.** Header *Arrêter* (10:12:07) and tray menu *Arrêter* (10:24:14, clicked by Hugo: the tray icon lives in Explorer's XAML island, which .NET UI Automation cannot see): *second screen stopped on the PC*, back to the grid each time |
+| Forget | **OK.** *Retirer* (UIA, 10:24:40): *device no longer allowed*; press: asked again (« « SM-T580 » (USB) veut afficher un second écran de ce PC. Il verra tout ce qui s'affiche sur cet écran. »); *Autoriser* (UIA, 10:24:58): started 0.34 s later |
+
+At one stop (10:37:56, long press on the tablet) the encoder logged
+`WARN … hardware encoder output failed error=Défaillance irrémédiable
+(0x8000FFFF)` instead of the usual DEBUG *hardware encoder events ended
+(0xC00D3E85)*; nothing visible, the next stream started normally.
+
+**24.4 Wi-Fi**: **skipped**, the tablet is not paired over Wi-Fi with
+this PC (« Aucune tablette associée en Wi-Fi »).
+
+**24.5**
+
+| Check | Result |
+|---|---|
+| Another program | **OK.** `TcpClient('127.0.0.1', 47321)` from PowerShell PID 5000 (10:25:08): connected then closed by the PC (0 bytes); `WARN … USB connection refused: not opened by the adb server … pid=Some(5000) … program=…\powershell.exe`; the card: « Connexion au port USB refusée : elle venait de C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe (PID 5000), pas du serveur adb. »; the tablet stayed connected |
+| Lancer une application | **OK.** Button put by Hugo (page 2, row 1, col 2) on `D:\Programme Files\Wiztree\WizTree\WizTree64.exe` (an `.exe`, not a `.lnk`). *Tester l'action* (UIA, 10:37:47): WizTree64 started (no UAC); from the tablet (10:38:05): *action executed kind="open"*, a second WizTree64 started |
+| Supprimer adb | **Skipped**: Padboard used Touch Portal's adb, not its own copy |
+
+**24.6 Tray and startup**
+
+| Check | Result |
+|---|---|
+| Tray by hand | **OK.** Window closed (UIA `WindowPattern.Close`, 10:38:24): *window hidden in the tray*, process and tablet kept, no explanation (already shown in earlier versions). *Ouvrir Padboard* in the tray menu (Hugo), closed again (10:52:23), *Quitter Padboard* in the tray menu (Hugo, 11:00:04): *quit from the tray*, *exited*, no process left |
+| Startup | **OK.** Signed out (`shutdown /l`, 11:19:32) and back in (Hugo, remote): `"…\padboard-desktop.exe" --hidden` started at 11:21:57, *started hidden in the tray*, no window; *tablet connected* over USB at 11:22:08 |
+
+**24.7 Afterwards**: autostart unchanged (`Run` value and
+`StartupApproved` `02…` as in 24.0); sound checked by Hugo: playback
+Logitech PRO X 100 %, recording Shure MV6 94 %, nothing muted, as in
+24.0. Configuration compared with the
+backup by file names and sizes only (Hugo's configuration is not
+read): `profiles.json` changed (Hugo's page 2), `screen-devices.json`
+added, `updates\` now holds the 0.5.0-rc.1 APK and its sums instead of
+0.4.0's, the logs; no `update-pending.json`. rc.1 left installed, the
+tablet in kiosk mode on the real app (`LOCKED`, device owner), `adb
+reverse tcp:47321 tcp:47321` in place, Bitdefender on. Logs in
+`D:\padboard-rc1` (`padboard.log.1` = the rc.1 session, 1 055 419
+bytes; `padboard.log` = after the sign-in).
+
+**Tonight (Hugo on site)**: the pointer's shapes (text field, window
+edge, hidden) and a doubled pointer; touches (tap, hold, drag, two
+fingers); the kiosk corner held 5 s with a finger during the stream; the
+real volume keys (short, held, and on the grid); the picture with both
+LGs at their own rates (179.96 / 143.98 Hz); a second look at the
+refusal message on the tablet.
+
+**To fix**: the tablet's message when the PC refuses the second screen
+(today the generic « L'action a échoué sur le PC. »: say that the PC
+refused, and what to do).
+
 ## 25. Before any VDD code: attach and detach with SetDisplayConfig (#20, step 4)
 
 Step 0 of the extended screen's plan (`docs/design/second-screen.md`,
