@@ -54,6 +54,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -237,6 +239,25 @@ class ConnectionManagerTest {
 
         pc.sendToTablets(Message.Navigate(NavigatePayload(NavigateTarget.Next)))
         assertEquals(NavigateTarget.Next, runBlocking { navigation.await() }.to)
+    }
+
+    @Test
+    fun aFailedPressReachesTheUiWithItsReason() {
+        pc.usbAvailable = true
+        paired()
+        manager.start(DEVICE_ID)
+        connected(Transport.Usb)
+        await(manager.layout, "layout") { it != null }
+        val failures = CoroutineScope(SupervisorJob()).async {
+            withTimeout(5.seconds) { manager.actionFailures.take(2).toList() }
+        }
+        // The collector must be subscribed before the PC sends.
+        Thread.sleep(100)
+
+        pc.sendToTablets(Message.Error(ErrorPayload(ErrorCode.ActionFailed, "boom")))
+        pc.sendToTablets(Message.Error(ErrorPayload(ErrorCode.ActionFailed, "refused", ErrorReason.ScreenRefused)))
+        assertEquals(listOf(null, ErrorReason.ScreenRefused), runBlocking { failures.await() })
+        assertTrue(manager.state.value is LinkState.Connected)
     }
 
     @Test

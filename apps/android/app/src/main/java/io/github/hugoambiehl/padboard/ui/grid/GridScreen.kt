@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import io.github.hugoambiehl.padboard.R
 import io.github.hugoambiehl.padboard.connection.Transport
 import io.github.hugoambiehl.padboard.protocol.ButtonView
+import io.github.hugoambiehl.padboard.protocol.ErrorReason
 import io.github.hugoambiehl.padboard.protocol.Layout
 import io.github.hugoambiehl.padboard.protocol.NavigatePayload
 import io.github.hugoambiehl.padboard.protocol.NavigateTarget
@@ -116,7 +117,7 @@ fun GridScreen(
     layout: Layout?,
     pageMemory: PageMemory,
     status: GridStatus,
-    actionFailures: Flow<String>,
+    actionFailures: Flow<ErrorReason?>,
     navigations: Flow<NavigatePayload>,
     onPress: (String) -> Unit,
     onRelease: (String) -> Unit,
@@ -172,8 +173,10 @@ fun GridScreen(
     val back = { layout?.let { pageMemory.navigate(it, NavigatePayload(NavigateTarget.Back), 0) } }
     BackHandler(enabled = folder != null) { back() }
     var errorVisible by remember { mutableStateOf(false) }
+    var errorReason by remember { mutableStateOf<ErrorReason?>(null) }
     LaunchedEffect(actionFailures) {
         actionFailures.collect {
+            errorReason = it
             errorVisible = true
             delay(ERROR_BANNER_MS)
             errorVisible = false
@@ -327,7 +330,11 @@ fun GridScreen(
                 }
             }
         }
-        ErrorBanner(visible = errorVisible, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+        ErrorBanner(
+            visible = errorVisible,
+            reason = errorReason,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
+        )
     }
     if (menu) {
         LinkMenu(status, onPairWifi = onPairWifi, onForget = onForget, onAbout = onAbout, onDismiss = { menu = false })
@@ -621,11 +628,17 @@ private fun Clock() {
 }
 
 @Composable
-private fun ErrorBanner(visible: Boolean, modifier: Modifier = Modifier) {
+private fun ErrorBanner(visible: Boolean, reason: ErrorReason?, modifier: Modifier = Modifier) {
     val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(200), label = "errorBanner")
     val shape = RoundedCornerShape(14.dp)
     Text(
-        text = stringResource(R.string.action_failed),
+        text =
+        stringResource(
+            when (reason) {
+                ErrorReason.ScreenRefused -> R.string.screen_refused
+                ErrorReason.UsbUnverified, null -> R.string.action_failed
+            }
+        ),
         style = PadboardType.Small,
         color = PadboardColors.Text,
         modifier =

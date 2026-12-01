@@ -76,6 +76,7 @@
     <string name="layout_waiting">Réception de la grille…</string>
     <string name="folder_back">Retour (dossier %1$s)</string>
     <string name="action_failed">L’action a échoué sur le PC.</string>
+    <string name="screen_refused">Le second écran a été refusé sur le PC.</string>
     <string name="screensaver_mic_muted">MICRO COUPÉ</string>
     <string name="screensaver_recording">REC</string>
     <string name="screensaver_live">EN DIRECT</string>
