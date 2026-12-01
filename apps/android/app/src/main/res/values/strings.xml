@@ -77,6 +77,7 @@
     <string name="layout_waiting">Receiving the grid…</string>
     <string name="folder_back">Back (folder %1$s)</string>
     <string name="action_failed">The action failed on the PC.</string>
+    <string name="screen_refused">The second screen was refused on the PC.</string>
     <string name="screensaver_mic_muted">MIC MUTED</string>
     <string name="screensaver_recording">REC</string>
     <string name="screensaver_live">LIVE</string>

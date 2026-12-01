@@ -215,8 +215,10 @@ class ConnectionManager(
     val navigations: SharedFlow<NavigatePayload> = _navigations.asSharedFlow()
 
     private val _actionFailures =
-        MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    val actionFailures: SharedFlow<String> = _actionFailures.asSharedFlow()
+        MutableSharedFlow<ErrorReason?>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** A press failed on the PC, with what to show beyond the generic text (`null`: nothing more). */
+    val actionFailures: SharedFlow<ErrorReason?> = _actionFailures.asSharedFlow()
 
     private val _pairingProblems =
         MutableSharedFlow<PairingProblem>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -753,7 +755,7 @@ class ConnectionManager(
                 log.warning("PC error ${error.code}: ${error.message}")
                 return when (error.code) {
                     ErrorCode.ActionFailed -> {
-                        _actionFailures.tryEmit(error.message)
+                        _actionFailures.tryEmit(error.reason)
                         null
                     }
                     ErrorCode.Revoked -> End.Revoked

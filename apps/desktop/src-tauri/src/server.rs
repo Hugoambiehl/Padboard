@@ -473,6 +473,9 @@ pub enum ActionOutcome {
     Error {
         code: String,
         detail: String,
+        /// What the tablet shows beyond `action_failed`, if anything.
+        #[serde(skip)]
+        reason: Option<ErrorReason>,
     },
 }
 
@@ -487,6 +490,7 @@ impl ActionOutcome {
         Self::Error {
             code: code.to_owned(),
             detail: e.to_string(),
+            reason: None,
         }
     }
 }
@@ -1534,14 +1538,14 @@ async fn confirm_second_screen(
     ctx: &Arc<ServerContext>,
     client_id: u64,
 ) -> Result<(), ActionOutcome> {
-    let refused = |m: &str| ActionOutcome::from_error(&ActionError::Failed(m.into()));
+    let failed = |m: &str| ActionOutcome::from_error(&ActionError::Failed(m.into()));
     let who = ctx
         .sessions
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get(&client_id)
         .and_then(|h| h.who.clone())
-        .ok_or_else(|| refused("the tablet left"))?;
+        .ok_or_else(|| failed("the tablet left"))?;
     let verified =
         who.transport == Transport::Wifi || matches!(ctx.usb_peers, UsbPeers::AdbServer { .. });
     if verified && ctx.screen_consents.is_allowed(&who.device_id) {
@@ -1572,7 +1576,11 @@ async fn confirm_second_screen(
     emit(ctx, ServerEvent::ScreenRequestEnded { id });
     if !allowed {
         tracing::info!(client = client_id, "second screen refused on the PC");
-        return Err(refused("second screen refused on the PC"));
+        return Err(ActionOutcome::Error {
+            code: "failed".to_owned(),
+            detail: "second screen refused on the PC".to_owned(),
+            reason: Some(ErrorReason::ScreenRefused),
+        });
     }
     if verified {
         ctx.screen_consents
@@ -1593,11 +1601,11 @@ fn finish(
     button_id: String,
     outcome: ActionOutcome,
 ) {
-    if let ActionOutcome::Error { detail, .. } = &outcome {
+    if let ActionOutcome::Error { detail, reason, .. } = &outcome {
         let _ = outbox.send(Message::Error(ErrorPayload {
             code: ErrorCode::ActionFailed,
             message: detail.clone(),
-            reason: None,
+            reason: *reason,
         }));
     }
     emit(
@@ -1630,11 +1638,16 @@ pub async fn perform(
         unreachable!("just built")
     };
     for (i, step) in multi.steps.into_iter().enumerate() {
-        if let ActionOutcome::Error { code, detail } = perform_step(ctx, step.action, outbox).await
+        if let ActionOutcome::Error {
+            code,
+            detail,
+            reason,
+        } = perform_step(ctx, step.action, outbox).await
         {
             return ActionOutcome::Error {
                 code,
                 detail: format!("step {}: {detail}", i + 1),
+                reason,
             };
         }
         if step.delay_ms > 0 {
@@ -1708,6 +1721,7 @@ pub async fn execute(ctx: &ServerContext, action: Action) -> ActionOutcome {
         return ActionOutcome::Error {
             code: "unavailable".to_owned(),
             detail: "the action executor is still starting".to_owned(),
+            reason: None,
         };
     };
     match tokio::task::spawn_blocking(move || executor.execute(&action)).await {
@@ -1716,6 +1730,7 @@ pub async fn execute(ctx: &ServerContext, action: Action) -> ActionOutcome {
         Err(join_error) => ActionOutcome::Error {
             code: "failed".to_owned(),
             detail: format!("action task crashed: {join_error}"),
+            reason: None,
         },
     }
 }
@@ -2576,6 +2591,7 @@ mod tests {
                 Message::Error(error) => {
                     assert_eq!(error.code, ErrorCode::ActionFailed);
                     assert!(error.message.contains("refused"), "{}", error.message);
+                    assert_eq!(error.reason, Some(ErrorReason::ScreenRefused));
                     break;
                 }
                 Message::ScreenOffer(_) => panic!("offered after a refusal"),
@@ -2644,6 +2660,7 @@ mod tests {
             if let Message::Error(error) = recv_msg(&mut client).await {
                 assert_eq!(error.code, ErrorCode::ActionFailed);
                 assert!(error.message.contains("update it"), "{}", error.message);
+                assert_eq!(error.reason, None);
                 break;
             }
         }
