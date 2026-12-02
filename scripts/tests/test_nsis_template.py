@@ -111,6 +111,28 @@ class NsisTemplateTest(unittest.TestCase):
         self.assertLess(removal, section.index('Delete "$INSTDIR\\${MAINBINARYNAME}.exe"'))
         self.assertIn("$(padboardRemoveVddFailed)", section)
 
+    def test_confirm_page_checkboxes_have_the_page_as_parent(self):
+        # rc.2 (Windows test plan 28.5): WM_GETFONT wrote the font into $1,
+        # the page's window, and the virtual screen's checkbox was created
+        # with the font as parent: it never appeared.
+        body = function_body(self.template, "un.ConfirmShow")
+        created = 0
+        page = None  # register holding the page's window
+        for line in body:
+            if re.match(r'FindWindow \$(\d) "#32770"', line):
+                page = re.match(r"FindWindow \$(\d)", line).group(1)
+                continue
+            if "CreateWindowEx" in line:
+                parent = re.search(r", p r(\d),", line)
+                self.assertIsNotNone(parent, line)
+                self.assertIsNotNone(page, "CreateWindowEx before FindWindow")
+                self.assertEqual(parent.group(1), page, line)
+                created += 1
+            if page is not None:
+                written = registers_written(self.template, line)
+                self.assertNotIn(page, written, f"${page} (the page) overwritten: {line}")
+        self.assertEqual(created, 2)
+
     def test_french_texts_corrected(self):
         t = self.template
         # Tauri's mistyped strings are no longer used...
@@ -143,6 +165,35 @@ class NsisTemplateTest(unittest.TestCase):
         # Both languages are built (LANG_FRENCH must exist).
         conf = json.loads(read(os.path.join(DESKTOP, "src-tauri", "tauri.conf.json")))
         self.assertEqual(conf["bundle"]["windows"]["nsis"]["languages"], ["English", "French"])
+
+
+def function_body(template, name):
+    """The lines of an NSIS function, stripped, without comments."""
+    start = template.index(f"Function {name}")
+    body = template[start : template.index("FunctionEnd", start)].splitlines()[1:]
+    return [l.strip() for l in body if l.strip() and not l.strip().startswith(";")]
+
+
+def registers_written(template, line, seen=None):
+    """The numbered registers ($0-$9) an NSIS line may write, following Call."""
+    written = set()
+    first = re.match(r"(StrCpy|IntOp|Pop|FindWindow|ReadEnvStr|ReadRegStr|ReadRegDWORD|GetDlgItem) \$(\d)\b", line)
+    if first:
+        written.add(first.group(2))
+    # SendMessage hwnd msg wparam lparam [output]
+    send = re.match(r"SendMessage\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+\$(\d)\b", line)
+    if send:
+        written.add(send.group(5))
+    if line.startswith("System::Call"):
+        written.update(re.findall(r"\.r(\d)\b", line))
+    call = re.match(r"Call (\S+)", line)
+    if call:
+        seen = seen or set()
+        if call.group(1) not in seen:
+            seen.add(call.group(1))
+            for inner in function_body(template, call.group(1)):
+                written |= registers_written(template, inner, seen)
+    return written
 
 
 def read_bytes(path):
