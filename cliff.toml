@@ -52,8 +52,9 @@ MS-PL), downloaded on request and installed once, with one administrator \
 prompt; it is off at rest and on only while the tablet shows it. If it ever \
 stays on after Padboard closed, start Padboard again, or use *Settings* → \
 *System* → *Display* → *Disconnect this display* (with one monitor: Win+P → \
-*PC screen only*); the card says which. Without it, the main \
-monitor is mirrored. The picture is captured and encoded on the graphics card, \
+*PC screen only*); Padboard says which. Without it, the main \
+monitor is mirrored. If the virtual screen is turned off on the PC, or made \
+a copy of a monitor (Win+P), the tablet says so over the picture. The picture is captured and encoded on the graphics card, \
 at 60 frames a second at most. The uninstaller can remove the virtual screen \
 too. Touch the picture to use the mouse: tap to click, hold for a right click, \
 drag, scroll with two fingers. Hold a volume key to go back to the buttons, or \
@@ -141,6 +142,19 @@ commit_parsers = [
     { sha = "aabdfa0ba57453cf64a7f20427ad0bfe9b2923db", skip = true },
     { sha = "7cdcc8482ddbb816b5a7a5ca00dea99c253114c8", skip = true },
     { sha = "cd3d726c1204bcb38ba1bb6a30249072e97982bf", skip = true },
+    # rc.2 and rc.3: protocol entries and fixes to the virtual screen,
+    # never released.
+    { sha = "a9070c40b736158d4e8c990a9e280a099a9740b5", skip = true },
+    { sha = "e45fb9953045ae03717d9ff8b3ad134901803c2b", skip = true },
+    { sha = "b9606720576d23b40e5a1c7b948be39e83ffcb7d", skip = true },
+    { sha = "bf7ef92207cac7d1ab0598b7b3eb9645a9edac0c", skip = true },
+    { sha = "e74f78e5dacb29bd2c7386e56817c72fb659fb46", skip = true },
+    { sha = "1a9b7b290628bb85f8cba9e127429c706a4990f1", skip = true },
+    { sha = "1961a11d4569eecd35902499fafb08b4de474de6", skip = true },
+    { sha = "c9ec6fc80890fc5ff66381b4020ec9bdda059b86", skip = true },
+    { sha = "a7367c3ab3dd3c7e3ccb5d2b6ef0ebfe5506f2dc", skip = true },
+    { sha = "630c2460e92cea83555aa45629ff62a7e25c05a6", skip = true },
+    { sha = "b3b3919ad221c4dc0725ddd611ba9912eb7d722c", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
