@@ -2513,6 +2513,90 @@ no `C:\VirtualDisplayDriver`).
 Sound at the end (Hugo): PRO X 100 %, MV6 100 %, nothing muted, as at
 the start.
 
+## 28. Release candidate 0.5.0-rc.2 installed: update from rc.1, the extended screen in the real app (Bitdefender active)
+
+The published rc.2 (pre-release `v0.5.0-rc.2`), not a CI artefact: a
+draft is invisible to the update check and to the tablet update, so run
+this section once it is published. Same PC as section 27, on site (the
+monitors' rates matter), Bitdefender active with no exception for
+Padboard, Parsec as is. Start from: the installed rc.1 with your
+configuration, the SM-T580 on the real rc.1 (50001) in kiosk mode,
+**no VDD** on the PC (section 27 removed it). Sections 25 to 27 ran the
+extended screen in test mode: here it runs in the installed app, with
+your configuration. Keep `padboard.log` (and `padboard.log.1`) and
+`%ProgramData%\Padboard\vdd\elevated.log` after each install or removal
+(gone after a successful removal: expected). About 1 h 30.
+
+### 28.0 Before starting
+
+- In rc.1: *Versions de test* **on**.
+- Note the autostart state (`Run` value, `StartupApproved`, *Démarrage*
+  card), the sound (playback and recording devices, volumes, mute) and
+  both monitors (resolution, position, rate), to compare in 28.6.
+- Note the Bitdefender state: quarantine list, and the time of the last
+  change of `C:\ProgramData\Bitdefender\Atc\Feedback`.
+- Quit Padboard and save both data folders, as in 13.0 (e.g. to
+  `D:\padboard-backup-0.5.0-rc.1`).
+- Start rc.1 again; the tablet connected over USB.
+
+### 28.1 rc.1 → rc.2 from Padboard
+
+| Check | Do | Expect |
+|---|---|---|
+| Update | *Rechercher*, *Télécharger*, *Quitter Padboard*, run the file | `padboard.log`: *update available version=0.5.0-rc.2*, *installer downloaded and checked*, not started by Padboard (the Explorer shows the file); SHA-256 as in the release's `SHA256SUMS`; no folder page, no VDD checkbox (an update); configuration and `Run` value kept; one entry in *Settings → Apps* (0.5.0-rc.2) |
+| First launch | Start it, watch 5 min | *second screen encoders [H264]*; *Connexions*: the *Écran étendu* card says « Écran virtuel non installé : le second écran est un miroir de l’écran principal. »; the tablet connects over USB; no `recovery:` line about VDD |
+| Tray by hand | As in 24.6 | As in `docs/releasing.md`'s checklist; start Padboard again afterwards |
+
+### 28.2 SM-T580: rc.1 → rc.2 over USB
+
+| Check | Do | Expect |
+|---|---|---|
+| Update | *Mettre à jour vers 0.5.0-rc.2* in the USB card | *updating a USB tablet*, then *tablet updated over USB* from 50001 to 50002; the app comes back in front by itself; reconnected over USB |
+| Kiosk mode kept | `& $adb shell dpm list-owners`, `& $adb shell dumpsys activity activities \| Select-String mLockTaskModeState` | Still device owner, `LOCKED`, Padboard's home entry in front; the USB row says *Mode kiosque actif* with the **bottom-left** corner |
+
+### 28.3 The extended screen, installed by the real app
+
+| Check | Do | Expect |
+|---|---|---|
+| Dialog | *Installer l’écran virtuel…* | As in 27.1 (*Dialog*): separate project, MIT and MS-PL, SignPath Foundation, what is installed, the control channel, the black screen, the rescue; both links open in the browser |
+| Install | *Installer*, *Oui* at the prompt, *Installer* in « Sécurité de Windows » | One administrator prompt; `VDD driver installed`, `physical monitors unchanged`; the card says « Écran virtuel installé (Virtual Display Driver). Éteint au repos, allumé seulement quand la tablette l’affiche. »; both monitors at their rates; no virtual monitor active in *Settings → Display* |
+| Start | Press *Second écran* on the tablet | No question (the tablet is still in *Second écran autorisé* from rc.1); `VDD's monitor attached` at the side chosen in the card; an empty desktop at 1728×1080 on the tablet; a window moved onto it shows there; touches land on it; `stream fps=` never above 60 |
+| Stop | Hold a volume key; again, then *Arrêter* on the PC | `VDD's monitor detached` each time; the monitors as before |
+| Bitdefender | During the install and the first stream | Nothing shown, no quarantine, `padboard-desktop.exe` still there; note any change of `Atc\Feedback` (time) |
+
+### 28.4 The tablet's messages (rc.2 on both sides)
+
+| Check | Do | Expect |
+|---|---|---|
+| Virtual screen disconnected (Win+P) | During a stream: Win+P « Écran du PC uniquement », wait ~10 s, then « Étendre » | Within a few seconds the tablet shows « L’écran virtuel a été déconnecté sur le PC. L’image revient dès qu’il est reconnecté. » over the last picture (`notice=DisplayGone`); after « Étendre » the message goes and the picture comes back (`notice=None`); no `unexpected stream message` on the tablet (`& $adb logcat -d -s ScreenPlayer Session`); both monitors back at their rates |
+| Virtual screen disconnected (Settings) | During a stream: *Settings → Display*, the virtual screen, « Déconnecter cet écran » (*Conserver*), then « Étendre le Bureau à cet affichage » | Same message, then the picture back |
+| Refusal | *Connexions* → *Second écran autorisé*: *Retirer* the tablet; press *Second écran*, *Refuser* on the PC | The grid stays with the banner « Le second écran a été refusé sur le PC. » (not the generic « L'action a échoué sur le PC. »); PC log `second screen refused on the PC` |
+| Refusal after 60 s | Press *Second écran* again, answer nothing for 60 s | The question closes by itself; the same banner on the tablet |
+| Allowed again | Press again, *Autoriser* | The extended screen starts; the tablet is back in *Second écran autorisé* |
+
+### 28.5 Uninstaller, then rc.2 installed again
+
+| Check | Do | Expect |
+|---|---|---|
+| Installer over itself | VDD installed: run the rc.2 installer again (the file of 28.1) | **No** *Retirer aussi l’écran virtuel* checkbox (an update); after it, Padboard starts with VDD still installed (card), and a stream still uses the extended screen |
+| Uninstaller | *Settings → Apps → Padboard → Uninstall* | Confirmation page: « Retirer aussi l’écran virtuel (Virtual Display Driver) », **checked**; leave *delete the app data* **unchecked**; one administrator prompt, *Oui*; the tablet shows its disconnected card meanwhile |
+| VDD gone | After the uninstall | No *Virtual Display Driver* in Device Manager (hidden devices shown too), no « VDD by MTT » monitor, no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard\vdd`; Parsec's adapters untouched; both monitors at their rates |
+| Data kept | Before reinstalling | Both data folders still there (compare with 28.0's backup) |
+| rc.2 again | Download the rc.2 installer from the release page with the browser, run it | Installed as a new install (folder page shown); Padboard starts with **your configuration**: profiles, paired devices, *Second écran autorisé*, preferences; autostart as noted in 28.0 (a `Run` value removed by the uninstaller is written again at launch and logged); the card says not installed, *Second écran* mirrors; the tablet reconnects over USB, still in kiosk mode |
+| VDD again (optional) | Install VDD again if you want the extended screen day to day | As in 28.3 |
+| Bitdefender | Whole section 28 | No detection, no quarantine; any ATC feedback change noted with its time |
+
+### 28.6 Afterwards
+
+Restore the autostart state and the sound noted in 28.0 if they
+changed, compare the configuration with the backup of 28.0 (expected
+differences: `update-pending.json`, `screen-devices.json`), leave rc.2
+installed, the tablet on rc.2 in kiosk mode, `& $adb reverse --list`
+showing `tcp:47321 tcp:47321`, and Bitdefender on. Send the report (a
+table per subsection, the exact texts shown where they differ,
+Bitdefender's events) with `padboard.log`, `padboard.log.1` and the
+`elevated.log` files kept.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
