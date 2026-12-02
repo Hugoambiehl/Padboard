@@ -2742,6 +2742,71 @@ moves its selection (28.7).
 As in 28.6, with rc.3: VDD installed again only if you want it day to
 day. Send a table per subsection.
 
+### 29.5 Results (2026-12-02, Windows 11 26300, remote)
+
+Run remotely (Moonlight / Sunshine) as in 28.7: Windows-MCP for the
+clicks, adb (Padboard's copy) for the tablet; Hugo answered the
+administrator prompt, « Sécurité de Windows » and ran the installer and
+uninstaller. **One monitor**: LG ULTRAGEAR (`\\.\DISPLAY2`, RTX 4060)
+1920×1080 at **143,98 Hz**, checked with `vdd-ccd-probe.ps1 -Action
+List` at the start, after each VDD step and at the end (9 probes):
+143,98 Hz every time. Bitdefender: no alert, no quarantine,
+`Atc\Feedback` (01/12 22:11:19) and the quarantine folder unchanged
+from start to end. Logs, probes and tablet captures in
+`D:\padboard-rc3`; configuration saved beforehand (Padboard quit) to
+`D:\padboard-backup-rc2`, 13 files, hashes kept.
+
+**Result: OK.** The three fixes of 28.7 work. One reserve (29.2,
+*Settings*: one blurred frame of the LG's content on the tablet during
+Windows' mode-change transition) and one text detail (install dialog).
+*Rescue text* with two monitors or more: **to do on site**.
+
+#### 29.1 Update, then VDD — OK
+
+| Check | Result |
+|---|---|
+| PC rc.2 → rc.3 | *Rechercher*: `update available version=0.5.0-rc.3`; *Télécharger*: `installer downloaded and checked`, not started (`no trusted publisher in this build`), the Explorer on the file; SHA-256 `fe8fb1d3…3db8` OK. *Quitter Padboard*, installer run by Hugo: no folder page, no VDD checkbox. `update installed version=0.5.0-rc.3`, `start with the session: entry refreshed`; one entry 0.5.0-rc.3 in `D:\Programme Files\Padboard`; `Run` kept; configuration identical to the backup (only logs differ, `update-pending.json` gone) |
+| SM-T580 rc.2 → rc.3 | *Mettre à jour vers 0.5.0-rc.3*: `tablet updated over USB from=50002 to=50003` in 6 s, reconnected 1 s later; device owner, `LOCKED`, `.HomeAlias` in front; USB row « Version 0.5.0-rc.3 installée » |
+| VDD | One prompt + « Sécurité de Windows » (Hugo); `elevated.log`: `physical monitors before … LG ULTRAGEAR 1920x1080 at (0,0) 143.98 Hz`, `Root\MttVDD device created`, `VDD driver installed reboot=false`, `physical monitors unchanged`, code 0 (26 s); « VDD by MTT » present, not active; LG 143,98 Hz |
+| Rescue text, one monitor | Card: « … Sinon : Win+P puis « Écran du PC uniquement », ou Paramètres → Système → Écran, menu des écrans, « Afficher uniquement sur 1 » (le numéro de ton écran, pas celui de l'écran virtuel), puis « Conserver les modifications ». » — no « Déconnecter cet écran ». **Text detail**: the install dialog (*Installer l'écran virtuel…*) still says « Sinon : Paramètres → Système → Écran, l'écran virtuel, « Déconnecter cet écran ». » whatever the number of monitors |
+| Rescue text, two monitors or more | **To do on site** |
+
+#### 29.2 Copy, then extend — OK, one reserve
+
+Stream started with no question (`VDD's monitor attached side=Right
+gdi=\\.\DISPLAY38`, 1920,0 1728×1080; `duplication started …
+output=\\.\DISPLAY38`); the LG stays `\\.\DISPLAY2`. One Win+P per
+step, panel closed with Échap each time (Win+P opened on the current
+mode, no cycling). Tablet captured every ~2 s during each step (bursts
+in `D:\padboard-rc3`, contact sheets `sheet-*.png`).
+
+| Check | Result |
+|---|---|
+| Copy (Win+P « Dupliquer ») | `duplication lost` (0x887A0026), `VDD's monitor is a copy of another monitor`, WARN *no longer on the desktop or is a copy … telling the tablet*, `notice=DisplayGone` 4,4 s after the switch; the message over the last picture of VDD; **never** the LG's picture (14 captures) |
+| Back to extend (Win+P « Étendre ») | `duplication started … output=\\.\DISPLAY38`, *the captured monitor is back on the desktop*, `notice=None`; VDD's desktop on the tablet (wallpaper, dock); the Padboard window moved onto it (Win+Maj+→) showed on the tablet, then moved back |
+| Copy from « PC only » | « Écran du PC uniquement » → `VDD's monitor is not on the desktop`, `DisplayGone` 3,8 s after; 10 s; « Dupliquer » → still `DisplayGone` (`is a copy`, retried 33 times in 30 s); 10 s; « Étendre » → `output=\\.\DISPLAY38`, `None`. Message from the first step to the last, never the LG (32 captures) |
+| Settings | « Dupliquer ces affichages », *Conserver*: `is a copy`, `DisplayGone` 3,7 s after; « Étendre ces affichages », *Conserver*: `output=\\.\DISPLAY38`, `None`, VDD's desktop back. **Reserve**: one capture (15:24:20, 0,4 s after `None`) shows a **blurred** picture of the LG's content (the Settings window with the « Conserver » box) on the tablet, then VDD's desktop from the next one (2 s later). The capture was on VDD's output, so it is most likely Windows' own mode-change transition drawn on the new monitor, not Padboard capturing the LG; not seen with Win+P (bursts every ~2 s, so a short frame may be missed). To look at again on site |
+| Monitors | LG 1920×1080 143,98 Hz after each step; in copy the LG at 1728×1080 143,98 Hz cloned with VDD (60 Hz) |
+| Stop | Volume long press: `stopped by the tablet reason=User`, `VDD's monitor detached`; LG alone at 143,98 Hz. `stream fps` never above 60 (max 59,1) |
+
+#### 29.3 Uninstaller with the checkbox — OK
+
+| Check | Result |
+|---|---|
+| Uninstaller | Confirmation page (Hugo): « Supprimer les données de l'application » (left unchecked) **and** « Retirer aussi l'écran virtuel (Virtual Display Driver) », checked; one prompt, *Oui* |
+| VDD gone | No *Virtual Display Driver* device (hidden ones included), no « VDD by MTT » monitor (no ghost), no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard` (so its `elevated.log` is gone, as expected); Parsec Virtual Display Adapter `ROOT\DISPLAY\0000` OK; LG 143,98 Hz |
+| Data kept | Identical to the backup: `identity`, `obs`, `paired-devices`, `preferences`, `profiles`, `screen-devices`, `tls-key`; differ as expected: logs, `updates/` (rc.3 APK). `Run` removed by the uninstaller, `StartupApproved` kept (`02`) |
+| rc.3 again | The same file, in `D:\Programme Files\Padboard`; WARN `start with the session: the entry was missing (…), written again`, `Run` back; configuration identical (hashes); `mirror=true`, card « Écran virtuel non installé : le second écran est un miroir de l'écran principal. »; tablet over USB 2 s after launch, kiosk kept |
+| Bitdefender | Nothing during the whole section |
+
+#### 29.4 Afterwards
+
+rc.3 installed in `D:\Programme Files\Padboard`, VDD removed, SM-T580 on
+rc.3 (50003), device owner, `LOCKED`, `.HomeAlias` in front; `adb
+reverse --list`: `UsbFfs tcp:47321 tcp:47321`; LG at 143,98 Hz;
+autostart as before (`Run` + `StartupApproved` `02`). Sound to be
+checked by Hugo.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
