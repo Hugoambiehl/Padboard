@@ -28,3 +28,13 @@ export function asVddError(e: unknown): VddError {
     ? (e as VddError)
     : { code: "install", detail: String(e) };
 }
+
+/**
+ * The rescue text's key, in the card and the install dialog: Windows
+ * offers « Déconnecter cet écran » only with two physical monitors or more
+ * (Windows test plan 28.4, 29.1); unknown: the text that gives both.
+ */
+export function rescueKey(physicalMonitors: number | null | undefined): string {
+  if (physicalMonitors == null) return "extendedScreen.rescue";
+  return physicalMonitors <= 1 ? "extendedScreen.rescueOne" : "extendedScreen.rescueSeveral";
+}

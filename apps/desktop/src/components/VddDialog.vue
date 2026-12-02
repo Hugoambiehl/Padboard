@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { ExternalLink } from "lucide-vue-next";
 import { installVdd, openHelp } from "../commands";
 import type { VddError, VddInfo } from "../types/vdd";
-import { asVddError, vddErrorText } from "../vdd";
+import { asVddError, rescueKey, vddErrorText } from "../vdd";
 
 /**
  * "Installer l'écran virtuel" (Windows): Virtual Display Driver is a
@@ -13,7 +13,7 @@ import { asVddError, vddErrorText } from "../vdd";
  * and asks for the administrator prompt (docs/design/second-screen.md,
  * section 7, step 2).
  */
-const props = defineProps<{ version: string }>();
+const props = defineProps<{ version: string; physicalMonitors: number | null }>();
 const emit = defineEmits<{ close: []; installed: [info: VddInfo] }>();
 const { t } = useI18n();
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -63,7 +63,7 @@ async function install() {
         <li>{{ t("extendedScreen.dialog.channel") }}</li>
         <li>{{ t("extendedScreen.dialog.next") }}</li>
         <li>{{ t("extendedScreen.dialog.blank") }}</li>
-        <li class="text-fg">{{ t("extendedScreen.dialog.rescue") }}</li>
+        <li class="text-fg" data-vdd-dialog-rescue>{{ t(rescueKey(physicalMonitors)) }}</li>
         <li>{{ t("extendedScreen.dialog.remove") }}</li>
         <li>{{ t("extendedScreen.dialog.without") }}</li>
       </ul>

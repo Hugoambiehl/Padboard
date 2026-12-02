@@ -380,7 +380,8 @@ SM-T580, always measure in release builds.
   26.1): start Padboard again, else *Settings → Display → Disconnect
   this display*, offered by Windows only with two physical monitors
   or more; with one (28.4), Win+P « PC screen only » or « Show only on
-  1 » (`VddInfo.physical_monitors` picks the card's text). Install and removal read the physical
+  1 » (`VddInfo.physical_monitors` picks the text of the card and of
+  the install dialog, `rescueKey` in `vdd.ts`). Install and removal read the physical
   monitors first and put back any Windows changed (26.1: 179.96 →
   143.98 Hz at install); a failed or declined install (« Sécurité de
   Windows », `VddError::DriverDeclined`) is undone unless a VDD was
