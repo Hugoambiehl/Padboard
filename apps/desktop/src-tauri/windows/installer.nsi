@@ -471,6 +471,7 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   ; $5 y
   ; $6 width
   ; $7 height
+  ; $8 font (Padboard)
   FindWindow $1 "#32770" "" $HWNDPARENT ; Find inner dialog
   System::Call "user32::GetDpiForWindow(p r1) i .r2"
   ${If} $(^RTL) = 1
@@ -489,8 +490,11 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   IntOp $7 $7 / 96
   System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(deleteAppData)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
   Pop $DeleteAppDataCheckbox
-  SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1
-  SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $1 1
+  ; Padboard: the font in $8, not $1: $1 is still the parent of the virtual
+  ; screen's checkbox below (overwritten, that one was never created: rc.2,
+  ; Windows test plan 28.5).
+  SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $8
+  SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $8 1
   ; Padboard: "Retirer aussi l'écran virtuel", checked by default, only when
   ; Padboard installed Virtual Display Driver (its marker); never on an
   ; update (returned above).
@@ -501,7 +505,7 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
     IntOp $5 $5 / 96
     System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(padboardRemoveVdd)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
     Pop $RemoveVddCheckbox
-    SendMessage $RemoveVddCheckbox ${WM_SETFONT} $1 1
+    SendMessage $RemoveVddCheckbox ${WM_SETFONT} $8 1
     SendMessage $RemoveVddCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
 FunctionEnd
