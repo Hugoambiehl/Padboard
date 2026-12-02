@@ -755,7 +755,9 @@ Padboard or by someone else): used as is, after checking its version.
 
 **5. Capture and touch on that monitor.** Desktop Duplication of the
 DXGI output whose `DeviceName` matches the CCD source's GDI name (not
-the main monitor). It is already 1728×1080, so there are no bars. Touch
+the main monitor), read again from VDD's device path at every attempt
+and every second: the GDI name moves (Windows test plan 28.4), and VDD
+copying a physical monitor (« Dupliquer ») is treated as gone. It is already 1728×1080, so there are no bars. Touch
 maps to that monitor's rectangle on the virtual desktop (the existing
 `Geometry`). The pointer shape drawing (d330b66) matters here if VDD's
 `HARDWARECURSOR` keeps the pointer out of the picture.

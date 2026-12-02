@@ -370,9 +370,13 @@ SM-T580, always measure in release builds.
   with CCD (no admin, step 0 = test plan 25) at Padboard's 1728×1080,
   saved to the database, physical monitors checked and put back;
   detached on stream end, panic, exit, and at launch when the
-  `screen-attached` marker says Padboard left it. Capture follows its
-  GDI name (`capture::Monitor`, looked up again when it is missing);
-  any failure mirrors the main monitor. Rescue (Windows test plan
+  `screen-attached` marker says Padboard left it. Capture
+  (`capture::Monitor::Vdd`) finds VDD's output by its device path at
+  every attempt and checks it every second (`ccd::vdd_now`): GDI names
+  move (28.4: after Win+P « Dupliquer » then « Étendre » the LG took
+  VDD's old one), a copy of a physical monitor is never captured and
+  counts as gone (`display::vdd_shows`); a failure at start mirrors the
+  main monitor. Rescue (Windows test plan
   26.1): start Padboard again, else *Settings → Display → Disconnect
   this display*; Win+P « PC screen only » only with one monitor (it
   turns every other one off). Install and removal read the physical

@@ -34,9 +34,10 @@ use super::super::picture::PointerShape;
 pub enum Monitor {
     /// The main one (at the virtual desktop's origin).
     Main,
-    /// The output with this GDI name (`\\.\DISPLAY21`): VDD's, read when
-    /// it was attached.
-    Gdi(String),
+    /// VDD's, looked up again by its device path at every attempt
+    /// ([`crate::vdd::windows::ccd::vdd_now`]): its GDI name moves, and a
+    /// copy of a physical monitor (« Dupliquer ») is never captured.
+    Vdd,
 }
 
 /// The graphics card showing the captured monitor, and our device on it.
@@ -69,7 +70,7 @@ impl Gpu {
 
     /// A device on the card showing `monitor`.
     pub fn for_monitor(monitor: &Monitor) -> WinResult<Self> {
-        let (adapter, _, _) = find_output(None, monitor)?;
+        let (adapter, _, _, _) = find_output(None, monitor)?;
         let base: IDXGIAdapter = adapter.cast()?;
         Self::create(Some(&base), D3D_DRIVER_TYPE_UNKNOWN)
     }
@@ -134,13 +135,34 @@ impl Gpu {
     }
 }
 
-/// `monitor`'s output; for [`Monitor::Main`], the monitor at the virtual
-/// desktop's origin, else the first monitor on the desktop. Only among
-/// `only`'s outputs when given.
+/// `monitor`'s output and its GDI name; for [`Monitor::Main`], the
+/// monitor at the virtual desktop's origin, else the first monitor on the
+/// desktop. Only among `only`'s outputs when given.
 fn find_output(
     only: Option<&IDXGIAdapter1>,
     monitor: &Monitor,
-) -> WinResult<(IDXGIAdapter1, IDXGIOutput1, RECT)> {
+) -> WinResult<(IDXGIAdapter1, IDXGIOutput1, RECT, String)> {
+    let vdd = match monitor {
+        Monitor::Main => None,
+        Monitor::Vdd => match crate::vdd::windows::ccd::vdd_now() {
+            crate::vdd::windows::ccd::VddNow::Extended(name) => Some(name),
+            // Told apart from the lock screen (`input desktop: …`): the
+            // virtual monitor was turned off or copies another one (Win+P,
+            // Settings), see [`gone`].
+            crate::vdd::windows::ccd::VddNow::Copy => {
+                return Err(Error::new(
+                    DXGI_ERROR_NOT_FOUND,
+                    "VDD's monitor is a copy of another monitor",
+                ));
+            }
+            crate::vdd::windows::ccd::VddNow::Off => {
+                return Err(Error::new(
+                    DXGI_ERROR_NOT_FOUND,
+                    "VDD's monitor is not on the desktop",
+                ));
+            }
+        },
+    };
     let adapters: Vec<IDXGIAdapter1> = match only {
         Some(adapter) => vec![adapter.clone()],
         None => {
@@ -162,29 +184,28 @@ fn find_output(
                 continue;
             }
             let rect = desc.DesktopCoordinates;
-            let found = (adapter.clone(), output.cast::<IDXGIOutput1>()?, rect);
-            match monitor {
-                Monitor::Main if (rect.left, rect.top) == (0, 0) => return Ok(found),
-                Monitor::Main => {
-                    first.get_or_insert(found);
+            let len = desc.DeviceName.iter().position(|&c| c == 0).unwrap_or(32);
+            let name = String::from_utf16_lossy(&desc.DeviceName[..len]);
+            match &vdd {
+                Some(vdd) if name.eq_ignore_ascii_case(vdd) => {
+                    return Ok((adapter.clone(), output.cast::<IDXGIOutput1>()?, rect, name));
                 }
-                Monitor::Gdi(name) => {
-                    let len = desc.DeviceName.iter().position(|&c| c == 0).unwrap_or(32);
-                    if String::from_utf16_lossy(&desc.DeviceName[..len]).eq_ignore_ascii_case(name)
-                    {
+                Some(_) => {}
+                None => {
+                    let found = (adapter.clone(), output.cast::<IDXGIOutput1>()?, rect, name);
+                    if (rect.left, rect.top) == (0, 0) {
                         return Ok(found);
                     }
+                    first.get_or_insert(found);
                 }
             }
         }
     }
-    first.ok_or_else(|| match monitor {
-        Monitor::Main => Error::new(E_FAIL, "no monitor on the desktop"),
-        // Told apart from the lock screen (`input desktop: …`): the
-        // virtual monitor was turned off (Win+P, Settings), see [`gone`].
-        Monitor::Gdi(name) => Error::new(
+    first.ok_or_else(|| match vdd {
+        None => Error::new(E_FAIL, "no monitor on the desktop"),
+        Some(name) => Error::new(
             DXGI_ERROR_NOT_FOUND,
-            format!("no output {name} on the desktop"),
+            format!("no output {name} (VDD's) on the desktop"),
         ),
     })
 }
@@ -239,6 +260,8 @@ pub struct Duplication {
     duplication: IDXGIOutputDuplication,
     /// Where the monitor is on the virtual desktop.
     pub monitor: RECT,
+    /// Its output's GDI name (`\\.\DISPLAY21`), as it was then.
+    pub output_name: String,
     /// The pointer on the monitor (its pixels, the top-left of its
     /// shape), when visible.
     pub pointer: Option<(i32, i32)>,
@@ -276,7 +299,7 @@ impl Duplication {
                 format!("input desktop: {}", e.message()),
             ));
         }
-        let (_, output, monitor) = find_output(Some(&gpu.adapter), monitor)?;
+        let (_, output, monitor, output_name) = find_output(Some(&gpu.adapter), monitor)?;
         // SAFETY: COM calls on live interfaces.
         let (duplication, rotation) = unsafe {
             let rotation = output.GetDesc()?.Rotation;
@@ -290,12 +313,14 @@ impl Duplication {
             height = desc.ModeDesc.Height,
             format = desc.ModeDesc.Format.0,
             rotation = rotation.0,
+            output = %output_name,
             in_system_memory = desc.DesktopImageInSystemMemory.as_bool(),
             "second screen: duplication started"
         );
         Ok(Self {
             duplication,
             monitor,
+            output_name,
             pointer: None,
             new_shape: None,
             have_picture: false,
