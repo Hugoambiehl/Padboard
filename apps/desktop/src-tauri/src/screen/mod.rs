@@ -252,8 +252,8 @@ pub fn screen_factory(config: crate::storage::ConfigDir) -> SourceFactory {
                 .flatten()
                 .unwrap_or_default()
                 .screen_side;
-            if let Some((attached, guard)) = crate::vdd::windows::extended::attach(side) {
-                match extended_source(format, pointer, &attached.gdi_name) {
+            if let Some((_, guard)) = crate::vdd::windows::extended::attach(side) {
+                match extended_source(format, pointer) {
                     Ok(source) => {
                         return Ok(Box::new(Extended {
                             source,
@@ -284,12 +284,10 @@ const OUTPUT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 fn extended_source(
     format: StreamFormat,
     pointer: bool,
-    gdi_name: &str,
 ) -> Result<windows::DuplicationSource, String> {
     let until = std::time::Instant::now() + OUTPUT_WAIT;
     loop {
-        let monitor = windows::Monitor::Gdi(gdi_name.to_owned());
-        match windows::DuplicationSource::start(format, pointer, monitor) {
+        match windows::DuplicationSource::start(format, pointer, windows::Monitor::Vdd) {
             Ok(source) => return Ok(source),
             Err(e) if std::time::Instant::now() >= until => return Err(e),
             Err(e) => {

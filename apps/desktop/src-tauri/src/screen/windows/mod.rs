@@ -99,6 +99,11 @@ const RETRY_LAST: Duration = Duration::from_secs(1);
 /// left the tablet frozen on its last picture with no explanation).
 const GONE_AFTER: Duration = Duration::from_secs(3);
 
+/// How often a live capture of VDD's monitor checks it is still VDD's
+/// own screen: a topology change that keeps the duplication alive must
+/// never leave a physical monitor or a copy captured (28.4).
+const VDD_CHECK_EVERY: Duration = Duration::from_secs(1);
+
 /// Wheel units per pixel the fingers moved (120 = one notch, every 40 px).
 const WHEEL_PER_PIXEL: f64 = 3.0;
 
@@ -489,6 +494,8 @@ struct Pipeline {
     pace: Arc<Pace>,
     /// Since when the captured monitor is missing from the desktop.
     missing: Option<Instant>,
+    /// When VDD's monitor was last checked ([`VDD_CHECK_EVERY`]).
+    vdd_checked: Instant,
     gone: Arc<AtomicBool>,
 }
 
@@ -544,6 +551,7 @@ impl Pipeline {
             kbps: encoder::KBPS,
             pace: Arc::clone(&shared.out.pace),
             missing: None,
+            vdd_checked: Instant::now(),
             gone: Arc::clone(&shared.gone),
         })
     }
@@ -683,6 +691,7 @@ impl Pipeline {
     /// time comes. `Err`: the device is gone.
     fn capture(&mut self, timeout: Duration) -> windows::core::Result<Option<capture::Frame>> {
         let frame_time = Duration::from_secs(1) / self.format.fps.max(1);
+        self.check_vdd();
         let Some(duplication) = &mut self.duplication else {
             let now = Instant::now();
             if now < self.retry.next {
@@ -749,26 +758,48 @@ impl Pipeline {
         }
     }
 
-    /// After a failed attempt: a monitor missing from the desktop (not the
-    /// lock screen) for [`GONE_AFTER`] is reported to the tablet; VDD's
-    /// may come back under another GDI name (looked up again each time).
+    /// While VDD's monitor is captured: drops the duplication when that
+    /// output is no longer VDD's own screen (a copy, another monitor under
+    /// its old GDI name), so it is looked up again; meanwhile the tablet
+    /// keeps the last picture, then is told after [`GONE_AFTER`].
+    fn check_vdd(&mut self) {
+        if self.monitor != Monitor::Vdd || self.vdd_checked.elapsed() < VDD_CHECK_EVERY {
+            return;
+        }
+        self.vdd_checked = Instant::now();
+        let Some(duplication) = &self.duplication else {
+            return;
+        };
+        let now = crate::vdd::windows::ccd::vdd_now();
+        if let crate::vdd::windows::ccd::VddNow::Extended(name) = &now
+            && name.eq_ignore_ascii_case(&duplication.output_name)
+        {
+            return;
+        }
+        tracing::info!(
+            captured = %duplication.output_name,
+            ?now,
+            "second screen: the captured output is no longer VDD's own screen, looking it up again"
+        );
+        self.duplication = None;
+        self.retry = Retry::new();
+    }
+
+    /// After a failed attempt: a monitor missing from the desktop, or
+    /// VDD's copying another one (not the lock screen), for
+    /// [`GONE_AFTER`] is reported to the tablet. VDD's is looked up
+    /// again by its device path at each attempt ([`capture::Monitor::Vdd`]).
     fn missing_check(&mut self, e: &windows::core::Error) {
         if !capture::gone(e) {
             self.missing = None;
             return;
         }
         let since = *self.missing.get_or_insert_with(Instant::now);
-        if let Monitor::Gdi(name) = &self.monitor
-            && let Some(now) = crate::vdd::windows::ccd::attached_gdi_name()
-            && !now.eq_ignore_ascii_case(name)
-        {
-            tracing::info!(from = %name, to = %now, "second screen: VDD's monitor has another name now");
-            self.monitor = Monitor::Gdi(now);
-        }
         if since.elapsed() >= GONE_AFTER && !self.gone.swap(true, Ordering::AcqRel) {
             tracing::warn!(
                 monitor = ?self.monitor,
-                "second screen: the captured monitor is no longer on the desktop (Win+P, Settings?): telling the tablet"
+                error = %e,
+                "second screen: the captured monitor is no longer on the desktop or is a copy (Win+P, Settings?): telling the tablet"
             );
         }
     }

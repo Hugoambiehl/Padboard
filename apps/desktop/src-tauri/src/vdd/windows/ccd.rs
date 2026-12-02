@@ -384,14 +384,36 @@ pub fn restore_physical(before: &Config, what: &str) -> Vec<String> {
     changes
 }
 
-/// The GDI name VDD's monitor has now, when attached (Windows may give
-/// it another one when it attaches it again itself: Win+P « Étendre »).
+/// Where VDD's monitor is now, found by its device path, never by a GDI
+/// name kept from before (it moves: Windows test plan 28.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VddNow {
+    /// Not on the desktop, or the configuration could not be read.
+    Off,
+    /// A copy of a physical monitor (Win+P « Dupliquer »).
+    Copy,
+    /// Its own part of the desktop, under that GDI name (`\\.\DISPLAY21`).
+    Extended(String),
+}
+
+/// What VDD's monitor shows now (see [`VddNow`]).
 #[must_use]
-pub fn attached_gdi_name() -> Option<String> {
-    let active = query(false).ok()?;
-    let index = *display::attached(&active.views).first()?;
-    let source = &active.paths[index].sourceInfo;
-    source_gdi_name(source.adapterId, source.id)
+pub fn vdd_now() -> VddNow {
+    let active = match query(false) {
+        Ok(active) => active,
+        Err(e) => {
+            tracing::debug!("second screen: cannot read the monitors: {e}");
+            return VddNow::Off;
+        }
+    };
+    match display::vdd_shows(&active.views) {
+        display::VddShows::Nothing => VddNow::Off,
+        display::VddShows::Copy => VddNow::Copy,
+        display::VddShows::Own(index) => {
+            let source = &active.paths[index].sourceInfo;
+            source_gdi_name(source.adapterId, source.id).map_or(VddNow::Off, VddNow::Extended)
+        }
+    }
 }
 
 /// Validates then applies, saved to the database: first exactly as given,

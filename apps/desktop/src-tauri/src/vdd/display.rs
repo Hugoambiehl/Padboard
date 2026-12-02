@@ -168,6 +168,50 @@ pub fn attached(active: &[PathView]) -> Vec<usize> {
         .collect()
 }
 
+/// What VDD's monitor shows now, read again at every capture attempt:
+/// its GDI name moves (Windows test plan 28.4: after Win+P « Dupliquer »
+/// then « Étendre », `\\.\DISPLAY2` was VDD's, then the LG's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VddShows {
+    /// Not on the desktop (detached, Win+P « Écran du PC uniquement »).
+    Nothing,
+    /// A copy of a physical monitor (« Dupliquer »): never captured, the
+    /// tablet is told the screen is gone.
+    Copy,
+    /// Its own part of the desktop: `active[index]`.
+    Own(usize),
+}
+
+/// What VDD's monitor shows, from the active paths: a copy when it shares
+/// its source or its place on the desktop with another monitor (extended
+/// monitors never overlap).
+#[must_use]
+pub fn vdd_shows(active: &[PathView]) -> VddShows {
+    let Some(index) = active.iter().position(|p| p.active && p.vdd()) else {
+        return VddShows::Nothing;
+    };
+    let vdd = &active[index];
+    let copy = active.iter().filter(|p| p.active && !p.vdd()).any(|p| {
+        p.source == vdd.source
+            || match (p.rect, vdd.rect) {
+                (Some(a), Some(b)) => overlap(a, b),
+                _ => false,
+            }
+    });
+    if copy {
+        VddShows::Copy
+    } else {
+        VddShows::Own(index)
+    }
+}
+
+fn overlap(a: Rect, b: Rect) -> bool {
+    i64::from(a.x) < b.right()
+        && i64::from(b.x) < a.right()
+        && i64::from(a.y) < i64::from(b.y) + i64::from(b.height)
+        && i64::from(b.y) < i64::from(a.y) + i64::from(a.height)
+}
+
 /// Is there a VDD monitor at all (installed, by Padboard or not)?
 #[must_use]
 pub fn present(all: &[PathView]) -> bool {
@@ -294,6 +338,58 @@ mod tests {
             ));
         }
         (all, vec![lg])
+    }
+
+    #[test]
+    fn vdd_in_a_copy_is_never_its_own_screen() {
+        let lg = path(
+            LG,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 0),
+            Some(rect(0, 0, 1920, 1080)),
+        );
+        assert_eq!(vdd_shows(std::slice::from_ref(&lg)), VddShows::Nothing);
+        // Extended, right of the LG.
+        let vdd = path(
+            VDD,
+            "VDD by MTT",
+            (0x27661, 0, 0),
+            Some(rect(1920, 0, 1728, 1080)),
+        );
+        assert_eq!(vdd_shows(&[lg.clone(), vdd.clone()]), VddShows::Own(1));
+        // Left of it, touching but not overlapping.
+        let left = path(VDD, "", (0x27661, 0, 0), Some(rect(-1728, 0, 1728, 1080)));
+        assert_eq!(vdd_shows(&[left, lg.clone()]), VddShows::Own(0));
+        // « Dupliquer » (28.4): both at (0,0), 1728×1080, VDD on the LG's
+        // source or on its own.
+        let lg_copy = path(
+            LG,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 0),
+            Some(rect(0, 0, 1728, 1080)),
+        );
+        let same_source = path(
+            VDD,
+            "VDD by MTT",
+            (0x8650, 0, 0),
+            Some(rect(0, 0, 1728, 1080)),
+        );
+        assert_eq!(vdd_shows(&[lg_copy.clone(), same_source]), VddShows::Copy);
+        let own_source = path(
+            VDD,
+            "VDD by MTT",
+            (0x27661, 0, 0),
+            Some(rect(0, 0, 1728, 1080)),
+        );
+        assert_eq!(vdd_shows(&[own_source, lg_copy]), VddShows::Copy);
+        // Parsec beside it changes nothing.
+        let parsec = path(
+            PARSEC,
+            "Parsec Virtual Display",
+            (0x9000, 0, 0),
+            Some(rect(3648, 0, 1920, 1080)),
+        );
+        assert_eq!(vdd_shows(&[lg, vdd, parsec]), VddShows::Own(1));
     }
 
     #[test]
