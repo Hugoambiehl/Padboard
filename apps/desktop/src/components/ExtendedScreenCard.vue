@@ -6,7 +6,7 @@ import BaseCard from "./BaseCard.vue";
 import VddDialog from "./VddDialog.vue";
 import { openHelp, removeVdd, setScreenSide, vddInfo } from "../commands";
 import type { ScreenSide, VddInfo } from "../types/vdd";
-import { asVddError, vddErrorText } from "../vdd";
+import { asVddError, rescueKey, vddErrorText } from "../vdd";
 
 /**
  * The extended screen (Windows): Virtual Display Driver installed on
@@ -67,15 +67,7 @@ function installed(next: VddInfo) {
 
 const sides: ScreenSide[] = ["left", "right"];
 
-/**
- * The rescue text: Windows offers « Déconnecter cet écran » only with two
- * physical monitors or more (Windows test plan 28.4).
- */
-const rescue = computed(() => {
-  const count = info.value?.physicalMonitors;
-  if (count == null) return t("extendedScreen.rescue");
-  return count <= 1 ? t("extendedScreen.rescueOne") : t("extendedScreen.rescueSeveral");
-});
+const rescue = computed(() => t(rescueKey(info.value?.physicalMonitors)));
 </script>
 
 <template>
@@ -153,6 +145,7 @@ const rescue = computed(() => {
     <VddDialog
       v-if="installing"
       :version="info.version"
+      :physical-monitors="info.physicalMonitors"
       @close="installing = false"
       @installed="installed"
     />

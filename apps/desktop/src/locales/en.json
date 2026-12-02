@@ -858,7 +858,6 @@
       "channel": "This driver has its own control channel, open to every account of the PC without administrator rights (any local program can change its settings or reload it). Padboard does not use it.",
       "next": "Next: one administrator prompt (once), then the “Windows Security” window asking whether to install this device software (publisher: SignPath Foundation): click “Install”; “Always trust” can stay unticked.",
       "blank": "During the install a monitor may go black for a moment: Windows turns the virtual screen on, then Padboard turns it off and puts your monitors back as they were. At rest the virtual screen is off; it is on only while the tablet shows it.",
-      "rescue": "If the virtual screen stays active on the PC after Padboard closed (windows seem to disappear): start Padboard again, it detaches it at launch. Otherwise: Settings → System → Display, the virtual screen, “Disconnect this display”.",
       "remove": "To remove it: “Remove the virtual screen” in this card, or when uninstalling Padboard.",
       "without": "Without it, the second screen stays a mirror of the main monitor.",
       "checks": "Padboard checks the archive's SHA-256 fingerprint (fixed for this version) and the signature of every signed file (SignPath Foundation, certificate issued by GlobalSign) before installing, then again as administrator.",

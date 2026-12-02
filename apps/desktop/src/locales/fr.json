@@ -858,7 +858,6 @@
       "channel": "Ce pilote a son propre canal de commande, ouvert à tous les comptes du PC sans droits administrateur (n’importe quel programme local peut changer ses réglages ou le recharger). Padboard ne s’en sert pas.",
       "next": "Ensuite : une invite administrateur (une seule fois), puis la fenêtre « Sécurité de Windows » qui demande s’il faut installer ce logiciel de périphérique (éditeur : SignPath Foundation) : clique sur « Installer » ; « Toujours faire confiance » peut rester décoché.",
       "blank": "Pendant l’installation, un écran peut devenir noir un instant : Windows allume l’écran virtuel, puis Padboard l’éteint et remet tes écrans comme avant. Au repos, l’écran virtuel est éteint ; il ne s’allume que lorsque la tablette l’affiche.",
-      "rescue": "Si l’écran virtuel reste actif sur le PC après la fermeture de Padboard (des fenêtres semblent disparaître) : relance Padboard, il le détache au démarrage. Sinon : Paramètres → Système → Écran, l’écran virtuel, « Déconnecter cet écran ».",
       "remove": "Pour l’enlever : « Retirer l’écran virtuel » dans cette carte, ou à la désinstallation de Padboard.",
       "without": "Sans lui, le second écran reste un miroir de l’écran principal.",
       "checks": "Padboard vérifie l’empreinte SHA-256 de l’archive (figée pour cette version) et la signature de chaque fichier signé (SignPath Foundation, certificat émis par GlobalSign) avant d’installer, puis de nouveau en mode administrateur.",
