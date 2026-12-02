@@ -155,6 +155,7 @@ commit_parsers = [
     { sha = "a7367c3ab3dd3c7e3ccb5d2b6ef0ebfe5506f2dc", skip = true },
     { sha = "630c2460e92cea83555aa45629ff62a7e25c05a6", skip = true },
     { sha = "b3b3919ad221c4dc0725ddd611ba9912eb7d722c", skip = true },
+    { sha = "d1513d555f32eced96a1aed78f2c01828f6a997d", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
