@@ -2807,6 +2807,20 @@ reverse --list`: `UsbFfs tcp:47321 tcp:47321`; LG at 143,98 Hz;
 autostart as before (`Run` + `StartupApproved` `02`). Sound to be
 checked by Hugo.
 
+## 30. Before 0.5.0, on site: two monitors, back to extend
+
+rc.3 installed (29.4), on site, **both LGs on**, VDD installed again
+(*Installer l'écran virtuel…*: its dialog still gives the old rescue
+text, fixed for 0.5.0), the SM-T580 on rc.3 over USB. About 15 min.
+
+| Check | Do | Expect |
+|---|---|---|
+| Rescue text, two monitors | *Connexions*, card under *Position* | « … choisis l'écran virtuel, puis « Déconnecter cet écran ». Évite Win+P « Écran du PC uniquement » : il éteindrait aussi tes autres écrans. » |
+| Back to extend, watching the tablet | During a stream: *Settings → Display* « Dupliquer ces affichages », *Conserver*; then « Étendre ces affichages », *Conserver*, **eyes on the tablet** (or film it with a phone); three times | At the switch back, at most a short blurred picture **while the PC's monitors themselves change mode** (Windows' transition), then VDD's desktop; never a sharp, steady picture of an LG. Log after `notice=None`: one *duplication started* with VDD's `output`, **no** *the captured output is no longer VDD's own screen* (a capture of an LG would be dropped within 1 s with that line) |
+| Monitors | At the end | Both LGs at their rates |
+
+Send one table; then VDD stays or goes as you want day to day.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
