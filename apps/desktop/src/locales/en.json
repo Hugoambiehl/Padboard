@@ -847,6 +847,8 @@
     "right": "Right",
     "sideHint": "Next to your monitors; used the next time the second screen starts.",
     "rescue": "If the virtual screen stays active on the PC after Padboard closed (windows seem to disappear): start Padboard again, it detaches it at launch. Otherwise: Settings → System → Display, choose the virtual screen, then “Disconnect this display”. On a PC with one monitor, Win+P then “PC screen only” works too (with several monitors it turns the others off as well).",
+    "rescueOne": "If the virtual screen stays active on the PC after Padboard closed (windows seem to disappear): start Padboard again, it detaches it at launch. Otherwise: Win+P then “PC screen only”, or Settings → System → Display, the displays menu, “Show only on 1” (your monitor’s number, not the virtual screen’s), then “Keep changes”.",
+    "rescueSeveral": "If the virtual screen stays active on the PC after Padboard closed (windows seem to disappear): start Padboard again, it detaches it at launch. Otherwise: Settings → System → Display, choose the virtual screen, then “Disconnect this display”. Avoid Win+P “PC screen only”: it would turn your other monitors off as well.",
     "help": "Help",
     "dialog": {
       "title": "Install the virtual screen",

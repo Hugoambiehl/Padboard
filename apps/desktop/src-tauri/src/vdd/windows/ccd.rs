@@ -384,6 +384,15 @@ pub fn restore_physical(before: &Config, what: &str) -> Vec<String> {
     changes
 }
 
+/// How many physical monitors are on the desktop (see
+/// [`display::physical_monitors`]); `None` when it cannot be read.
+#[must_use]
+pub fn physical_monitors() -> Option<u32> {
+    query(false)
+        .ok()
+        .map(|c| display::physical_monitors(&c.views))
+}
+
 /// Where VDD's monitor is now, found by its device path, never by a GDI
 /// name kept from before (it moves: Windows test plan 28.4).
 #[derive(Debug, Clone, PartialEq, Eq)]

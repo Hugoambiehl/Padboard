@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { CircleQuestionMark, Monitor } from "lucide-vue-next";
 import BaseCard from "./BaseCard.vue";
@@ -66,6 +66,16 @@ function installed(next: VddInfo) {
 }
 
 const sides: ScreenSide[] = ["left", "right"];
+
+/**
+ * The rescue text: Windows offers « Déconnecter cet écran » only with two
+ * physical monitors or more (Windows test plan 28.4).
+ */
+const rescue = computed(() => {
+  const count = info.value?.physicalMonitors;
+  if (count == null) return t("extendedScreen.rescue");
+  return count <= 1 ? t("extendedScreen.rescueOne") : t("extendedScreen.rescueSeveral");
+});
 </script>
 
 <template>
@@ -113,7 +123,7 @@ const sides: ScreenSide[] = ["left", "right"];
         </div>
       </div>
       <p class="text-xs text-muted">{{ t("extendedScreen.sideHint") }}</p>
-      <p class="text-xs text-muted-2">{{ t("extendedScreen.rescue") }}</p>
+      <p class="text-xs text-muted-2" data-vdd-rescue>{{ rescue }}</p>
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"

@@ -232,6 +232,7 @@ function vdd() {
     byPadboard: preview === "installed",
     version: "25.7.23",
     side: "right",
+    physicalMonitors: params.has("monitors") ? Number(params.get("monitors")) : null,
   };
 }
 

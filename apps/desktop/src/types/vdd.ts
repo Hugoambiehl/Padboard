@@ -14,6 +14,8 @@ export interface VddInfo {
   /** The Virtual Display Driver release Padboard downloads (pinned). */
   version: string;
   side: ScreenSide;
+  /** Physical monitors on the desktop now (the rescue text); null: unknown. */
+  physicalMonitors: number | null;
 }
 
 export type VddError =

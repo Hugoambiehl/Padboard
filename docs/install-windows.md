@@ -253,12 +253,19 @@ task.
   tablet's screen next time.
 - **If the virtual screen stays active on the PC after Padboard closed**
   (Padboard was killed or crashed; windows seem to disappear, moved to
-  it): **start Padboard again**, it turns it off at launch. Otherwise:
-  *Paramètres* → *Système* → *Écran*, select the virtual screen, then
-  **« Déconnecter cet écran »** (*Disconnect this display*). On a PC
-  with **one** monitor, **Win+P** then **« Écran du PC uniquement »**
-  works too; with several monitors it turns the others off as well
-  (« Étendre » brings them back, with the virtual screen).
+  it): **start Padboard again**, it turns it off at launch. Otherwise,
+  the card's text says what fits your PC:
+  - **one monitor**: Windows does not offer « Déconnecter cet écran »
+    then. **Win+P** then **« Écran du PC uniquement »** (*PC screen
+    only*), or *Paramètres* → *Système* → *Écran*, the displays menu,
+    **« Afficher uniquement sur 1 »** (*Show only on 1*: your monitor's
+    number, not the virtual screen's), then *Conserver les
+    modifications*;
+  - **several monitors**: *Paramètres* → *Système* → *Écran*, select
+    the virtual screen, then **« Déconnecter cet écran »** (*Disconnect
+    this display*). Win+P « Écran du PC uniquement » would turn your
+    other monitors off as well (« Étendre » brings them back, with the
+    virtual screen).
 - VDD has its own control channel, open to every account of the PC
   ([SECURITY.md](../SECURITY.md)). Remove it with *Retirer l'écran
   virtuel* (one administrator prompt): the device, its driver, its

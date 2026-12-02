@@ -292,6 +292,9 @@ pub struct VddInfo {
     pub version: &'static str,
     /// Where the extended screen goes.
     pub side: display::Side,
+    /// Physical monitors on the desktop now (the rescue text depends on
+    /// it); `None` when unknown.
+    pub physical_monitors: Option<u32>,
 }
 
 /// The driver's state now (Windows asks the display configuration).
@@ -301,12 +304,17 @@ pub fn info(side: display::Side) -> VddInfo {
     let installed = offered() && windows::ccd::present();
     #[cfg(not(windows))]
     let installed = false;
+    #[cfg(windows)]
+    let physical_monitors = offered().then(windows::ccd::physical_monitors).flatten();
+    #[cfg(not(windows))]
+    let physical_monitors = None;
     VddInfo {
         offered: offered(),
         installed,
         by_padboard: program_data_dir().is_some_and(|d| d.join(MARKER).is_file()),
         version: VERSION,
         side,
+        physical_monitors,
     }
 }
 
