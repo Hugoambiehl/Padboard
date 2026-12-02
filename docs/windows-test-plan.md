@@ -2821,6 +2821,38 @@ text, fixed for 0.5.0), the SM-T580 on rc.3 over USB. About 15 min.
 
 Send one table; then VDD stays or goes as you want day to day.
 
+### 30.1 Results (2026-12-02 evening, Windows 11 26300, on site)
+
+Hugo at the PC, **both LGs on**: `\\.\DISPLAY1` LG ULTRAGEAR 1920×1080
+at (0,0) **179,96 Hz** (primary), `\\.\DISPLAY2` LG ULTRAGEAR at
+(1920,0) **143,98 Hz**, checked with `vdd-ccd-probe.ps1 -Action List`
+at the start, after the install, during the stream, after each switch
+back and at the end (7 probes): same rates every time. rc.3 installed
+(29.4), SM-T580 on rc.3 (50003) in kiosk mode over USB. Windows-MCP for
+the clicks (Padboard, *Settings → Display*), Padboard's adb for the
+tablet; Hugo answered the administrator prompt and « Sécurité de
+Windows ». Bitdefender: nothing during the session (`Atc\Feedback`
+still 01/12 22:11:19; quarantine `cache.db` rewritten at the 17:11 boot,
+as usual). Logs, probes, PC and tablet captures in `D:\padboard-s30`.
+
+**Result: OK.**
+
+| Check | Result |
+|---|---|
+| VDD install (needed first: the rescue text is only shown with VDD) | *Installer l'écran virtuel…* (the dialog still has the old « Déconnecter cet écran » text, as expected for rc.3); `physical monitors before … 179.96 Hz … 143.98 Hz`, `VDD driver installed reboot=false`, `physical monitors unchanged`, code 0 (16 s from the click) |
+| Rescue text, two monitors | Card under *Position*: « Si l'écran virtuel reste actif sur le PC après la fermeture de Padboard (des fenêtres semblent disparaître) : relance Padboard, il le détache au démarrage. Sinon : Paramètres → Système → Écran, choisis l'écran virtuel, puis « Déconnecter cet écran ». Évite Win+P « Écran du PC uniquement » : il éteindrait aussi tes autres écrans. » (`pc-02-card-rescue-two-monitors.png`). **OK** |
+| Stream | *Second écran* on the tablet, no question: `VDD's monitor attached side=Right gdi=\\.\DISPLAY21` (3840,0) 1728×1080 @ 60, `duplication started … output=\\.\DISPLAY21`; VDD's desktop on the tablet |
+| Back to extend, three times | Settings, screen 3 (VDD) « Dupliquer le Bureau sur 2 et 3 » (the secondary LG, so the primary never changed mode), *Conserver*; then « 2\|3 » « Étendre le Bureau sur 2 et 3 », *Conserver*. Each copy: `duplication lost` (0x887A0026), *is a copy*, `notice=DisplayGone` 3,5–4,3 s after. Each return: **one** *duplication started* with `output=\\.\DISPLAY21` (VDD's), *the captured monitor is back on the desktop*, `notice=None` 0,5–0,9 s later (21:22:25, 21:23:02, 21:23:34 UTC); **no** *no longer VDD's own screen* line in the whole log. Tablet captured every ~3,5 s (`sheet-r1-r2.png`, `sheet-r3.png`): during the copy the message over VDD's last picture; at each return one **black** frame with the message, then VDD's desktop; never a picture of an LG nor of the Settings window. Not watched by Hugo at the right moment; the tablet captures (one every ~3,5 s) show no picture of an LG at any return |
+| Stop | Volume long press: `stopped by the tablet reason=User`, `VDD's monitor detached`; `stream fps` max 46,1 |
+| VDD removed | *Retirer l'écran virtuel*, one prompt (Hugo): `--remove-display-driver` code 0. No *Virtual Display Driver* device (hidden ones included), no « VDD by MTT » monitor (no ghost), no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard`; Parsec Virtual Display Adapter `ROOT\DISPLAY\0000` OK |
+| Monitors | At the end: `\\.\DISPLAY1` 179,96 Hz (primary), `\\.\DISPLAY2` 143,98 Hz, nothing else active |
+| Tablet at the end | 50003, `LOCKED`, `.HomeAlias` in front; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321` |
+
+The 29.2 reserve (one blurred LG frame after Settings « Étendre ») was
+not seen again on the captures (a frame shorter than ~3,5 s may still
+be missed): on site, with two monitors and the copy made with the
+secondary LG, the return gives a black frame only.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
