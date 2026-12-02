@@ -2059,6 +2059,20 @@ refusal message on the tablet.
 (today the generic « L'action a échoué sur le PC. »: say that the PC
 refused, and what to do).
 
+**Tonight, done (2026-12-01 evening, Hugo on site, both LGs at 179.96
+/ 143.98 Hz)**, after section 27, with the installed rc.1 started again
+(mirror, `remembered=true`: no question) and the tablet on the real
+rc.1 in kiosk mode. Times local.
+
+| Check | Result |
+|---|---|
+| Pointer | **OK** (Hugo, watching the tablet): I-beam over a text field, resize arrows on a window edge, pointer hidden while typing (hidden on the tablet too), one pointer all along, never two. rc.1 does not log the shapes (no *pointer shape* line in `padboard.log`) |
+| Touches | **OK** (Hugo's finger on the picture): tap = left click, hold = right click (context menu), drag, two fingers = scroll |
+| Kiosk corner | **OK**, but held through adb, not with a finger (Hugo asked for it): `input swipe 25 1175 25 1175 5600` during the stream (22:40:48–22:40:54, in the letterbox below the picture): the confirmation (« Quitter le mode kiosque ? », red button armed after 2 s) over the stream, nothing on the PC (captures before and after). *Quitter le mode kiosque* tapped (22:41:10): tablet `leaving kiosk mode, asked by: hidden gesture on the tablet`, `Device owner removed`, the app reopened as itself on page 1; PC `the tablet left kiosk mode by=Gesture seconds_ago=0` (22:41:10); `dpm list-owners`: no owners. The stream ended with it: the reopened app's stream connection was refused (`WARN stream connection refused: no valid ticket`), then `stopped by the tablet reason=StreamFailed`. Kiosk mode back from the USB card's *Activer le mode kiosque* (Hugo, 22:43:14, `kiosk mode enabled`): device owner, `HomeAlias` in front, `LOCKED` |
+| Volume keys | **OK** (Hugo, real keys). On the grid: Android's volume panel for both keys, nothing else. During the stream: short press (22:54:56, 120 ms) the picture stays; long press (22:55:06, 960 ms) leaves: `second screen stopped by the tablet reason=User` (22:55:07) and the grid comes back |
+| Two LGs at their rates | **OK**: see section 27, *Frame rate in mirror* (main LG at 179.96 Hz: never above 60 fps) |
+| Refusal message | Not looked at again with the installed rc.1; with the rc.1 tablet and an rc.2 PC (section 27) there is no banner at all, the dedicated text is for rc.2 on both sides |
+
 ## 25. Before any VDD code: attach and detach with SetDisplayConfig (#20, step 4)
 
 Step 0 of the extended screen's plan (`docs/design/second-screen.md`,
@@ -2444,6 +2458,60 @@ redirection, with the installed Padboard's adb (or the one in `PATH`):
 Expected: a line `… tcp:47321 tcp:47321`. If it is missing:
 `& $adb reverse tcp:47321 tcp:47321`. The tablet stays on the real
 rc.1, in kiosk mode.
+
+### 27.1 Results (2026-12-01 evening, Windows 11 26300, on site)
+
+`feat/vdd` cc52271, CI artefact of run 46630422644 (zip SHA-256
+`f61bffe692b8be8a92ac198585a6f2cddc4fd79628ca5cb2342253294c4d8fe4`
+checked, installer `1AFE4280…`, `padboard-desktop.exe` 0.5.0-dev
+`C7F912DB…` extracted with 7-Zip into `C:\PadboardTest`). Hugo on site:
+DISPLAY1 LG 1920×1080 at (0,0) 179.96 Hz primary, DISPLAY2 LG at
+(1920,0) 143.98 Hz, Parsec's targets inactive. Tablet: real
+0.5.0-rc.1 (50001) in kiosk mode, device owner. Test app as in the
+setup (`%TEMP%\padboard-test-vdd`, recreated empty: the *Second
+écran* button put at row 3, column 4 of *Démo* by editing that test
+`profiles.json`, the app closed). Hugo quit the installed rc.1 from
+its tray icon first. Driving: the test app's buttons by UI Automation
+(Invoke), the display settings and window drags with Windows-MCP
+(allowed by Hugo for Padboard's windows, the display settings and
+Win+P; its Registry, FileSystem, PowerShell, Process, Clipboard,
+Scrape and MultiEdit tools denied), the tablet by adb outside the
+picture; UAC and « Sécurité de Windows » answered by Hugo. Sound:
+PRO X 100 %, MV6 100 % (Hugo's new reference), nothing muted. Times
+local (the app log is UTC, one hour less).
+
+At the start the PC still had **five non-present « Generic Monitor
+(VDD by MTT) »** from earlier sessions (no device, no driver package,
+no `C:\VirtualDisplayDriver`).
+
+| Step | Result |
+|---|---|
+| Links in test mode | **OK.** Dialog: *Page du projet* and *Lire la licence* (20:41:36, 20:41:39) open the project and its `LICENSE` in Chrome; card *Aide* (shown once VDD is installed, 22:10:18) opens `docs/install-windows.md`; nothing in the log, no `actions.jsonl` |
+| Refusal | **OK for rc.1.** 20:42:30 *Refuser*: `second screen refused on the PC`; the grid stays, **no banner**; tablet `ignoring unreadable message` (`ErrorReason` has no `screen_refused`). The refusal is not remembered: the next press asked again |
+| Frame rate in mirror | **OK.** NVENC, GPU conversion, 1728×1080 @ 60. A page alternating 10 s still / 10 s moving (Chrome at 180 fps on the main LG), three times (21:18:46–21:19:46): the windows when motion starts **16.4 → 60.0, 26.3 → 47.6 → 60.0, 20.5 → 60.0**, never above 60 (24.3: 78.4, 79.6, 88.7); `encoded=` ≤ 61 a second; still: 0 acquired, 2 encoded a second. A first run whose « still » phases repainted (60 s of continuous 120 acquired a second): 60.0 / 60.1 at most, `encoded=` 60–61 |
+| Dialog | **OK.** MIT with MS-PL parts, SignPath Foundation; what is installed (driver, device, `C:\VirtualDisplayDriver`, 1728×1080, no service or task); its open control channel; UAC then « Sécurité de Windows » (*Installer*, « Toujours faire confiance » can stay unchecked); a black screen for a moment; rescue = relaunch Padboard, else *Paramètres → Système → Écran → Déconnecter cet écran*. The dialog does not mention Win+P (the card's text after the install does: « Sur un PC à un seul écran, Win+P puis « Écran du PC uniquement » marche aussi (avec plusieurs écrans, cela éteint aussi les autres) ») |
+| UAC refused | **OK.** 21:21:15 `administrator prompt refused`; « L'invite administrateur a été refusée : rien n'a été changé. Le second écran reste disponible en miroir. » |
+| Windows Security cancelled | **OK.** 21:25:34–42, `elevated.log`: `physical monitors before` (both, with their rates), settings written, `Root\MttVDD device created`, `the driver was not accepted in « Sécurité de Windows »: 0xE0000243`, `install failed: undoing it`, `Root\MttVDD device removed`, **`VDD's non-present monitors removed removed=5`** (the old ghosts), `install undone`, settings folder deleted, `physical monitors unchanged`. Card: « L'installation du pilote a été annulée dans « Sécurité de Windows » : rien n'est resté sur le PC. Le second écran reste disponible en miroir. » No device, no driver package, no `C:\VirtualDisplayDriver`; both LGs as before |
+| Install after a leftover | **Skipped**: nothing left |
+| Install | **OK.** 21:28:47–57: `physical monitors before`, `VDD driver installed reboot=false`, **`physical monitors unchanged`**; card « Écran virtuel installé (Virtual Display Driver). Éteint au repos, allumé seulement quand la tablette l'affiche. »; the probe sees *VDD by MTT* detached, LGs at 179.96 / 143.98 Hz |
+| Frame rate | **OK.** Attached at the right (`\\.\DISPLAY21`, 1728×1080 at (3840,0), 60 Hz, 90 ms, LGs unchanged). Padboard's window dragged on it for 22 s (21:29:51–21:30:13, Windows-MCP): `stream fps=` at most **59.1** (26.1: 72 and 94); `encoded=` at most 61 a second, once 62 over a 1010 ms window (61.4 a second); about 30 a second at rest |
+| Win+P during a stream | **OK for rc.1.** Hugo: « Écran du PC uniquement », ~10 s, « Étendre ». 21:45:32 `duplication lost` (0x887A0026), 21:45:35.6 `the captured monitor is no longer on the desktop (Win+P, Settings?): telling the tablet`, `notice=DisplayGone` (3.5 s after the loss); 21:45:51.6 `back on the desktop`, `notice=None`; same GDI name. Tablet: the last picture frozen, no message (capture 21:45:41), `unexpected stream message` at 21:45:35 and 21:45:51; black for a moment at the new duplication, the picture back at 21:45:54. Both LGs back at their rates |
+| Settings during a stream | **OK for rc.1**, same as Win+P: *Déconnecter cet affichage* + *Conserver* on screen 3 (21:47:15), `no longer on the desktop` 21:47:19.4, `DisplayGone`; *Étendre le Bureau à cet affichage* + *Conserver*: `back on the desktop` 21:47:44.5, `notice=None`; tablet `unexpected stream message` both times |
+| Lock during a stream | **OK.** Locked by Hugo (22:07:40): lost, captured again on the lock screen after 702 ms; unlocked (22:07:54): back after 2507 ms. No `no longer on the desktop`, no notice, nothing in the tablet's log |
+| Killed, rescue | **OK.** Killed during a stream (22:08:31): the tablet's « Connexion au PC perdue » card; VDD stayed attached (`DISPLAY21`). Relaunched (22:08:46): `recovery: VDD's monitor was left attached (Padboard closed while it ran), detached` (119 ms), tablet back at 22:08:47, only the LGs. New stream, killed again (22:09:12), *Paramètres → Écran → 3 → Déconnecter cet affichage → Conserver*: one step, the second LG stays on at 143.98 Hz. Next launch: `recovery: VDD's monitor was already detached` |
+| Remove | **OK.** *Retirer l'écran virtuel* (no confirmation in Padboard, straight to UAC), *Oui*: `--remove-display-driver code=0` (22:11:13); « L'écran virtuel a été retiré. »; no *Virtual Display Driver* device, **no « VDD by MTT » monitor, not even non-present**, no driver package, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard\vdd`; Parsec's adapters untouched; LGs as before |
+| Remove with two devices | **Skipped**: no leftover to reproduce |
+| Uninstaller, Update | **Not tonight**: with rc.2 |
+| Bitdefender | **Nothing shown** (Hugo), no quarantine (`Quarantine` unchanged since 17:33). Only trace: `C:\ProgramData\Bitdefender\Atc\Feedback` modified at 22:11:19, 6 s after the elevated removal, empty again (a file created and deleted); it had also changed at 10:52 during section 24 |
+
+**Afterwards**: the test app closed from its window (22:14:50,
+`exited`); the installed rc.1 started again (22:14:58), tablet over USB,
+`adb reverse` `UsbFfs tcp:47321 tcp:47321`; only the two LGs at
+179.96 / 143.98 Hz, no virtual screen, no VDD device. Logs in
+`D:\padboard-s27` (`app-test.log`, `elevated-1-wsec-cancel.log`,
+`elevated-2-install.log`, `vdd-ccd-probe-s27.log`, `padboard-real.log`).
+Sound at the end (Hugo): PRO X 100 %, MV6 100 %, nothing muted, as at
+the start.
 
 ## Known Windows limits
 
