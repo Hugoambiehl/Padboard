@@ -2709,7 +2709,7 @@ About 45 min.
 
 | Check | Do | Expect |
 |---|---|---|
-| PC rc.2 → rc.3 | As in 28.1 | *installer downloaded and checked*, not started; no VDD checkbox; configuration and `Run` kept; one entry (0.5.0-rc.3) |
+| PC rc.2 → rc.3 | As in 28.1 | *installer downloaded and checked*, not started; SHA-256 `fe8fb1d3cc300ac0a8cbe95832cda3c58c890f742db6f4f8aaa2fff0fe983db8`; no VDD checkbox; configuration and `Run` kept; one entry (0.5.0-rc.3) |
 | SM-T580 rc.2 → rc.3 | As in 28.2 | *tablet updated over USB* from 50002 to 50003; still device owner, `LOCKED` |
 | VDD | *Installer l'écran virtuel…*, as in 28.3 | `VDD driver installed`, `physical monitors unchanged`; monitors at their rates |
 | Rescue text | Read the card under *Position* | **One monitor**: « … Sinon : Win+P puis « Écran du PC uniquement », ou Paramètres → Système → Écran, menu des écrans, « Afficher uniquement sur 1 » … », no « Déconnecter cet écran ». **Two monitors or more** (reopen *Connexions*): « … choisis l'écran virtuel, puis « Déconnecter cet écran ». Évite Win+P « Écran du PC uniquement » … » |
