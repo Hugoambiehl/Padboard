@@ -2597,6 +2597,99 @@ table per subsection, the exact texts shown where they differ,
 Bitdefender's events) with `padboard.log`, `padboard.log.1` and the
 `elevated.log` files kept.
 
+### 28.7 Results (2026-12-02, Windows 11 26300, remote)
+
+Run remotely (Moonlight / Sunshine) with Windows-MCP for the clicks and
+adb for the tablet; Hugo answered the administrator prompts, « Sécurité
+de Windows » and ran the installers. **One monitor only**: both LG
+monitors were switched off at the wall, Windows saw only the LG
+ULTRAGEAR (`\\.\DISPLAY2`, RTX 4060) at 1920×1080, **143,98 Hz** (its
+maximum), the reference of the whole session, checked with
+`vdd-ccd-probe.ps1 -Action List` after every step: 143,98 Hz every
+time. The two-monitor case is **covered by 27**. Bitdefender: no alert,
+no quarantine, `Atc\Feedback` (01/12 22:11:19) and the quarantine folder
+unchanged from 28.0 to the end. Logs, probes and captures kept in
+`D:\padboard-rc2`.
+
+**Result: OK except two problems** — the uninstaller never offers to
+remove VDD (28.5, bug), and the capture follows the wrong monitor after
+a duplicate → extend switch (28.4, bug).
+
+#### 28.0
+
+| Item | State |
+|---|---|
+| *Versions de test* | On |
+| Autostart | `Run` = `"D:\Programme Files\Padboard\padboard-desktop.exe" --hidden`, `StartupApproved` `02` (enabled), *Démarrage* on |
+| Monitor | LG ULTRAGEAR 1920×1080 at (0,0), 143,98 Hz (only one, see above) |
+| Tablet | rc.1 (50001), device owner, `LOCKED`, `adb reverse` `tcp:47321` |
+| Backup | `%APPDATA%\io.github.hugoambiehl.padboard` copied (Padboard quit) to `D:\padboard-backup-rc1`, 12 files, hashes kept |
+
+#### 28.1 rc.1 → rc.2 from Padboard — OK
+
+| Check | Result |
+|---|---|
+| Update | Automatic check found rc.2 at launch + 10 s (`update available version=0.5.0-rc.2`), *Rechercher* too; *Télécharger*: `installer downloaded and checked`, not started (the Explorer opened on the file); SHA-256 `ce5f243c…f206` OK; *Quitter Padboard*, installer run by hand: no folder page, no VDD checkbox; one entry (0.5.0-rc.2); `Run` and configuration kept. `update-pending.json` absent afterwards |
+| First launch | `update installed version=0.5.0-rc.2`, `start with the session: entry refreshed`, encoders [H264] `mirror=true`, tablet over USB; card « Écran virtuel non installé : le second écran est un miroir de l’écran principal. »; no WARN / ERROR / `recovery:` in 5 min |
+| Tray by hand | Closing hides at once, *Ouvrir Padboard* shows it, *Quitter Padboard* exits (`quit from the tray`); started again, tablet back in 10 s |
+
+#### 28.2 SM-T580 rc.1 → rc.2 over USB — OK
+
+`updating a USB tablet`, APK checked, `tablet updated over USB from=50001
+to=50002` in 3 s, reconnected 1 s later; still device owner, `LOCKED`,
+`.HomeAlias` in front; USB row « Version 0.5.0-rc.2 installée », kiosk
+corner **bottom-left**.
+
+#### 28.3 The extended screen — OK
+
+| Check | Result |
+|---|---|
+| Dialog | Texts as in 27.1; both links opened in the browser |
+| Install | One prompt + « Sécurité de Windows » (Hugo); `elevated.log`: 1728x1080 @ 60, `Root\MttVDD device created`, `VDD driver installed reboot=false`, `physical monitors unchanged`, exit 0 (2 min 14 s); a freeze under 1 s on the PC during the driver install; « VDD by MTT » present, not active; LG 143,98 Hz; card « Écran virtuel installé (Virtual Display Driver). Éteint au repos, allumé seulement quand la tablette l’affiche. » |
+| Start | No question; `VDD's monitor attached side=Right gdi=\\.\DISPLAY21` at 1920,0 1728×1080, NVENC; the tablet shows the desktop (wallpaper, dock); the Padboard window moved onto it shows there. `stream fps` 28–46, never above 60. Touches **not tested** (Hugo's rule: no gesture on the picture; covered by 27 / 24.8) |
+| Stop | Volume long press: `stopped by the tablet reason=User`, `VDD's monitor detached`; *Arrêter* on the PC: `stopped on the PC`, detached; LG alone at 143,98 Hz both times |
+| Bitdefender | Nothing |
+
+#### 28.4 The tablet's messages — OK, one bug
+
+| Check | Result |
+|---|---|
+| Win+P, try 1 (11:01 UTC) | « Écran du PC uniquement »: `notice=DisplayGone` 4,3 s later, message shown over the picture. Then **I pressed Win+P again while the Projeter panel was still open** (it stays open after a choice): that moves the selection one step, so Windows switched to **Dupliquer** (LG at 1728×1080, cloned with VDD; Sunshine's log shows only its own capture restarting). Padboard followed the GDI name: *VDD's monitor has another name now from=\\.\DISPLAY21 to=\\.\DISPLAY2*, sent `notice=None` and streamed the clone. After « Étendre » (LG back to 1920×1080, VDD at `\\.\DISPLAY21`) **the capture stayed on `\\.\DISPLAY2`, now the LG: the tablet showed the main monitor**. Stopped by volume; LG 143,98 Hz |
+| Win+P, try 2 (12:00 UTC) | « Écran du PC uniquement », 20 s watched: LG alone at 143,98 Hz, no switch to duplicate; `DisplayGone` 3,5 s after; « Étendre » clicked in the open panel: capture back on `\\.\DISPLAY21` (1920,0), `notice=None`, the right desktop. No `unexpected stream message` |
+| Settings | With one physical monitor the menu has no « Déconnecter cet écran » (Dupliquer / Étendre / Afficher uniquement sur 1 / 2): « Afficher uniquement sur 1 », *Conserver*: `DisplayGone`; « Étendre ces affichages », *Conserver*: `None`, picture back, capture on `\\.\DISPLAY21` |
+| Refusal | *Retirer*: `device no longer allowed`, the card disappears (empty); *Refuser*: banner « Le second écran a été refusé sur le PC. » for 3–4 s, PC log `second screen refused on the PC` (tablet: `ActionFailed: second screen refused on the PC`) |
+| Refusal after 60 s | The question closed itself at 60,0 s; same banner |
+| Allowed again | *Autoriser*: extended screen started; the tablet back in the list (« Autorisé le 2 déc., 13:05 ») |
+
+Bug (rc.2, Windows `screen/windows/`): the capture finds VDD's monitor
+by its GDI name. After a duplicate → extend switch the name
+`\\.\DISPLAY2` belongs to the LG, and Padboard streams a physical
+monitor in extended mode. Expected: look VDD's monitor up again by its
+path (`MTT1337`) at every topology change, never capture a physical
+monitor in extended mode, and treat VDD in duplicate as disconnected
+(`DisplayGone`) instead of streaming the clone.
+
+Text: the card's help says « Déconnecter cet écran », absent on a PC
+with one physical monitor (« Afficher uniquement sur 1 » there).
+
+#### 28.5 Uninstaller, then rc.2 again — one bug
+
+| Check | Result |
+|---|---|
+| Installer over itself | « Ajouter/Réinstaller un composant » → *Suivant* → finished, no other page: no VDD checkbox. Padboard restarted, `mirror=false`; device `ROOT\DISPLAY\0001` OK, `mttvdd.inf` (oem142), marker kept (11:54:45); a stream started without question on `\\.\DISPLAY21`; configuration identical (hashes) |
+| Uninstaller | **Problem**: the confirmation page shows only « Supprimer les données de l'application » (left unchecked), **never** « Retirer aussi l’écran virtuel », although `%ProgramData%\Padboard\vdd\installed-by-padboard.json` exists (readable by `BUILTIN\Utilisateurs`). Cause in `installer.nsi` `un.ConfirmShow`: `SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1` overwrites `$1` (the inner dialog) with the font, so the second `CreateWindowEx` gets the font as parent, fails silently, and the removal never runs. Uninstalled anyway (Hugo's choice): no prompt; tablet on its screensaver « PC non connecté » |
+| VDD gone | Not by the uninstaller (bug above): device, driver, `C:\VirtualDisplayDriver` and the marker stayed, VDD's monitor inactive, LG 143,98 Hz. Removed afterwards by *Retirer l’écran virtuel* in the reinstalled rc.2 (one prompt, `--remove-display-driver code=0`): no device (hidden ones included), no `mttvdd` in `pnputil /enum-drivers`, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard\vdd`; Parsec's adapter untouched; card « L’écran virtuel a été retiré. » then « Écran virtuel non installé … » |
+| Data kept | Identical to 28.0's backup: `identity`, `obs`, `paired-devices`, `preferences`, `profiles`, `tls-key`; differ as expected: `screen-devices.json` (re-allowed in 28.4), `updates/` (rc.2 APK instead of rc.1), logs. `Run` value removed by the uninstaller, `StartupApproved` kept |
+| rc.2 again | The same file (hash checked) in `D:\Programme Files\Padboard`, folder page shown; Padboard started with the configuration (profile Hugrill and its pages, *Second écran autorisé* SM-T580); WARN `start with the session: the entry was missing (…), written again`, `Run` back, `StartupApproved` `02`; tablet reconnected over USB in 1 s, kiosk kept |
+| Bitdefender | Nothing during the whole section |
+
+#### 28.6 Afterwards
+
+rc.2 installed, VDD removed (by the card, see 28.5), SM-T580 on rc.2
+(50002), device owner, `LOCKED`; `adb reverse --list`: `UsbFfs
+tcp:47321 tcp:47321`; LG at 143,98 Hz; autostart as in 28.0;
+configuration as in 28.5.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
