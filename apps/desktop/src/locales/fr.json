@@ -847,6 +847,8 @@
     "right": "À droite",
     "sideHint": "Par rapport à tes écrans ; prise en compte au prochain démarrage du second écran.",
     "rescue": "Si l’écran virtuel reste actif sur le PC après la fermeture de Padboard (des fenêtres semblent disparaître) : relance Padboard, il le détache au démarrage. Sinon : Paramètres → Système → Écran, choisis l’écran virtuel, puis « Déconnecter cet écran ». Sur un PC à un seul écran, Win+P puis « Écran du PC uniquement » marche aussi (avec plusieurs écrans, cela éteint aussi les autres).",
+    "rescueOne": "Si l’écran virtuel reste actif sur le PC après la fermeture de Padboard (des fenêtres semblent disparaître) : relance Padboard, il le détache au démarrage. Sinon : Win+P puis « Écran du PC uniquement », ou Paramètres → Système → Écran, menu des écrans, « Afficher uniquement sur 1 » (le numéro de ton écran, pas celui de l’écran virtuel), puis « Conserver les modifications ».",
+    "rescueSeveral": "Si l’écran virtuel reste actif sur le PC après la fermeture de Padboard (des fenêtres semblent disparaître) : relance Padboard, il le détache au démarrage. Sinon : Paramètres → Système → Écran, choisis l’écran virtuel, puis « Déconnecter cet écran ». Évite Win+P « Écran du PC uniquement » : il éteindrait aussi tes autres écrans.",
     "help": "Aide",
     "dialog": {
       "title": "Installer l’écran virtuel",

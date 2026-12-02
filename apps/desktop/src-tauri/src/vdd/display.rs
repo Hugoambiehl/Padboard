@@ -212,6 +212,20 @@ fn overlap(a: Rect, b: Rect) -> bool {
         && i64::from(b.y) < i64::from(a.y) + i64::from(a.height)
 }
 
+/// The physical monitors on the desktop (every active target but VDD's),
+/// for the rescue text: Windows offers « Déconnecter cet écran » only
+/// with two or more beside VDD's (Windows test plan 28.4).
+#[must_use]
+pub fn physical_monitors(active: &[PathView]) -> u32 {
+    let mut seen: Vec<&str> = Vec::new();
+    for p in active.iter().filter(|p| p.active && !p.vdd()) {
+        if !seen.contains(&p.device_path.as_str()) {
+            seen.push(&p.device_path);
+        }
+    }
+    u32::try_from(seen.len()).unwrap_or(u32::MAX)
+}
+
 /// Is there a VDD monitor at all (installed, by Padboard or not)?
 #[must_use]
 pub fn present(all: &[PathView]) -> bool {
@@ -390,6 +404,35 @@ mod tests {
             Some(rect(3648, 0, 1920, 1080)),
         );
         assert_eq!(vdd_shows(&[lg, vdd, parsec]), VddShows::Own(1));
+    }
+
+    #[test]
+    fn counts_the_physical_monitors_only() {
+        let lg = path(
+            LG,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 0),
+            Some(rect(0, 0, 1920, 1080)),
+        );
+        let lg2 = path(
+            LG2,
+            "LG ULTRAGEAR",
+            (0x8650, 0, 1),
+            Some(rect(1920, 0, 1920, 1080)),
+        );
+        let vdd = path(
+            VDD,
+            "VDD by MTT",
+            (0x27661, 0, 0),
+            Some(rect(3840, 0, 1728, 1080)),
+        );
+        let off = path(LG2, "LG ULTRAGEAR", (0x8650, 0, 1), None);
+        assert_eq!(physical_monitors(&[]), 0);
+        assert_eq!(physical_monitors(&[lg.clone(), vdd.clone()]), 1);
+        assert_eq!(physical_monitors(&[lg.clone(), off]), 1);
+        assert_eq!(physical_monitors(&[lg.clone(), lg2, vdd]), 2);
+        // A clone lists the same monitor once.
+        assert_eq!(physical_monitors(&[lg.clone(), lg]), 1);
     }
 
     #[test]
