@@ -52,6 +52,9 @@ captures/
 output-metadata.json
 
 # ─── IDE / editors ──────────────────────────────────────────────────
+# Claude Code's personal settings (the shared .claude/settings.json is not
+# ignored).
+.claude/settings.local.json
 .idea/
 *.iml
 .vscode/*
