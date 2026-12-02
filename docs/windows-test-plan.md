@@ -2690,6 +2690,58 @@ rc.2 installed, VDD removed (by the card, see 28.5), SM-T580 on rc.2
 tcp:47321 tcp:47321`; LG at 143,98 Hz; autostart as in 28.0;
 configuration as in 28.5.
 
+## 29. Release candidate 0.5.0-rc.3 installed: the fixes of 28.7
+
+The published rc.3 (pre-release `v0.5.0-rc.3`), as in 28. Three fixes
+of 28.7: the uninstaller's *Retirer aussi l'écran virtuel* checkbox (it
+never appeared: `$1` overwritten by the font in `un.ConfirmShow`), the
+capture finding VDD's monitor by its device path (`MTT1337`) at every
+attempt and every second, never by a GDI name kept from before (after
+« Dupliquer » then « Étendre » it streamed the LG), a copy counting as
+disconnected, and the card's rescue text fitted to the number of
+physical monitors. Start from 28.6: rc.2 installed, **no VDD**, the
+SM-T580 on rc.2 (50002) in kiosk mode. One monitor is enough (as in
+28.7); with the other two switched on, run *Rescue text* twice.
+Bitdefender active. Keep `padboard.log` and `elevated.log` as in 28.
+About 45 min.
+
+### 29.1 Update, then VDD
+
+| Check | Do | Expect |
+|---|---|---|
+| PC rc.2 → rc.3 | As in 28.1 | *installer downloaded and checked*, not started; no VDD checkbox; configuration and `Run` kept; one entry (0.5.0-rc.3) |
+| SM-T580 rc.2 → rc.3 | As in 28.2 | *tablet updated over USB* from 50002 to 50003; still device owner, `LOCKED` |
+| VDD | *Installer l'écran virtuel…*, as in 28.3 | `VDD driver installed`, `physical monitors unchanged`; monitors at their rates |
+| Rescue text | Read the card under *Position* | **One monitor**: « … Sinon : Win+P puis « Écran du PC uniquement », ou Paramètres → Système → Écran, menu des écrans, « Afficher uniquement sur 1 » … », no « Déconnecter cet écran ». **Two monitors or more** (reopen *Connexions*): « … choisis l'écran virtuel, puis « Déconnecter cet écran ». Évite Win+P « Écran du PC uniquement » … » |
+
+### 29.2 Copy, then extend
+
+Press Win+P **once** per step and close the *Projeter* panel (Échap)
+before the next one: it stays open after a choice, and a second Win+P
+moves its selection (28.7).
+
+| Check | Do | Expect |
+|---|---|---|
+| Copy | During a stream: Win+P « Dupliquer » | Within ~4 s the tablet shows « L'écran virtuel a été déconnecté sur le PC. … » over the last picture, **never** the LG's picture; log *the captured output is no longer VDD's own screen, looking it up again* (or *duplication lost*), then *no longer on the desktop or is a copy* with `VDD's monitor is a copy of another monitor`, `notice=DisplayGone` |
+| Back to extend | Win+P « Étendre » | Message gone, VDD's empty desktop back on the tablet (not the LG's: move a window onto it to be sure), `notice=None`; *duplication started* with `output=\\.\DISPLAY…` being VDD's (the LG's own number differs) |
+| Copy from « PC only » | Win+P « Écran du PC uniquement », wait ~10 s, « Dupliquer », wait ~10 s, « Étendre » (28.7 try 1, on purpose) | Message from the first step to the last, never a picture of the LG; then VDD's desktop back |
+| Settings | *Settings → Display*: « Dupliquer ces affichages », *Conserver*; then « Étendre ces affichages », *Conserver* | Same as *Copy* and *Back to extend* |
+| Monitors | After each step | LG at its rate (143,98 Hz in 28.7) |
+
+### 29.3 Uninstaller with the checkbox
+
+| Check | Do | Expect |
+|---|---|---|
+| Uninstaller | VDD installed by Padboard: *Settings → Apps → Padboard → Uninstall* | Confirmation page: « Supprimer les données de l'application » **and** « Retirer aussi l'écran virtuel (Virtual Display Driver) », **checked**, under it; leave the data box unchecked; one administrator prompt, *Oui* |
+| VDD gone | After it | As in 28.5 (*VDD gone*, expected column): no device (hidden ones too), no `mttvdd` driver, no `C:\VirtualDisplayDriver`, no `%ProgramData%\Padboard\vdd`; Parsec untouched; monitors at their rates |
+| rc.3 again | Run the rc.3 installer (same file) | Your configuration, autostart written again at launch; card « Écran virtuel non installé … »; tablet back over USB in kiosk mode |
+| Bitdefender | Whole section | Nothing |
+
+### 29.4 Afterwards
+
+As in 28.6, with rc.3: VDD installed again only if you want it day to
+day. Send a table per subsection.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
