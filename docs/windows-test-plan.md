@@ -2543,7 +2543,7 @@ your configuration. Keep `padboard.log` (and `padboard.log.1`) and
 
 | Check | Do | Expect |
 |---|---|---|
-| Update | *Rechercher*, *Télécharger*, *Quitter Padboard*, run the file | `padboard.log`: *update available version=0.5.0-rc.2*, *installer downloaded and checked*, not started by Padboard (the Explorer shows the file); SHA-256 as in the release's `SHA256SUMS`; no folder page, no VDD checkbox (an update); configuration and `Run` value kept; one entry in *Settings → Apps* (0.5.0-rc.2) |
+| Update | *Rechercher*, *Télécharger*, *Quitter Padboard*, run the file | `padboard.log`: *update available version=0.5.0-rc.2*, *installer downloaded and checked*, not started by Padboard (the Explorer shows the file); SHA-256 `ce5f243cc35f644ebebc99b81a584b648263974ea122b1a18ed8967e5969f206`; no folder page, no VDD checkbox (an update); configuration and `Run` value kept; one entry in *Settings → Apps* (0.5.0-rc.2) |
 | First launch | Start it, watch 5 min | *second screen encoders [H264]*; *Connexions*: the *Écran étendu* card says « Écran virtuel non installé : le second écran est un miroir de l’écran principal. »; the tablet connects over USB; no `recovery:` line about VDD |
 | Tray by hand | As in 24.6 | As in `docs/releasing.md`'s checklist; start Padboard again afterwards |
 
