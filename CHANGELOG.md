@@ -3,9 +3,9 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.5.0-rc.2 (2026-12-02)
+## 0.5.0-rc.3 (2026-12-02)
 
-**Second screen.** A *Second écran* button shows the PC on the tablet, over USB or Wi-Fi (on Wi-Fi the picture's bitrate follows the network). Linux (GNOME; other desktops with screen sharing should work, mirror only where no virtual screen is available): an extra screen. Windows: an extra screen too, through Virtual Display Driver (a separate open source project, MIT and MS-PL), downloaded on request and installed once, with one administrator prompt; it is off at rest and on only while the tablet shows it. If it ever stays on after Padboard closed, start Padboard again, or use *Settings* → *System* → *Display* → *Disconnect this display*. Without it, the main monitor is mirrored. The picture is captured and encoded on the graphics card, at 60 frames a second at most. The uninstaller can remove the virtual screen too. Touch the picture to use the mouse: tap to click, hold for a right click, drag, scroll with two fingers. Hold a volume key to go back to the buttons, or press *Arrêter* on the PC. The PC asks before a device shows its screen for the first time, and remembers the answer only for a paired or USB-checked connection; when it is refused on the PC, the tablet says so. Where it cannot run (no encoder, Windows N without the Media Feature Pack), the library shows it greyed out with what to do.
+**Second screen.** A *Second écran* button shows the PC on the tablet, over USB or Wi-Fi (on Wi-Fi the picture's bitrate follows the network). Linux (GNOME; other desktops with screen sharing should work, mirror only where no virtual screen is available): an extra screen. Windows: an extra screen too, through Virtual Display Driver (a separate open source project, MIT and MS-PL), downloaded on request and installed once, with one administrator prompt; it is off at rest and on only while the tablet shows it. If it ever stays on after Padboard closed, start Padboard again, or use *Settings* → *System* → *Display* → *Disconnect this display* (with one monitor: Win+P → *PC screen only*); the card says which. Without it, the main monitor is mirrored. The picture is captured and encoded on the graphics card, at 60 frames a second at most. The uninstaller can remove the virtual screen too. Touch the picture to use the mouse: tap to click, hold for a right click, drag, scroll with two fingers. Hold a volume key to go back to the buttons, or press *Arrêter* on the PC. The PC asks before a device shows its screen for the first time, and remembers the answer only for a paired or USB-checked connection; when it is refused on the PC, the tablet says so. Where it cannot run (no encoder, Windows N without the Media Feature Pack), the library shows it greyed out with what to do.
 
 **Open.** The *Ouvrir* action now says what it opens (application, file, folder, website), and the library has *Lancer une application*, *Ouvrir un fichier ou un dossier* and *Ouvrir un site web*.
 
@@ -53,6 +53,9 @@ Update the PC first, then the tablet from the PC.
 - **desktop**: Undo a failed virtual screen install, clean its removal
 - **desktop**: Give the virtual screen's real rescue, open help links directly
 - **desktop**: Cap the Windows capture at the stream's frame rate
+- **installer**: Show the virtual screen checkbox when uninstalling
+- **screen**: Find VDD's monitor by its device path at every attempt
+- **vdd**: Fit the rescue text to the number of monitors
 
 ## 0.4.0 (2026-11-27)
 
