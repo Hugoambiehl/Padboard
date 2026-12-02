@@ -129,7 +129,8 @@ Fixes, from the simplest:
   picture to use the mouse (tap, hold for a right click, drag, two
   fingers to scroll). **Hold a volume key** to go back to the buttons. In
   kiosk mode the bottom-left corner still leaves kiosk mode (touches that
-  start there never reach the PC).
+  start there never reach the PC); leaving kiosk mode ends the second
+  screen: the app reopens on its buttons, press *Second écran* again.
 - *About and licenses*: from the setup screen, or the menu of the pill.
 
 ## Kiosk mode
