@@ -235,6 +235,7 @@ for `apksigner`; the GitHub CLI (`gh`).
    | 0.4.0 | 2/68 | DeepInstinct (`MALICIOUS`), SecureAge (`Malicious`) | SHA-256 `ce06effe5102295acc8f839995d0b116f2b76e42700cc1774f1e003cea90ab26`; generic machine learning verdicts; Bitdefender and Microsoft undetected; nothing submitted; same code as 0.4.0-rc.3 |
    | 0.5.0-rc.1 | 1/62 | SecureAge (`Malicious`) | SHA-256 `0961cb3af1e8c9b655c694a1cada40ce467b3b75b405228bbabd473d22b93596` ([report](https://www.virustotal.com/gui/file/0961cb3af1e8c9b655c694a1cada40ce467b3b75b405228bbabd473d22b93596)); generic machine learning verdict; Bitdefender and Microsoft undetected; nothing submitted |
    | 0.5.0-rc.2 | 1/69 | SecureAge (`Malicious`) | SHA-256 `ce5f243cc35f644ebebc99b81a584b648263974ea122b1a18ed8967e5969f206` ([report](https://www.virustotal.com/gui/file/ce5f243cc35f644ebebc99b81a584b648263974ea122b1a18ed8967e5969f206)); generic machine learning verdict; Bitdefender and Microsoft undetected; nothing submitted |
+   | 0.5.0-rc.3 | 2/50 (when checked) | SecureAge (`Malicious`), DeepInstinct (`MALICIOUS`) | SHA-256 `fe8fb1d3cc300ac0a8cbe95832cda3c58c890f742db6f4f8aaa2fff0fe983db8` ([report](https://www.virustotal.com/gui/file/fe8fb1d3cc300ac0a8cbe95832cda3c58c890f742db6f4f8aaa2fff0fe983db8)); generic machine learning verdicts, as in 0.4.0; Bitdefender and Microsoft undetected; nothing submitted |
 
    And on Windows, Bitdefender active with no exception for Padboard
    (`docs/windows-test-plan.md`, section 7): nothing detected during the
