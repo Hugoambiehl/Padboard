@@ -51,7 +51,8 @@ through Virtual Display Driver (a separate open source project, MIT and \
 MS-PL), downloaded on request and installed once, with one administrator \
 prompt; it is off at rest and on only while the tablet shows it. If it ever \
 stays on after Padboard closed, start Padboard again, or use *Settings* → \
-*System* → *Display* → *Disconnect this display*. Without it, the main \
+*System* → *Display* → *Disconnect this display* (with one monitor: Win+P → \
+*PC screen only*); the card says which. Without it, the main \
 monitor is mirrored. The picture is captured and encoded on the graphics card, \
 at 60 frames a second at most. The uninstaller can remove the virtual screen \
 too. Touch the picture to use the mouse: tap to click, hold for a right click, \
