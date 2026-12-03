@@ -545,6 +545,24 @@ SM-T580, always measure in release builds.
   been silent `Limits.hold_silence` (6 s; pings every 5 s), long before
   `idle` closes it. `ButtonPressed.gesture` shows in the activity card.
   `fake-tablet`: `hold ID MS`, `double ID`; e2e: `e2e/gestures`.
+- **HTTP requests and commands** (#37, `Action::Http` / `Action::Command`,
+  run by the desktop in `server::perform_step`, in their own task like a
+  multi action): `http_action.rs` (reqwest, timeout 5 s default / 30 s
+  max, 2xx = success, the address logged without its query); a secret
+  header holds only a `secretId`, its value in `secrets.json`
+  (`secrets.rs`, owner-only, `store_secret` from the editor, never read
+  back; values no button uses dropped at launch). `command_action.rs`: no
+  shell, own process group, `CREATE_NO_WINDOW` on Windows, home folder
+  by default; the press waits for its end up to the time limit (30 s
+  default / 10 min max), then leaves it running (a program started with
+  arguments must not be closed), its end logged with the output (2 KiB),
+  never sent; runs only if its fingerprint
+  (program, args, cwd; not the timeout) is in `command-approvals.json`
+  (owner-only), approved from the inspector (`pending_commands` /
+  `approve_commands` read the configuration, never what the page sends);
+  else code `notApproved`. Simulated test mode records both
+  (`ServerContext.simulated`), never sends or runs them; e2e:
+  `e2e/http-command`.
 - **Multi actions** (`server::perform`): steps run in order, a failed step
   stops the sequence ("step N: …" to the tablet), pauses up to 10 s, steps
   cannot be multi actions. A press starts its own task (the session keeps

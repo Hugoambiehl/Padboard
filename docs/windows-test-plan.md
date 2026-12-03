@@ -3007,6 +3007,34 @@ after 31.3 and the Wi-Fi rows of 31.4: the test buttons removed from
 its editor. Send a table per subsection; any key that stayed down,
 with the `app.log` lines around it.
 
+## 32. 0.6: HTTP requests and commands (#37)
+
+A button may send an HTTP request (a secret header kept apart, in
+`secrets.json`) or run a program with its arguments, without a shell,
+only once approved on the PC. Run it in the same session as 31 (branch
+build in **system** test mode, the installed Padboard quit), before
+31.5; *Tester l'action* in the inspector is enough, no tablet needed
+except where said. Keep the test folder's `app.log`.
+
+| Check | Do | Expect |
+|---|---|---|
+| Library | *Bibliothèque*: « Requête HTTP » and « Commande » | Both listed, with their icons |
+| GET | A button « Requête HTTP », method GET, address `https://example.org/`, *Tester l'action* | « Action exécutée »; `app.log`: *HTTP action sent* `status=200 OK`, `url=https://example.org/` |
+| Error | Address `https://example.org/nothing-here?token=abc`, *Tester* | Error « Échec de l'action » (tooltip: `… answered 404 Not Found`); `abc` nowhere in `app.log` |
+| Unreachable | Address `http://127.0.0.1:9/`, *Tester* | « Fonction système indisponible » within ~1 s (`cannot reach`) |
+| Secret | Add a header `Authorization`, click the key, type `Bearer test-secret-123`, Tab | Field shows « •••••• (enregistrée) »; `profiles.json` of the test folder has a `secretId`, not the value; `secrets.json` has it; `test-secret` nowhere in `app.log` |
+| Command, not approved | A button « Commande », program `notepad.exe`, one argument `C:\Windows\win.ini` | Orange card « Une commande de ce bouton n'est pas encore approuvée… »; *Tester*: « Commande pas encore approuvée sur le PC »; Notepad does not open |
+| Approve | *Approuver la commande*, then *Tester* | The card goes; Notepad opens `win.ini`. *Tester* waits up to 30 s (« Action exécutée » at once if you close Notepad before), then « Action exécutée » with Notepad **left open**; `app.log`: *command still running: left running*, then *command finished* when you close it |
+| Time limit | Same button, *Attente maximale (s)* `2`, *Tester* | « Action exécutée » after 2 s, Notepad still open |
+| Changed | Change the argument to `C:\Windows\system.ini` | The card is back: not approved any more |
+| No console | Program `cmd.exe`, arguments `/c`, `echo hello & exit 3`; approve, *Tester* | **No console window flashes**; « Échec de l'action » (`exited with code 3`); `app.log`: *command finished* with `code=3`, `stdout="hello"` |
+| No shell | Program `cmd.exe`, arguments `/c`, `echo`, `%USERPROFILE%` (three fields) | `stdout` shows `%USERPROFILE%` expanded by cmd itself, the argument reached it whole (Padboard adds no shell of its own) |
+| Folder | Program `cmd.exe`, arguments `/c`, `cd`; *Dossier de travail* empty, then `C:\Windows` | `stdout`: your user folder, then `C:\Windows` |
+| From the tablet | Press the approved Notepad button on the tablet (USB, as in 31) | Notepad opens; the tablet keeps answering (other buttons work) while it is open |
+
+Afterwards: these buttons are in the test folder only, deleted with it
+in 31.5.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
