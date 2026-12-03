@@ -132,9 +132,16 @@ pub const MAX_MULTI_DELAY_MS: u32 = 10_000;
 #[serde(rename_all = "camelCase")]
 pub struct ObsAction {
     pub command: ObsCommand,
-    /// Scene name for `set_scene`, input (source) name for `toggle_input_mute`.
+    /// Scene name for `set_scene`, input (source) name for
+    /// `toggle_input_mute` and `source_visibility`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
+    /// `source_visibility` only: the scene holding the source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<String>,
+    /// `source_visibility` only: what a press does (none = toggle).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<ObsSourceMode>,
 }
 
 #[typeshare]
@@ -145,14 +152,30 @@ pub enum ObsCommand {
     ToggleRecord,
     ToggleStream,
     ToggleInputMute,
+    /// Shows or hides a source in a scene (`SetSceneItemEnabled`, #77).
+    SourceVisibility,
 }
 
 impl ObsCommand {
     /// Whether the command needs a `target` (scene or input name).
     #[must_use]
     pub const fn needs_target(self) -> bool {
-        matches!(self, Self::SetScene | Self::ToggleInputMute)
+        matches!(
+            self,
+            Self::SetScene | Self::ToggleInputMute | Self::SourceVisibility
+        )
     }
+}
+
+/// What a `source_visibility` press does.
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ObsSourceMode {
+    Show,
+    Hide,
+    #[default]
+    Toggle,
 }
 
 /// Longest scene, input, page or folder name referenced by an action.

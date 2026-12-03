@@ -326,7 +326,7 @@ mod tests {
         assert_ne!(a, new_id());
     }
 
-    /// A configuration written by a newer Padboard (#77: an OBS command this
+    /// A configuration written by a newer Padboard (an OBS command this
     /// version does not know, a new kind of action, a multi action with one
     /// of them): only those buttons become unsupported, the rest is read,
     /// and saving keeps them for the newer version.
@@ -340,8 +340,8 @@ mod tests {
             .unwrap();
         assert!(buttons.len() >= 3);
         let future = [
-            serde_json::json!({"type": "obs", "params": {"command": "source_visibility",
-                "target": "Caméra 1", "scene": "Partie", "mode": "show"}}),
+            serde_json::json!({"type": "obs", "params": {"command": "set_transition",
+                "target": "Fondu", "durationMs": 300}}),
             serde_json::json!({"type": "httpRequest", "params": {"url": "https://example.org"}}),
             serde_json::json!({"type": "multi", "params": {"steps": [
                 {"action": {"type": "lock"}, "delayMs": 0},

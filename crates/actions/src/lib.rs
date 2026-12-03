@@ -194,8 +194,13 @@ impl Action {
                 Ok(())
             }
             Self::Obs(o) => {
+                let visibility = o.command == ObsCommand::SourceVisibility;
                 if o.command.needs_target() && !name_ok(&o.target) {
                     invalid("OBS command needs a scene or source name".into())
+                } else if visibility && !name_ok(&o.scene) {
+                    invalid("OBS source visibility needs a scene".into())
+                } else if !visibility && (o.scene.is_some() || o.mode.is_some()) {
+                    invalid("only source visibility takes a scene and a mode".into())
                 } else {
                     Ok(())
                 }
