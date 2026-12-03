@@ -333,6 +333,8 @@ fn french() -> Config {
             color: s.color,
             action: native(s.id).unwrap_or_else(|| Action::Hotkey(Hotkey::new(s.keys))),
             active_look: None,
+            long_press: None,
+            double_tap: None,
         })
         .collect();
     Config {

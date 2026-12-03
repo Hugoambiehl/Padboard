@@ -5,6 +5,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 use typeshare::typeshare;
 
+use padboard_actions::Action;
+
 use super::model::{ButtonConfig, Config, IconConfig, ProfileConfig};
 use super::svg_path;
 
@@ -182,13 +184,32 @@ fn validate_button(button: &ButtonConfig) -> Result<(), ConfigError> {
     // configuration and refused when pressed (`Action::validate`). Page and
     // folder ids may dangle (deleted page): the tablet ignores them and the
     // editor shows it.
+    let invalid = |detail: String| ConfigError::InvalidAction {
+        button: button.id.clone(),
+        detail,
+    };
     button
         .action
         .validate_draft()
-        .map_err(|e| ConfigError::InvalidAction {
-            button: button.id.clone(),
-            detail: e.to_string(),
-        })
+        .map_err(|e| invalid(e.to_string()))?;
+    // Second actions (#36): never with a hold (its release is taken), never
+    // the second screen (its own button) nor a hold themselves.
+    for (name, second) in [
+        ("long press", &button.long_press),
+        ("double tap", &button.double_tap),
+    ] {
+        let Some(second) = second else { continue };
+        if button.action.is_held_hotkey() {
+            return Err(invalid(format!("a held hotkey cannot have a {name}")));
+        }
+        if matches!(second, Action::SecondScreen) || second.is_held_hotkey() {
+            return Err(invalid(format!("{name}: not a second action")));
+        }
+        second
+            .validate_draft()
+            .map_err(|e| invalid(format!("{name}: {e}")))?;
+    }
+    Ok(())
 }
 
 fn icon_is_valid(icon: &IconConfig) -> bool {

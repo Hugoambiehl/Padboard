@@ -80,6 +80,16 @@ export interface ButtonConfig {
 	 */
 	action: Action;
 	/**
+	 * Run when the button is held 500 ms (#36, `gestures.rs`). Never
+	 * with a hotkey in hold mode, never the second screen.
+	 */
+	longPress?: Action;
+	/**
+	 * Run on a second tap within 300 ms; the single tap then waits that
+	 * long. Same rules as `long_press`.
+	 */
+	doubleTap?: Action;
+	/**
 	 * Look while the button's state is active (microphone muted, recording,
 	 * current scene…). Absent fields keep the automatic look.
 	 */
@@ -311,6 +321,13 @@ export interface Hotkey {
 	 * typeshare cannot see: the editor gets the list of valid names at runtime.
 	 */
 	keys: string[];
+	/**
+	 * Hold mode (#36): the keys go down when the button is pressed and up
+	 * when it is released. Only on a button's own action, never a multi
+	 * action step nor a long press or double tap. Elsewhere (the editor's
+	 * test) it is pressed like any hotkey.
+	 */
+	hold?: boolean;
 }
 
 export enum KioskExitOrigin {
@@ -868,6 +885,12 @@ export type Edit =
 	action: Action;
 	replaceSubtitle?: string;
 }}
+	/** A second action (#36): long press or double tap; `None` removes it. */
+	| { type: "setGestureAction", params: {
+	buttonId: string;
+	gesture: SecondaryGesture;
+	action?: Action;
+}}
 	/** Look while active; `None` back to the automatic look. */
 	| { type: "setActiveLook", params: {
 	buttonId: string;
@@ -960,4 +983,10 @@ export type Message =
 	| { type: "screen:stop", payload: ScreenStopPayload }
 	/** Desktop → tablet: the second screen ended on the PC's side. */
 	| { type: "screen:stopped", payload: ScreenStoppedPayload };
+
+/** A button's second actions (#36). */
+export enum SecondaryGesture {
+	LongPress = "longPress",
+	DoubleTap = "doubleTap",
+}
 

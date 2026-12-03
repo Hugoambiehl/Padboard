@@ -12,7 +12,9 @@ use padboard_protocol::{Category, GridSize};
 use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
 
-use super::model::{ActiveLook, ButtonConfig, Config, IconConfig, PageConfig, ProfileConfig};
+use super::model::{
+    ActiveLook, ButtonConfig, Config, IconConfig, PageConfig, ProfileConfig, SecondaryGesture,
+};
 use super::new_id;
 use super::validate::{ConfigError, EditError};
 
@@ -111,6 +113,14 @@ pub enum Edit {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         replace_subtitle: Option<String>,
     },
+    /// A second action (#36): long press or double tap; `None` removes it.
+    #[serde(rename_all = "camelCase")]
+    SetGestureAction {
+        button_id: String,
+        gesture: SecondaryGesture,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        action: Option<Action>,
+    },
     /// Look while active; `None` back to the automatic look.
     #[serde(rename_all = "camelCase")]
     SetActiveLook {
@@ -134,6 +144,9 @@ impl Edit {
             // `checkpoint` after each choice in a list).
             Self::SetAction { button_id, .. } => Some(format!("action:{button_id}")),
             Self::SetActiveLook { button_id, .. } => Some(format!("look:{button_id}")),
+            Self::SetGestureAction {
+                button_id, gesture, ..
+            } => Some(format!("gesture:{button_id}:{gesture:?}")),
             _ => None,
         }
     }
@@ -500,6 +513,8 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
                         id: Some(folder_id.clone()),
                     }),
                     active_look: None,
+                    long_press: None,
+                    double_tap: None,
                 },
             )?;
             created = Some(folder_id);
@@ -528,6 +543,8 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
                     color,
                     action,
                     active_look: None,
+                    long_press: None,
+                    double_tap: None,
                 },
             )?;
             created = Some(id);
@@ -554,6 +571,17 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
             button.action = action;
             if let Some(subtitle) = replace_subtitle {
                 button.subtitle = Some(subtitle).filter(|s| !s.is_empty());
+            }
+        }
+        Edit::SetGestureAction {
+            button_id,
+            gesture,
+            action,
+        } => {
+            let button = button_mut(c, &button_id)?;
+            match gesture {
+                SecondaryGesture::LongPress => button.long_press = action,
+                SecondaryGesture::DoubleTap => button.double_tap = action,
             }
         }
         Edit::SetActiveLook { button_id, look } => {
@@ -1088,6 +1116,90 @@ mod tests {
             })
             .unwrap_err();
         assert_eq!(err.code, "invalidAction");
+    }
+
+    fn copy_button(e: &Editor) -> &ButtonConfig {
+        e.config().profiles[0].pages[0]
+            .buttons
+            .iter()
+            .find(|b| b.id == "copy")
+            .unwrap()
+    }
+
+    #[test]
+    fn second_actions_are_set_removed_and_undone() {
+        use padboard_actions::{Hotkey, Key};
+        let mut e = editor();
+        let lock = Action::Lock;
+        e.apply(Edit::SetGestureAction {
+            button_id: "copy".into(),
+            gesture: SecondaryGesture::LongPress,
+            action: Some(lock.clone()),
+        })
+        .unwrap();
+        e.apply(Edit::SetGestureAction {
+            button_id: "copy".into(),
+            gesture: SecondaryGesture::DoubleTap,
+            action: Some(Action::Hotkey(Hotkey::new([Key::KeyD]))),
+        })
+        .unwrap();
+        assert_eq!(copy_button(&e).long_press, Some(lock));
+        assert!(copy_button(&e).double_tap.is_some());
+        assert_eq!(e.config().active_layout().long_presses.len(), 1);
+
+        // Hold mode and second actions exclude each other.
+        let held = Action::Hotkey(Hotkey {
+            keys: vec![Key::KeyW],
+            hold: true,
+        });
+        let err = e
+            .apply(Edit::SetAction {
+                button_id: "copy".into(),
+                action: held.clone(),
+                replace_subtitle: None,
+            })
+            .unwrap_err();
+        assert_eq!(err.code, "invalidAction");
+        // Never the second screen, never a hold, as a second action.
+        for second in [Action::SecondScreen, held.clone()] {
+            let err = e
+                .apply(Edit::SetGestureAction {
+                    button_id: "copy".into(),
+                    gesture: SecondaryGesture::LongPress,
+                    action: Some(second),
+                })
+                .unwrap_err();
+            assert_eq!(err.code, "invalidAction");
+        }
+
+        e.apply(Edit::SetGestureAction {
+            button_id: "copy".into(),
+            gesture: SecondaryGesture::LongPress,
+            action: None,
+        })
+        .unwrap();
+        assert_eq!(copy_button(&e).long_press, None);
+        assert!(e.undo());
+        assert!(copy_button(&e).long_press.is_some());
+        // Removed both: the hold is allowed.
+        for gesture in [SecondaryGesture::LongPress, SecondaryGesture::DoubleTap] {
+            e.apply(Edit::SetGestureAction {
+                button_id: "copy".into(),
+                gesture,
+                action: None,
+            })
+            .unwrap();
+        }
+        e.apply(Edit::SetAction {
+            button_id: "copy".into(),
+            action: held,
+            replace_subtitle: None,
+        })
+        .unwrap();
+        // Absent fields are not written.
+        let json = serde_json::to_value(copy_button(&e)).unwrap();
+        assert!(json.get("longPress").is_none() && json.get("doubleTap").is_none());
+        assert_eq!(json["action"]["params"]["hold"], true);
     }
 
     #[test]
