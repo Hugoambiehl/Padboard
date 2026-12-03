@@ -90,6 +90,7 @@ const status: Snapshot = {
       ? { id: 1, deviceName: "Galaxy Tab A", transport: "usb", remembered: true }
       : null,
   screenDevices: [{ deviceId: "tab", name: "Galaxy Tab A", allowedAtMs: Date.now() - 86_400_000 }],
+  autoProfile: null,
   secondScreen:
     new URLSearchParams(location.search).get("screen") === "1"
       ? { clientId: 1, deviceName: "Galaxy Tab A" }

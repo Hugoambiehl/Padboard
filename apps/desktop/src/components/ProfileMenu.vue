@@ -3,13 +3,34 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { onClickOutside, onKeyStroke } from "@vueuse/core";
 import { AnimatePresence, motion } from "motion-v";
-import { Check, ChevronDown, Copy, MonitorUp, Pencil, Plus, Tablet, Trash2 } from "lucide-vue-next";
+import {
+  AppWindow,
+  Check,
+  ChevronDown,
+  Copy,
+  MonitorUp,
+  Pencil,
+  Plus,
+  Tablet,
+  Trash2,
+} from "lucide-vue-next";
 import TextPrompt from "./TextPrompt.vue";
+import ProfileAppsDialog from "./ProfileAppsDialog.vue";
 import { useEditor } from "../composables/useEditor";
+import { useStatus } from "../composables/useStatus";
 
 const { t } = useI18n();
-const { config, editedProfile, displayedProfile, editingDisplayed, editProfile, display, edit } =
-  useEditor();
+const { config, editedProfile, displayedProfile, editProfile, display, edit } = useEditor();
+const { snapshot } = useStatus();
+
+/** A profile shown because its application is in front (#39). */
+const auto = computed(() => snapshot.value?.autoProfile ?? null);
+/** The profile the tablets show right now. */
+const shownId = computed(() => auto.value?.profileId ?? displayedProfile.value?.id);
+const editingShown = computed(
+  () => !!editedProfile.value && editedProfile.value.id === shownId.value,
+);
+const appsOpen = ref(false);
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -17,6 +38,11 @@ onClickOutside(root, () => close());
 onKeyStroke("Escape", () => open.value && close());
 
 type Prompt = "create" | "duplicate" | "rename" | null;
+
+function openApps() {
+  close();
+  appsOpen.value = true;
+}
 const prompt = ref<Prompt>(null);
 const confirmDelete = ref(false);
 const profiles = computed(() => config.value?.profiles ?? []);
@@ -69,9 +95,10 @@ function ask(kind: Prompt) {
 // Deleting the displayed profile moves the tablets to the first remaining
 // one (the desktop decides; this only tells the user beforehand).
 const deleteConfirm = computed(() => {
-  const next = editingDisplayed.value
-    ? profiles.value.find((p) => p.id !== editedProfile.value?.id)
-    : undefined;
+  const next =
+    editedProfile.value?.id === displayedProfile.value?.id
+      ? profiles.value.find((p) => p.id !== editedProfile.value?.id)
+      : undefined;
   return next
     ? t("profiles.delete.confirmDisplayed", { name: next.name })
     : t("profiles.delete.confirm");
@@ -99,7 +126,7 @@ const promptInitial = computed(() => {
         {{ t("profiles.label") }}
         <strong class="max-w-48 truncate font-semibold">{{ editedProfile?.name }}</strong>
         <span
-          v-if="editingDisplayed"
+          v-if="editingShown"
           class="text-cat-teal"
           role="img"
           :title="t('profiles.displayed')"
@@ -136,8 +163,14 @@ const promptInitial = computed(() => {
               aria-hidden="true"
             />
             <span class="flex-1 truncate">{{ profile.name }}</span>
+            <AppWindow
+              v-if="profile.apps?.length"
+              :size="13"
+              class="shrink-0 text-muted-2"
+              :aria-label="t('profileApps.linked', { count: profile.apps.length })"
+            />
             <span
-              v-if="profile.id === displayedProfile?.id"
+              v-if="profile.id === shownId"
               class="shrink-0 text-cat-teal"
               role="img"
               :title="t('profiles.displayed')"
@@ -155,6 +188,15 @@ const promptInitial = computed(() => {
           </button>
           <button type="button" role="menuitem" class="menu-item" @click="ask('rename')">
             <Pencil :size="15" aria-hidden="true" />{{ t("profiles.rename.action") }}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item"
+            data-profile-apps-open
+            @click="openApps"
+          >
+            <AppWindow :size="15" aria-hidden="true" />{{ t("profileApps.action") }}
           </button>
           <button
             type="button"
@@ -180,8 +222,24 @@ const promptInitial = computed(() => {
         @close="prompt = null"
       />
     </div>
+    <ProfileAppsDialog
+      v-if="appsOpen && editedProfile"
+      :profile="editedProfile"
+      @close="appsOpen = false"
+    />
+    <span
+      v-if="auto"
+      class="flex max-w-72 items-center gap-1.5 truncate rounded-[10px] border border-accent/35 bg-accent/10 px-3 py-[7px] text-sm text-[#C9C1FF]"
+      :title="t('profileApps.autoHint')"
+      data-auto-profile
+    >
+      <AppWindow :size="15" class="shrink-0" aria-hidden="true" />
+      <span class="truncate">
+        {{ t("profileApps.auto", { profile: auto.profileName, app: auto.appName }) }}
+      </span>
+    </span>
     <button
-      v-if="!editingDisplayed && editedProfile"
+      v-if="!editingShown && editedProfile"
       type="button"
       class="flex items-center gap-2 rounded-[10px] border border-cat-teal/35 bg-cat-teal/10 px-3 py-[7px] text-sm text-[#9FEBD9] transition-colors hover:bg-cat-teal/20"
       :title="t('profiles.displayHint', { name: displayedProfile?.name ?? '' })"
