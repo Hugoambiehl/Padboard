@@ -13,6 +13,7 @@ mod auth;
 mod autostart;
 mod config;
 mod editor_service;
+mod gestures;
 mod help;
 mod identity;
 mod locale;
@@ -925,6 +926,7 @@ fn set_obs(
 async fn test_button(
     backend: tauri::State<'_, Backend>,
     button_id: String,
+    gesture: Option<config::SecondaryGesture>,
 ) -> Result<ActionOutcome, String> {
     let action = backend
         .editor
@@ -934,8 +936,12 @@ async fn test_button(
         .flat_map(|p| p.pages.iter().chain(&p.folders))
         .flat_map(|p| &p.buttons)
         .find(|b| b.id == button_id)
-        .map(|b| b.action.clone())
-        .ok_or_else(|| format!("no button {button_id:?}"))?;
+        .and_then(|b| match gesture {
+            None => Some(b.action.clone()),
+            Some(config::SecondaryGesture::LongPress) => b.long_press.clone(),
+            Some(config::SecondaryGesture::DoubleTap) => b.double_tap.clone(),
+        })
+        .ok_or_else(|| format!("no button {button_id:?} with that action"))?;
     // No tablet here: navigation steps do nothing.
     Ok(server::perform(&backend.server, action, None).await)
 }
@@ -1188,6 +1194,7 @@ pub fn run() {
                 handshaking: AtomicUsize::new(0),
                 pairing: AtomicUsize::new(0),
                 running: Mutex::default(),
+                holds: Arc::default(),
                 obs: OnceLock::new(),
                 sessions: Mutex::default(),
                 // Only the adb server may open USB connections (SECURITY.md),
@@ -1461,6 +1468,12 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 if let Some(backend) = app.try_state::<Backend>() {
                     backend.editor.flush();
+                    // A key held from a tablet never stays down.
+                    if let Some(executor) = backend.server.executor.get()
+                        && backend.server.holds.up_all(executor.as_ref())
+                    {
+                        tracing::info!("held keys released on exit");
+                    }
                 }
                 // The extended screen is never left attached.
                 #[cfg(windows)]

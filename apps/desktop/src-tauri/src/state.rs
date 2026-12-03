@@ -197,6 +197,8 @@ pub struct ActivityEntry {
     pub button_id: String,
     /// Button label at the time of the press, if the button exists.
     pub label: Option<String>,
+    /// Which of the button's actions ran (#36).
+    pub gesture: crate::gestures::Gesture,
     pub outcome: ActionOutcome,
 }
 
@@ -442,6 +444,7 @@ impl Snapshot {
             ServerEvent::ButtonPressed {
                 client_id,
                 button_id,
+                gesture,
                 outcome,
             } => {
                 let entry = ActivityEntry {
@@ -454,6 +457,7 @@ impl Snapshot {
                         .map(|c| c.device_name.clone()),
                     label: self.labels.get(&button_id).cloned(),
                     button_id,
+                    gesture,
                     outcome,
                 };
                 self.next_activity_id += 1;
@@ -578,6 +582,7 @@ mod tests {
             client_id: 1,
             // Same on every OS (the first demo button differs on Windows).
             button_id: "copy".into(),
+            gesture: crate::gestures::Gesture::Tap,
             outcome: ActionOutcome::Ok,
         });
         let entry = &s.activity[0];
@@ -594,6 +599,7 @@ mod tests {
             s.apply(ServerEvent::ButtonPressed {
                 client_id: 9,
                 button_id: format!("b{i}"),
+                gesture: crate::gestures::Gesture::Tap,
                 outcome: ActionOutcome::Ok,
             });
         }
