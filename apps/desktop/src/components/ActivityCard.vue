@@ -18,6 +18,9 @@ const { t, d } = useI18n();
         </span>
         <span class="min-w-0 flex-1 truncate font-medium">
           {{ a.label ?? t("activity.unknownButton", { id: a.buttonId }) }}
+          <span v-if="a.gesture !== 'tap'" class="ml-1.5 text-xs font-normal text-muted">
+            {{ t(`activity.gestures.${a.gesture}`) }}
+          </span>
         </span>
         <span class="hidden truncate text-xs text-muted sm:block">
           {{ a.deviceName ?? t("activity.unknownDevice") }}

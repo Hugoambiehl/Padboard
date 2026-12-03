@@ -213,6 +213,8 @@ export interface ActivityEntry {
   deviceName: string | null;
   buttonId: string;
   label: string | null;
+  /** Which of the button's actions ran (`gestures::Gesture`). */
+  gesture: "tap" | "longPress" | "doubleTap" | "hold";
   outcome: ActionOutcome;
 }
 

@@ -18,7 +18,13 @@ import type { Action, MultiStep } from "../../generated/types";
 // Edits one action; recursive for the steps of a multi action (which cannot
 // contain multi actions). `commit` tells the parent to close the undo entry
 // (a choice in a list), as opposed to typing (merged into one entry).
-const props = defineProps<{ action: Action; allowMulti?: boolean; testid?: string }>();
+const props = defineProps<{
+  action: Action;
+  allowMulti?: boolean;
+  /** A long press or double tap: never the second screen. */
+  secondary?: boolean;
+  testid?: string;
+}>();
 const emit = defineEmits<{
   change: [action: Action, commit: boolean];
   /** A program was picked: a label and an icon for the button. */
@@ -34,7 +40,9 @@ const { presets } = useLibrary();
 const secondScreen = computed(
   () =>
     props.action.type === "secondScreen" ||
-    (props.allowMulti && (presets.value ?? []).some((p) => p.id === "secondScreen")),
+    (props.allowMulti &&
+      !props.secondary &&
+      (presets.value ?? []).some((p) => p.id === "secondScreen")),
 );
 /** What this PC can do for the second screen (unavailable, mirror). */
 const secondScreenNote = computed(() =>

@@ -6,6 +6,7 @@ import IconPaths from "./IconPaths.vue";
 import IconPicker from "./IconPicker.vue";
 import ActionForm from "./ActionForm.vue";
 import ActiveLookEditor from "./ActiveLookEditor.vue";
+import GestureSettings from "./GestureSettings.vue";
 import DraftInput from "./DraftInput.vue";
 import { useEditor } from "../../composables/useEditor";
 import { useSelection } from "../../editor/selection";
@@ -340,6 +341,12 @@ async function addShortcut() {
           {{ t("folders.open") }}
         </button>
       </div>
+
+      <GestureSettings
+        v-if="button.action.type !== 'unsupported'"
+        :button="button"
+        @action="setAction"
+      />
 
       <ActiveLookEditor
         v-if="hasActiveState(button.action)"
