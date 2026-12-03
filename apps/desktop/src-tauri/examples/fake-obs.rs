@@ -3,7 +3,8 @@
 //! audio input, answering the requests Padboard sends.
 //!
 //! ```sh
-//! cargo run -p padboard-desktop --example fake-obs -- --port 4455 [--loading 4] Jeu Pause
+//! cargo run -p padboard-desktop --example fake-obs -- --port 4455 [--loading 4] \
+//!     [--source CamA --source CamB] Jeu Pause
 //! ```
 //!
 //! Scenes are given top-down, as OBS shows them (the first one is the
@@ -14,7 +15,14 @@
 //! (`not ready <type>` while loading) and `batch <n>` for each
 //! `RequestBatch`. Commands on stdin, one per line (scene names without
 //! spaces), each sent to the clients as OBS events: `create <scene>`,
-//! `rename <old> <new>`, `remove <scene>`.
+//! `rename <old> <new>`, `remove <scene>`, `toggle <scene> <source>` (its
+//! eye clicked in OBS), `add <scene> <source>` (a new, visible item, on
+//! top).
+//!
+//! `--source NAME` (repeated): every scene given holds these sources,
+//! top-down, the first one visible and the others hidden. Showing or
+//! hiding one (`SetSceneItemEnabled`) prints `item <scene> <source>
+//! <true|false>`.
 
 #![allow(clippy::print_stdout, clippy::print_stderr, clippy::unwrap_used)]
 
@@ -31,11 +39,15 @@ use tokio_tungstenite::tungstenite::Message as WsMessage;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const INPUT: &str = "Mic/Aux";
+static EMPTY: Vec<(u64, String, bool)> = Vec::new();
 
 #[derive(Debug, Default)]
 struct Obs {
     /// Top-down, as OBS shows them.
     scenes: Vec<String>,
+    /// The sources of each scene, top-down: id, source, visible.
+    items: std::collections::HashMap<String, Vec<(u64, String, bool)>>,
+    next_item: u64,
     current: Option<String>,
     /// Requests are refused with 207 until then.
     loaded_at: Option<Instant>,
@@ -48,6 +60,7 @@ async fn main() -> Result<()> {
     let mut port = 4455;
     let mut loading = 0;
     let mut scenes = Vec::new();
+    let mut sources = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--port" {
@@ -60,15 +73,27 @@ async fn main() -> Result<()> {
                 eprintln!("usage: fake-obs [--port N] [--loading SECONDS] [scene ...]");
                 std::process::exit(2);
             });
+        } else if arg == "--source" {
+            sources.push(args.next().unwrap_or_else(|| {
+                eprintln!("usage: fake-obs [--source NAME] [scene ...]");
+                std::process::exit(2);
+            }));
         } else {
             scenes.push(arg);
         }
     }
-    let obs: Shared = Arc::new(Mutex::new(Obs {
+    let mut obs = Obs {
         current: scenes.first().cloned(),
-        scenes,
         loaded_at: Some(Instant::now() + Duration::from_secs(loading)),
-    }));
+        ..Obs::default()
+    };
+    for scene in &scenes {
+        for (i, source) in sources.iter().enumerate() {
+            obs.add_item(scene, source, i == 0);
+        }
+    }
+    obs.scenes = scenes;
+    let obs: Shared = Arc::new(Mutex::new(obs));
     let (events, _) = broadcast::channel::<Value>(64);
 
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
@@ -101,6 +126,23 @@ async fn main() -> Result<()> {
     }
 }
 
+impl Obs {
+    /// Adds `source` on top of `scene`; returns its id.
+    fn add_item(&mut self, scene: &str, source: &str, visible: bool) -> u64 {
+        self.next_item += 1;
+        let id = self.next_item;
+        self.items
+            .entry(scene.to_owned())
+            .or_default()
+            .push((id, source.to_owned(), visible));
+        id
+    }
+
+    fn item(&mut self, scene: &str, id: u64) -> Option<&mut (u64, String, bool)> {
+        self.items.get_mut(scene)?.iter_mut().find(|i| i.0 == id)
+    }
+}
+
 /// Applies a stdin command; returns the event to send.
 fn command(obs: &Shared, line: &str) -> Option<Value> {
     let mut obs = obs.lock().unwrap();
@@ -122,13 +164,43 @@ fn command(obs: &Shared, line: &str) -> Option<Value> {
             if obs.current.as_deref() == Some(*old) {
                 obs.current = Some((*new).to_owned());
             }
+            if let Some(items) = obs.items.remove(*old) {
+                obs.items.insert((*new).to_owned(), items);
+            }
             (
                 "SceneNameChanged",
                 json!({ "oldSceneName": old, "sceneName": new }),
             )
         }
+        ["toggle", scene, source] => {
+            let item = obs
+                .items
+                .get_mut(*scene)?
+                .iter_mut()
+                .find(|i| i.1 == *source)?;
+            item.2 = !item.2;
+            (
+                "SceneItemEnableStateChanged",
+                json!({ "sceneName": scene, "sceneItemId": item.0, "sceneItemEnabled": item.2 }),
+            )
+        }
+        ["add", scene, source] => {
+            if !obs.scenes.iter().any(|s| s == scene) {
+                return None;
+            }
+            let id = obs.add_item(scene, source, true);
+            // OBS puts a new item on top.
+            if let Some(items) = obs.items.get_mut(*scene) {
+                items.rotate_right(1);
+            }
+            (
+                "SceneItemCreated",
+                json!({ "sceneName": scene, "sourceName": source, "sceneItemId": id, "sceneItemIndex": 0 }),
+            )
+        }
         ["remove", name] => {
             obs.scenes.retain(|s| s != name);
+            obs.items.remove(*name);
             (
                 "SceneRemoved",
                 json!({ "sceneName": name, "isGroup": false }),
@@ -254,6 +326,53 @@ fn request(obs: &Shared, d: &Value) -> (Value, Option<Value>) {
             } else {
                 None
             }
+        }
+        // Bottom-up, like OBS (index 0 at the bottom).
+        "GetSceneItemList" => obs
+            .items
+            .get(data["sceneName"].as_str().unwrap_or_default())
+            .or_else(|| {
+                obs.scenes
+                    .iter()
+                    .any(|s| data["sceneName"] == s.as_str())
+                    .then_some(&EMPTY)
+            })
+            .map(|items| {
+                let list: Vec<Value> = items
+                    .iter()
+                    .rev()
+                    .enumerate()
+                    .map(|(index, (id, source, visible))| {
+                        json!({ "sceneItemId": id, "sceneItemIndex": index, "sourceName": source, "sceneItemEnabled": visible, "isGroup": false })
+                    })
+                    .collect();
+                json!({ "sceneItems": list })
+            }),
+        "GetSceneItemId" => obs
+            .items
+            .get(data["sceneName"].as_str().unwrap_or_default())
+            .and_then(|items| items.iter().find(|i| data["sourceName"] == i.1.as_str()))
+            .map(|(id, _, _)| json!({ "sceneItemId": id })),
+        "GetSceneItemEnabled" => {
+            let scene = data["sceneName"].as_str().unwrap_or_default();
+            let id = data["sceneItemId"].as_u64().unwrap_or_default();
+            obs.item(scene, id)
+                .map(|i| json!({ "sceneItemEnabled": i.2 }))
+        }
+        "SetSceneItemEnabled" => {
+            let scene = data["sceneName"].as_str().unwrap_or_default().to_owned();
+            let id = data["sceneItemId"].as_u64().unwrap_or_default();
+            let enabled = data["sceneItemEnabled"].as_bool().unwrap_or(false);
+            obs.item(&scene, id).map(|item| {
+                item.2 = enabled;
+                println!("item {scene} {} {enabled}", item.1);
+                event = Some(json!({ "op": 5, "d": {
+                    "eventType": "SceneItemEnableStateChanged",
+                    "eventIntent": 128,
+                    "eventData": { "sceneName": scene, "sceneItemId": id, "sceneItemEnabled": enabled },
+                }}));
+                json!({})
+            })
         }
         _ => None,
     };
