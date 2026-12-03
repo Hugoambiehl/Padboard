@@ -3035,6 +3035,34 @@ except where said. Keep the test folder's `app.log`.
 Afterwards: these buttons are in the test folder only, deleted with it
 in 31.5.
 
+## 33. 0.6: pick an installed application (#47)
+
+« Application… » lists the Start menu's applications (desktop programs
+and Microsoft Store apps, from `shell:AppsFolder`) with their icons; the
+button gets the application's name and starts it through
+`shell:AppsFolder\<id>`. Option: bring it to the front when it is
+already running. Same session as 31 and 32 (branch build in **system**
+test mode); *Tester l'action* is enough, except where said. Before the
+app, from a terminal in the repo: `cargo run -p padboard-actions
+--example apps` prints every entry (name, target, icon size) and how
+long the list took.
+
+| Check | Do | Expect |
+|---|---|---|
+| List | Drag *Lancer une application* onto an empty cell; **Application…** | A dialog with the Start menu's applications in alphabetical order, each with its own icon (sharp, transparent background, not a black square); no uninstallers, help files or web links; it opens within ~2 s (`--example apps` gave the time) |
+| Search | Type `calc`, then `edit` | Calculatrice only; then the text editors (accents ignored: `editeur` finds « Éditeur ») |
+| Store app | Pick **Calculatrice**, *Tester l'action* | The button is named « Calculatrice », icon *Calculator*; the field shows `shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`; Calculator opens |
+| Desktop program | Same with a program installed for all users (e.g. Notepad++, 7-Zip, VLC, OBS) | Named after it, starts; the field shows `shell:AppsFolder\{…}\…\x.exe` or an id |
+| Browse | **Application…** → *Parcourir…* | The old file dialog (Start menu's `Programs`, `.exe` / `.lnk`) |
+| Front, Store app | Calculatrice button: tick « Si elle est déjà ouverte, l'afficher au premier plan »; Calculator open behind another window, then minimized; press **from the tablet** each time | Calculator comes to the front (restored when minimized), no second Calculator; `app.log`: *brought the running application forward* `done=true` |
+| Front, program | Same with Notepad++ (or the program of the previous row), from the tablet | Its window comes forward, no second instance |
+| Front, closed | Close it, press again | It starts (nothing found, opened as usual) |
+| Front, a `.exe` | A button made with *Parcourir…* on an `.exe`, the option ticked, program open, from the tablet | Its window comes forward |
+| Front, no focus steal | While Padboard's own window has the focus, press from the tablet | The application comes forward; if Windows refuses, its taskbar button flashes (`done=false`): note which |
+
+Afterwards: these buttons are in the test folder only, deleted with it
+in 31.5.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
