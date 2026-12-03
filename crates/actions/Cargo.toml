@@ -23,6 +23,9 @@ evdev = "0.13.2"
 # pipewire-pulse): no libpulse needed to build or run.
 pulseaudio = "0.3.2"
 # MPRIS media players over the session bus. 5.x: 6.x needs Rust 1.89.
+# The X11 foreground window (#39): pure Rust, errors as values (Xlib's
+# error handler is process-wide and GTK's own).
+x11rb = { version = "0.14.0", default-features = false }
 zbus = { version = "5.19.0", default-features = false, features = ["blocking-api", "async-io"] }
 
 [target."cfg(windows)".dependencies]
@@ -36,6 +39,7 @@ windows = { version = "0.62.2", features = [
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Environment",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Shutdown",
     "Win32_System_Threading",
     "Win32_System_Variant",
