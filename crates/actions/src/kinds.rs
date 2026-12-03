@@ -180,3 +180,81 @@ pub enum ObsSourceMode {
 
 /// Longest scene, input, page or folder name referenced by an action.
 pub const MAX_ACTION_NAME: usize = 256;
+
+/// An HTTP request (#37, desktop app): Home Assistant, Voicemeeter's
+/// remote API, a webhook… A status outside 200–299 fails.
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpAction {
+    pub method: HttpMethod,
+    /// `http://` or `https://`.
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub headers: Vec<HttpHeader>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// None: [`HTTP_DEFAULT_TIMEOUT_MS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u32>,
+}
+
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum HttpMethod {
+    Get,
+    Post,
+    Put,
+    Patch,
+    Delete,
+}
+
+/// One header: its value in the action, or, for a secret (a token), only
+/// the id of the value the desktop keeps apart (`secrets.json`,
+/// owner-only, never shown again).
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpHeader {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret_id: Option<String>,
+}
+
+pub const HTTP_DEFAULT_TIMEOUT_MS: u32 = 5_000;
+pub const HTTP_MAX_TIMEOUT_MS: u32 = 30_000;
+pub const MAX_HTTP_URL: usize = 2048;
+pub const MAX_HTTP_HEADERS: usize = 16;
+pub const MAX_HTTP_HEADER: usize = 4096;
+/// Longest request body, in bytes.
+pub const MAX_HTTP_BODY: usize = 64 * 1024;
+
+/// A program run with its arguments (#37, desktop app): no shell, so no
+/// quoting, globbing or variables. Runs only once approved on the PC
+/// (the desktop keeps the approved commands); its output goes to the
+/// log, never to the tablet. A non-zero exit code fails.
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandAction {
+    /// A path, or a name looked up in `PATH`.
+    pub program: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+    /// Working directory (none: the user's home folder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    /// How long the press waits for its end (none:
+    /// [`COMMAND_DEFAULT_TIMEOUT_MS`]); past it, it is left running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u32>,
+}
+
+pub const COMMAND_DEFAULT_TIMEOUT_MS: u32 = 30_000;
+pub const COMMAND_MAX_TIMEOUT_MS: u32 = 600_000;
+pub const MAX_COMMAND_ARGS: usize = 64;
+/// Longest program, argument or folder, in bytes.
+pub const MAX_COMMAND_PART: usize = 4096;

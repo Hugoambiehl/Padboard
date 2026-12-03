@@ -53,6 +53,13 @@ export type Action =
 	| { type: "navigate", params: NavigateAction }
 	| { type: "multi", params: MultiAction }
 	| { type: "obs", params: ObsAction }
+	/** An HTTP request (#37), run by the desktop app. */
+	| { type: "http", params: HttpAction }
+	/**
+	 * A program with its arguments, no shell (#37), run by the desktop
+	 * app once approved on the PC.
+	 */
+	| { type: "command", params: CommandAction }
 	/**
 	 * Show the PC on the tablet that pressed it (second screen, #20). Run
 	 * by the desktop app; never a step of a multi action.
@@ -135,6 +142,25 @@ export interface ButtonView {
 	unavailable: boolean;
 	/** Short tag in the corner, e.g. "REC", "EN DIRECT". Already localized. */
 	badge?: string;
+}
+
+/**
+ * A program run with its arguments (#37, desktop app): no shell, so no
+ * quoting, globbing or variables. Runs only once approved on the PC
+ * (the desktop keeps the approved commands); its output goes to the
+ * log, never to the tablet. A non-zero exit code fails.
+ */
+export interface CommandAction {
+	/** A path, or a name looked up in `PATH`. */
+	program: string;
+	args?: string[];
+	/** Working directory (none: the user's home folder). */
+	cwd?: string;
+	/**
+	 * How long the press waits for its end (none:
+	 * [`COMMAND_DEFAULT_TIMEOUT_MS`]); past it, it is left running.
+	 */
+	timeoutMs?: number;
 }
 
 export interface GridSize {
@@ -328,6 +354,39 @@ export interface Hotkey {
 	 * test) it is pressed like any hotkey.
 	 */
 	hold?: boolean;
+}
+
+export enum HttpMethod {
+	Get = "GET",
+	Post = "POST",
+	Put = "PUT",
+	Patch = "PATCH",
+	Delete = "DELETE",
+}
+
+/**
+ * One header: its value in the action, or, for a secret (a token), only
+ * the id of the value the desktop keeps apart (`secrets.json`,
+ * owner-only, never shown again).
+ */
+export interface HttpHeader {
+	name: string;
+	value?: string;
+	secretId?: string;
+}
+
+/**
+ * An HTTP request (#37, desktop app): Home Assistant, Voicemeeter's
+ * remote API, a webhook… A status outside 200–299 fails.
+ */
+export interface HttpAction {
+	method: HttpMethod;
+	/** `http://` or `https://`. */
+	url: string;
+	headers?: HttpHeader[];
+	body?: string;
+	/** None: [`HTTP_DEFAULT_TIMEOUT_MS`]. */
+	timeoutMs?: number;
 }
 
 export enum KioskExitOrigin {

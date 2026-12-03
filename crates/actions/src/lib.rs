@@ -62,6 +62,11 @@ pub enum Action {
     Navigate(NavigateAction),
     Multi(MultiAction),
     Obs(ObsAction),
+    /// An HTTP request (#37), run by the desktop app.
+    Http(HttpAction),
+    /// A program with its arguments, no shell (#37), run by the desktop
+    /// app once approved on the PC.
+    Command(CommandAction),
     /// Show the PC on the tablet that pressed it (second screen, #20). Run
     /// by the desktop app; never a step of a multi action.
     SecondScreen,
@@ -84,6 +89,8 @@ impl Action {
             Self::Navigate(_) => "navigate",
             Self::Multi(_) => "multi",
             Self::Obs(_) => "obs",
+            Self::Http(_) => "http",
+            Self::Command(_) => "command",
             Self::SecondScreen => "secondScreen",
             Self::Unsupported(_) => "unsupported",
         }
@@ -214,6 +221,8 @@ impl Action {
                     Ok(())
                 }
             }
+            Self::Http(h) => check_http(h, draft),
+            Self::Command(c) => check_command(c, draft),
             // Kept in the configuration (a draft), refused when pressed.
             Self::Unsupported(_) if draft => Ok(()),
             Self::Unsupported(u) => Err(ActionError::NotSupportedByThisVersion(u.kind.clone())),
@@ -435,6 +444,91 @@ pub(crate) fn log_outcome(action: &Action, result: &Result<(), ActionError>) {
     }
 }
 
+fn check_http(h: &HttpAction, draft: bool) -> Result<(), ActionError> {
+    let invalid = |m: String| Err(ActionError::Invalid(m));
+    let url = h.url.trim();
+    if url.len() > MAX_HTTP_URL {
+        return invalid(format!("URL longer than {MAX_HTTP_URL} bytes"));
+    }
+    if url.is_empty() {
+        if !draft {
+            return invalid("no URL".into());
+        }
+    } else if !draft && !(url.starts_with("http://") || url.starts_with("https://")) {
+        return invalid("the URL must start with http:// or https://".into());
+    }
+    if url.chars().any(char::is_control) {
+        return invalid("the URL contains a control character".into());
+    }
+    if h.headers.len() > MAX_HTTP_HEADERS {
+        return invalid(format!("more than {MAX_HTTP_HEADERS} headers"));
+    }
+    for (i, header) in h.headers.iter().enumerate() {
+        let n = i + 1;
+        let name_ok = !header.name.is_empty()
+            && header.name.len() <= 256
+            && header
+                .name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b));
+        if !name_ok && !(draft && header.name.is_empty()) {
+            return invalid(format!("header {n} has an invalid name"));
+        }
+        if let Some(value) = &header.value
+            && (value.len() > MAX_HTTP_HEADER || value.contains(['\r', '\n', '\0']))
+        {
+            return invalid(format!("header {n} has an invalid value"));
+        }
+        match (&header.value, &header.secret_id) {
+            (Some(_), Some(_)) => {
+                return invalid(format!("header {n} has both a value and a secret"));
+            }
+            (None, None) if !draft => return invalid(format!("header {n} has no value")),
+            (_, Some(id)) if id.is_empty() || id.len() > 64 => {
+                return invalid(format!("header {n} has an invalid secret"));
+            }
+            _ => {}
+        }
+    }
+    if h.body.as_ref().is_some_and(|b| b.len() > MAX_HTTP_BODY) {
+        return invalid(format!("body longer than {MAX_HTTP_BODY} bytes"));
+    }
+    if h.timeout_ms
+        .is_some_and(|t| !(100..=HTTP_MAX_TIMEOUT_MS).contains(&t))
+    {
+        return invalid(format!("timeout not within 100–{HTTP_MAX_TIMEOUT_MS} ms"));
+    }
+    Ok(())
+}
+
+fn check_command(c: &CommandAction, draft: bool) -> Result<(), ActionError> {
+    let invalid = |m: String| Err(ActionError::Invalid(m));
+    let part_ok = |p: &str| p.len() <= MAX_COMMAND_PART && !p.contains('\0');
+    if c.program.trim().is_empty() && !(draft && c.program.is_empty()) {
+        return invalid("no program".into());
+    }
+    if !part_ok(&c.program) {
+        return invalid("invalid program".into());
+    }
+    if c.args.len() > MAX_COMMAND_ARGS {
+        return invalid(format!("more than {MAX_COMMAND_ARGS} arguments"));
+    }
+    if let Some(i) = c.args.iter().position(|a| !part_ok(a)) {
+        return invalid(format!("argument {} is invalid", i + 1));
+    }
+    if c.cwd.as_deref().is_some_and(|d| !part_ok(d)) {
+        return invalid("invalid working folder".into());
+    }
+    if c.timeout_ms
+        .is_some_and(|t| !(100..=COMMAND_MAX_TIMEOUT_MS).contains(&t))
+    {
+        return invalid(format!(
+            "timeout not within 100–{COMMAND_MAX_TIMEOUT_MS} ms"
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -538,6 +632,83 @@ mod tests {
         assert!(
             matches!(multi.validate_draft(), Err(ActionError::Invalid(m)) if m.contains("holds"))
         );
+    }
+
+    #[test]
+    fn http_and_command_actions_round_trip_and_are_bounded() {
+        let http: Action = serde_json::from_value(serde_json::json!({
+            "type": "http",
+            "params": {"method": "POST", "url": "http://homeassistant.local:8123/api/services/light/toggle",
+                "headers": [{"name": "Authorization", "secretId": "abc"},
+                            {"name": "Content-Type", "value": "application/json"}],
+                "body": "{}"}
+        }))
+        .unwrap();
+        assert!(http.validate().is_ok());
+        let json = serde_json::to_value(&http).unwrap();
+        assert_eq!(
+            serde_json::from_value::<Action>(json.clone()).unwrap(),
+            http
+        );
+        assert_eq!(
+            json["params"]["headers"][0],
+            serde_json::json!({"name": "Authorization", "secretId": "abc"})
+        );
+
+        let Action::Http(base) = http else {
+            unreachable!()
+        };
+        let bad = |change: &dyn Fn(&mut HttpAction)| {
+            let mut h = base.clone();
+            change(&mut h);
+            Action::Http(h).validate().is_err()
+        };
+        assert!(bad(&|h| h.url = "ftp://x".into()));
+        assert!(bad(&|h| h.url = String::new()));
+        assert!(bad(&|h| h.headers[1].value = Some("a\r\nX: y".into())));
+        assert!(bad(&|h| h.headers[1].name = "Bad Name".into()));
+        assert!(
+            bad(&|h| h.headers[0].value = Some("x".into())),
+            "value and secret"
+        );
+        assert!(bad(&|h| h.headers[1].value = None), "no value");
+        assert!(bad(&|h| h.timeout_ms = Some(60_000)));
+        assert!(bad(&|h| h.body = Some("x".repeat(MAX_HTTP_BODY + 1))));
+        // Being set up: empty URL and header accepted in a draft only.
+        let draft = Action::Http(HttpAction {
+            url: String::new(),
+            headers: vec![HttpHeader {
+                name: String::new(),
+                value: None,
+                secret_id: None,
+            }],
+            ..base.clone()
+        });
+        assert!(draft.validate_draft().is_ok() && draft.validate().is_err());
+
+        let command = Action::Command(CommandAction {
+            program: "C:\\Tools\\vm.exe".into(),
+            args: vec!["-I".into(), "a b".into()],
+            cwd: None,
+            timeout_ms: Some(1_000),
+        });
+        assert!(command.validate().is_ok());
+        let json = serde_json::to_value(&command).unwrap();
+        assert_eq!(serde_json::from_value::<Action>(json).unwrap(), command);
+        let empty = Action::Command(CommandAction {
+            program: String::new(),
+            args: vec![],
+            cwd: None,
+            timeout_ms: None,
+        });
+        assert!(empty.validate_draft().is_ok() && empty.validate().is_err());
+        let nul = Action::Command(CommandAction {
+            program: "echo".into(),
+            args: vec!["a\0b".into()],
+            cwd: None,
+            timeout_ms: None,
+        });
+        assert!(nul.validate_draft().is_err());
     }
 
     #[test]
