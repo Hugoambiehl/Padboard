@@ -62,7 +62,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
     <p v-else-if="!snapshot" class="p-5 text-sm text-muted">{{ t("app.loading") }}</p>
     <template v-else>
       <EditorView v-show="view === 'editor'" />
-      <div v-if="view === 'connections'" class="min-h-0 flex-1 overflow-y-auto">
+      <div v-if="view === 'connections'" class="relative min-h-0 flex-1 overflow-y-auto">
         <ConnectionsView :snapshot="snapshot" @back="view = 'editor'" @pair="pairingOpen = true" />
       </div>
       <PairingDialog

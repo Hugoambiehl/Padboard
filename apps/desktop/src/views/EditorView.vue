@@ -28,11 +28,20 @@ const presetIcons = ref<Record<string, string[]>>({});
 </script>
 
 <template>
+  <!-- Each scrolling pane is positioned: an absolutely positioned element
+       inside (the hotkey editor's sr-only label) is then held and clipped
+       by its pane. Without it its containing block was the page, and below
+       the window it made the whole page scroll (a blank strip at the
+       bottom, Windows test plan 31–35). -->
   <div class="flex min-h-0 flex-1">
-    <aside class="w-[280px] shrink-0 overflow-y-auto border-r border-line bg-surface px-4 py-5">
+    <aside
+      class="relative w-[280px] shrink-0 overflow-y-auto border-r border-line bg-surface px-4 py-5"
+    >
       <ActionLibrary @icons="presetIcons = $event" />
     </aside>
-    <main class="flex min-w-0 flex-1 flex-col items-center gap-5 overflow-y-auto px-8 py-7">
+    <main
+      class="relative flex min-w-0 flex-1 flex-col items-center gap-5 overflow-y-auto px-8 py-7"
+    >
       <p v-if="!editedProfile" class="text-sm text-muted">{{ t("app.loading") }}</p>
       <template v-else>
         <div class="flex w-full max-w-[820px] flex-wrap items-center justify-between gap-3">
@@ -54,7 +63,7 @@ const presetIcons = ref<Record<string, string[]>>({});
       </template>
     </main>
     <aside
-      class="w-[340px] shrink-0 overflow-y-auto border-l border-line bg-surface px-[22px] py-6"
+      class="relative w-[340px] shrink-0 overflow-y-auto border-l border-line bg-surface px-[22px] py-6"
     >
       <ButtonInspector v-if="editedProfile" />
     </aside>
