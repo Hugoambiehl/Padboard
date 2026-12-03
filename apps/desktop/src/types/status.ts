@@ -202,10 +202,24 @@ export interface UsbStatus {
   adbChosen: boolean;
 }
 
-export type ActionErrorCode = "invalid" | "unsupported" | "unavailable" | "failed";
+export type ActionErrorCode =
+  | "invalid"
+  | "unsupported"
+  | "unavailable"
+  | "failed"
+  | "newerVersion"
+  | "notApproved"
+  | "httpStatus";
 
 export type ActionOutcome =
-  { status: "ok" } | { status: "error"; code: ActionErrorCode; detail: string };
+  | { status: "ok" }
+  | {
+      status: "error";
+      code: ActionErrorCode;
+      detail: string;
+      /** The status an HTTP request answered ("404 Not Found"), never the address. */
+      httpStatus?: string;
+    };
 
 export interface ActivityEntry {
   id: number;

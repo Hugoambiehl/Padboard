@@ -494,6 +494,10 @@ pub enum ActionOutcome {
         /// What the tablet shows beyond `action_failed`, if anything.
         #[serde(skip)]
         reason: Option<ErrorReason>,
+        /// The status an HTTP request answered (`404 Not Found`), shown by
+        /// the UI; never the address.
+        #[serde(rename = "httpStatus", skip_serializing_if = "Option::is_none")]
+        http_status: Option<String>,
     },
 }
 
@@ -504,12 +508,17 @@ impl ActionOutcome {
             ActionError::Unsupported { .. } => "unsupported",
             ActionError::Unavailable(_) => "unavailable",
             ActionError::NotSupportedByThisVersion(_) => "newerVersion",
+            ActionError::HttpStatus(_) => "httpStatus",
             _ => "failed",
         };
         Self::Error {
             code: code.to_owned(),
             detail: e.to_string(),
             reason: None,
+            http_status: match e {
+                ActionError::HttpStatus(status) => Some(status.clone()),
+                _ => None,
+            },
         }
     }
 }
@@ -1763,6 +1772,7 @@ async fn confirm_second_screen(
             code: "failed".to_owned(),
             detail: "second screen refused on the PC".to_owned(),
             reason: Some(ErrorReason::ScreenRefused),
+            http_status: None,
         });
     }
     if verified {
@@ -1827,12 +1837,14 @@ pub async fn perform(
             code,
             detail,
             reason,
+            http_status,
         } = perform_step(ctx, step.action, outbox).await
         {
             return ActionOutcome::Error {
                 code,
                 detail: format!("step {}: {detail}", i + 1),
                 reason,
+                http_status,
             };
         }
         if step.delay_ms > 0 {
@@ -1893,6 +1905,7 @@ async fn perform_step(
                     code: "notApproved".to_owned(),
                     detail: "this command has not been approved on the PC yet".to_owned(),
                     reason: None,
+                    http_status: None,
                 };
             }
             if ctx.simulated {
@@ -1911,6 +1924,7 @@ async fn perform_step(
                 code: "notApproved".to_owned(),
                 detail: "this program from a pack has not been approved on the PC yet".to_owned(),
                 reason: None,
+                http_status: None,
             }
         }
         Action::Obs(obs) => {
@@ -1954,6 +1968,7 @@ pub async fn execute(ctx: &ServerContext, action: Action) -> ActionOutcome {
             code: "unavailable".to_owned(),
             detail: "the action executor is still starting".to_owned(),
             reason: None,
+            http_status: None,
         };
     };
     match tokio::task::spawn_blocking(move || executor.execute(&action)).await {
@@ -1963,6 +1978,7 @@ pub async fn execute(ctx: &ServerContext, action: Action) -> ActionOutcome {
             code: "failed".to_owned(),
             detail: format!("action task crashed: {join_error}"),
             reason: None,
+            http_status: None,
         },
     }
 }
@@ -2123,6 +2139,27 @@ mod tests {
     use crate::auth::PairingView;
 
     type Client = WebSocketStream<MaybeTlsStream<TcpStream>>;
+
+    #[test]
+    fn an_http_status_reaches_the_ui_without_the_address() {
+        let outcome = ActionOutcome::from_error(&ActionError::HttpStatus("404 Not Found".into()));
+        assert_eq!(
+            serde_json::to_value(&outcome).unwrap(),
+            serde_json::json!({
+                "status": "error",
+                "code": "httpStatus",
+                "detail": "the server answered 404 Not Found",
+                "httpStatus": "404 Not Found",
+            })
+        );
+        let other = ActionOutcome::from_error(&ActionError::Failed("x".into()));
+        assert!(
+            serde_json::to_value(&other)
+                .unwrap()
+                .get("httpStatus")
+                .is_none()
+        );
+    }
 
     #[derive(Debug, Default)]
     struct FakeExecutor {

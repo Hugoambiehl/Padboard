@@ -309,6 +309,10 @@ pub enum ActionError {
     /// The action was attempted but the system call failed.
     #[error("action failed: {0}")]
     Failed(String),
+    /// An HTTP request answered a status outside 200–299: the status alone
+    /// (`404 Not Found`), never the address.
+    #[error("the server answered {0}")]
+    HttpStatus(String),
     /// Written by a newer Padboard ([`Action::Unsupported`]): its kind.
     #[error("action `{0}` is not supported by this version of Padboard")]
     NotSupportedByThisVersion(String),

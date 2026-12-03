@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { outcomeError } from "../../editor/outcomeText";
 import { Ban, MoreHorizontal, Play, Plus } from "lucide-vue-next";
 import IconPaths from "./IconPaths.vue";
 import IconPicker from "./IconPicker.vue";
@@ -143,7 +144,7 @@ async function runTest() {
       test.value = "ok";
     } else {
       test.value = "error";
-      testError.value = t(`activity.errors.${outcome.code}`);
+      testError.value = outcomeError(t, outcome);
     }
   } catch (e) {
     test.value = "error";

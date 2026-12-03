@@ -3021,7 +3021,7 @@ where said.
 |---|---|---|
 | Library | *Bibliothèque*: « Requête HTTP » and « Commande » | Both listed, with their icons |
 | GET | A button « Requête HTTP », method GET, address `https://example.org/`, *Tester l'action* | « Action exécutée »; `padboard.log`: *HTTP action sent* `status=200 OK`, `url=https://example.org/` |
-| Error | Address `https://example.org/nothing-here?token=abc`, *Tester* | Error « Échec de l'action » (tooltip: `… answered 404 Not Found`); `abc` nowhere in `padboard.log` |
+| Error | Address `https://example.org/nothing-here?token=abc`, *Tester* | « La requête a répondu 404 Not Found » on the button and in the activity card (rc.2; rc.1 said « Échec de l'action »), never the address; `abc` nowhere in `padboard.log` |
 | Unreachable | Address `http://127.0.0.1:9/`, *Tester* | « Fonction système indisponible » within ~1 s (`cannot reach`) |
 | Secret | Add a header `Authorization`, click the key, type `Bearer test-secret-123`, Tab | Field shows « •••••• (enregistrée) »; `profiles.json` (`%APPDATA%\io.github.hugoambiehl.padboard\`) has a `secretId`, not the value; `secrets.json` has it; `test-secret` nowhere in `padboard.log` |
 | Command, not approved | A button « Commande », program `notepad.exe`, one argument `C:\Windows\win.ini` | Orange card « Une commande de ce bouton n'est pas encore approuvée… »; *Tester*: « Commande pas encore approuvée sur le PC »; Notepad does not open |
