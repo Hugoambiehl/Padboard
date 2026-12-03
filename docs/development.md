@@ -84,11 +84,14 @@ cargo run -p padboard-desktop --example fake-tablet -- forget            # drop 
 list, for the OBS settings of the connections view:
 
 ```sh
-cargo run -p padboard-desktop --example fake-obs -- --port 4455 Jeu Pause
+cargo run -p padboard-desktop --example fake-obs -- --port 4455 --source CamA --source CamB Jeu Pause
 ```
 
-Then type `create <scene>`, `rename <old> <new>` or `remove <scene>` to send
-the matching OBS event.
+`--source NAME` puts that source in every scene (top-down, the first one
+visible), for the *Show / hide a source* buttons. Then type
+`create <scene>`, `rename <old> <new>`, `remove <scene>`,
+`toggle <scene> <source>` (its eye clicked in OBS) or
+`add <scene> <source>` to send the matching OBS event.
 
 Actions alone, without the app:
 

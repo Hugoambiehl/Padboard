@@ -233,6 +233,21 @@ add/adjust round-trip serialization tests.
   arrive after `Connected`, issue #13); a scene collection change asks
   them again. e2e: `e2e/obs` with the `fake-obs` example
   (`PADBOARD_TEST_OBS=1`: the real client in simulated test mode).
+  **Show / hide a source** (#77, `ObsCommand::SourceVisibility`: `scene`,
+  `target` = source, `mode` show / hide / toggle, none = toggle): each
+  press asks `GetSceneItemId` (never cached), toggle reads
+  `GetSceneItemEnabled`, then `SetSceneItemEnabled`; a source not in the
+  scene is refused by name. The session subscribes to scene item events
+  (128) and keeps every scene's items (`ObsState.scene_items`, one
+  `GetSceneItemList` batch after `GetSceneList`, one scene asked again on
+  `SceneItemCreated` / `SceneItemListReindexed`); the button is active
+  with « Visible » while the first item of that source is shown, dimmed
+  when the scene or source is gone. Sources inside groups are not
+  offered. OBS is not installed on the dev PC: for the isolated OBS,
+  `apt-get download` obs-studio, libobs0t64, obs-plugins and its Qt6
+  libraries into the scratchpad and run it from there
+  (`LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`, `OBS_PLUGINS_PATH`,
+  `OBS_PLUGINS_DATA_PATH`).
 - Discord only via its global shortcuts (no RPC).
 
 ## Design
