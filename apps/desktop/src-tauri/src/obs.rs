@@ -6,16 +6,16 @@
 //! connects when OBS is enabled in the settings, retries every few seconds
 //! while OBS is closed, waits for OBS to finish starting before asking
 //! anything (see [`session`]), publishes what the buttons show (current scene,
-//! recording, streaming, muted inputs) and runs the requests of OBS buttons.
+//! recording, streaming, muted inputs, visible sources) and runs the requests of OBS buttons.
 //! While it is not connected, OBS buttons are unavailable (dimmed).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use futures_util::{SinkExt, StreamExt};
-use padboard_actions::{ObsAction, ObsCommand};
+use padboard_actions::{ObsAction, ObsCommand, ObsSourceMode};
 use padboard_protocol::REDACTED;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -45,8 +45,9 @@ const NOT_READY: u64 = 207;
 const TIMEOUT: Duration = Duration::from_secs(3);
 /// How long a closing connection waits for OBS's own close frame.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
-/// Config (scene collection changes), scenes, inputs and outputs events.
-const EVENT_SUBSCRIPTIONS: u32 = 2 | 4 | 8 | 64;
+/// Config (scene collection changes), scenes, inputs, outputs and scene
+/// items (sources shown or hidden, #77) events.
+const EVENT_SUBSCRIPTIONS: u32 = 2 | 4 | 8 | 64 | 128;
 /// What the state starts from; asked again when the scene collection
 /// changes (its scenes and inputs replace the previous ones).
 const INITIAL_REQUESTS: [&str; 5] = [
@@ -108,6 +109,63 @@ pub struct ObsState {
     /// For the editor's pickers.
     pub scenes: Vec<String>,
     pub inputs: Vec<String>,
+    /// The sources of each scene, top-down as OBS shows them
+    /// (`GetSceneItemList`, then events). A scene of `scenes` missing here
+    /// has not been read yet. Sources inside a group are not listed.
+    pub scene_items: BTreeMap<String, Vec<SceneItem>>,
+}
+
+/// One source placed in a scene.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SceneItem {
+    pub id: u64,
+    pub source: String,
+    pub enabled: bool,
+}
+
+/// Whether a source of a scene is shown, for its buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceState {
+    /// The scene's sources have not been read yet.
+    Unknown,
+    /// No such scene, or no such source in it.
+    Missing,
+    Visible(bool),
+}
+
+impl ObsState {
+    /// The first item of `source` in `scene` (the one `GetSceneItemId`
+    /// finds, top-down), shown or not.
+    #[must_use]
+    pub fn source_state(&self, scene: &str, source: &str) -> SourceState {
+        if !self.scenes.iter().any(|s| s == scene) {
+            return SourceState::Missing;
+        }
+        match self.scene_items.get(scene) {
+            None => SourceState::Unknown,
+            Some(items) => items
+                .iter()
+                .find(|i| i.source == source)
+                .map_or(SourceState::Missing, |i| SourceState::Visible(i.enabled)),
+        }
+    }
+
+    /// Source names of each scene (each once, top-down), for the editor.
+    #[must_use]
+    pub fn scene_sources(&self) -> BTreeMap<String, Vec<String>> {
+        self.scene_items
+            .iter()
+            .map(|(scene, items)| {
+                let mut names: Vec<String> = Vec::new();
+                for item in items {
+                    if !names.contains(&item.source) {
+                        names.push(item.source.clone());
+                    }
+                }
+                (scene.clone(), names)
+            })
+            .collect()
+    }
 }
 
 /// Connection state, for the connections view.
@@ -184,13 +242,67 @@ impl Obs {
     /// when OBS refuses (unknown scene…).
     pub async fn perform(&self, action: &ObsAction) -> Result<(), ObsError> {
         let target = action.target.clone().unwrap_or_default();
+        if action.command == ObsCommand::SourceVisibility {
+            let scene = action.scene.clone().unwrap_or_default();
+            return self
+                .set_visibility(&scene, &target, action.mode.unwrap_or_default())
+                .await;
+        }
         let (request, data) = match action.command {
             ObsCommand::SetScene => ("SetCurrentProgramScene", json!({ "sceneName": target })),
             ObsCommand::ToggleRecord => ("ToggleRecord", json!({})),
             ObsCommand::ToggleStream => ("ToggleStream", json!({})),
             ObsCommand::ToggleInputMute => ("ToggleInputMute", json!({ "inputName": target })),
+            ObsCommand::SourceVisibility => unreachable!("handled above"),
         };
         self.request(request, data).await.map(drop)
+    }
+
+    /// Shows, hides or toggles the first item of `source` in `scene`. Its
+    /// id is asked each time (never cached), so a source renamed, removed
+    /// or added again in OBS is still found.
+    async fn set_visibility(
+        &self,
+        scene: &str,
+        source: &str,
+        mode: ObsSourceMode,
+    ) -> Result<(), ObsError> {
+        let item = self
+            .request(
+                "GetSceneItemId",
+                json!({ "sceneName": scene, "sourceName": source }),
+            )
+            .await
+            .map_err(|e| match e {
+                ObsError::Refused(_) => {
+                    ObsError::Refused(format!("no source {source:?} in scene {scene:?}"))
+                }
+                e => e,
+            })?;
+        let id = item["sceneItemId"]
+            .as_u64()
+            .ok_or_else(|| ObsError::Refused("OBS gave no scene item id".into()))?;
+        let enabled = match mode {
+            ObsSourceMode::Show => true,
+            ObsSourceMode::Hide => false,
+            ObsSourceMode::Toggle => {
+                let now = self
+                    .request(
+                        "GetSceneItemEnabled",
+                        json!({ "sceneName": scene, "sceneItemId": id }),
+                    )
+                    .await?;
+                !now["sceneItemEnabled"]
+                    .as_bool()
+                    .ok_or_else(|| ObsError::Refused("OBS gave no visibility".into()))?
+            }
+        };
+        self.request(
+            "SetSceneItemEnabled",
+            json!({ "sceneName": scene, "sceneItemId": id, "sceneItemEnabled": enabled }),
+        )
+        .await
+        .map(drop)
     }
 
     async fn request(&self, request: &str, data: Value) -> Result<Value, ObsError> {
@@ -533,6 +645,10 @@ async fn session(
     // The last batch of GetInputMute and its inputs, in order (an older
     // batch, from before a scene collection change, is ignored).
     let mut mute_batch: Option<(String, Vec<String>)> = None;
+    // Same for the sources of every scene (GetSceneItemList), and the
+    // single scenes asked again after an item was added or reordered.
+    let mut items_batch: Option<(String, Vec<String>)> = None;
+    let mut item_requests: HashMap<String, String> = HashMap::new();
     let mut obs = ObsState::default();
 
     // Initial state: answers are collected below like any reply.
@@ -554,7 +670,12 @@ async fn session(
                     // RequestResponse
                     Some(7) => {
                         let id = d["requestId"].as_str().unwrap_or_default().to_owned();
-                        if let Some(reply) = pending.remove(&id) {
+                        if let Some(scene) = item_requests.remove(&id) {
+                            let ok = d["requestStatus"]["result"].as_bool() == Some(true);
+                            if apply_items(&mut obs, &scene, ok.then_some(&d["responseData"])) && ready {
+                                publish(state, Observed::Known(obs.clone()));
+                            }
+                        } else if let Some(reply) = pending.remove(&id) {
                             let ok = d["requestStatus"]["result"].as_bool().unwrap_or(false);
                             let _ = reply.send(if ok {
                                 Ok(d["responseData"].clone())
@@ -577,6 +698,13 @@ async fn session(
                                 );
                             }
                             let inputs = apply_initial(&mut obs, d);
+                            if d["requestType"] == "GetSceneList" && !obs.scenes.is_empty() {
+                                next_id += 1;
+                                let id = format!("items-{next_id}");
+                                tracing::info!(scenes = obs.scenes.len(), "OBS request GetSceneItemList (one batch)");
+                                send_json(&mut ws, &items_request(&id, &obs.scenes)).await?;
+                                items_batch = Some((id, obs.scenes.clone()));
+                            }
                             if !inputs.is_empty() {
                                 next_id += 1;
                                 let id = format!("mutes-{next_id}");
@@ -598,6 +726,14 @@ async fn session(
                     }
                     // RequestBatchResponse
                     Some(9) => {
+                        if let Some((id, scenes)) = items_batch.take_if(|(id, _)| d["requestId"] == id.as_str()) {
+                            let refused = apply_items_batch(&mut obs, &scenes, &d["results"]);
+                            tracing::info!(scenes = scenes.len(), refused, batch = id, "OBS answered GetSceneItemList");
+                            if ready {
+                                publish(state, Observed::Known(obs.clone()));
+                            }
+                            continue;
+                        }
                         let Some((id, inputs)) = mute_batch.take_if(|(id, _)| d["requestId"] == id.as_str()) else {
                             continue;
                         };
@@ -624,8 +760,21 @@ async fn session(
                         }
                     }
                     // Event
-                    Some(5) if apply_event(&mut obs, d) && ready => {
-                        publish(state, Observed::Known(obs.clone()));
+                    Some(5) => {
+                        if let Some(scene) = items_to_ask(&obs, d) {
+                            next_id += 1;
+                            let id = format!("items-{next_id}");
+                            tracing::debug!(scene, "OBS request GetSceneItemList");
+                            send_json(&mut ws, &json!({ "op": 6, "d": {
+                                "requestType": "GetSceneItemList",
+                                "requestId": id,
+                                "requestData": { "sceneName": scene },
+                            }})).await?;
+                            item_requests.insert(id, scene);
+                        }
+                        if apply_event(&mut obs, d) && ready {
+                            publish(state, Observed::Known(obs.clone()));
+                        }
                     }
                     _ => {}
                 }
@@ -659,6 +808,85 @@ fn mute_request(id: &str, inputs: &[String]) -> Value {
         "executionType": 0,
         "requests": requests,
     }})
+}
+
+/// One `RequestBatch` asking the sources of every scene.
+fn items_request(id: &str, scenes: &[String]) -> Value {
+    let requests: Vec<Value> = scenes
+        .iter()
+        .map(|scene| json!({ "requestType": "GetSceneItemList", "requestData": { "sceneName": scene } }))
+        .collect();
+    json!({ "op": 8, "d": {
+        "requestId": id,
+        "haltOnFailure": false,
+        "executionType": 0,
+        "requests": requests,
+    }})
+}
+
+/// Applies the results of [`items_request`] (in the order of `scenes`);
+/// returns how many OBS refused.
+fn apply_items_batch(obs: &mut ObsState, scenes: &[String], results: &Value) -> usize {
+    let results = results.as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut refused = scenes.len().saturating_sub(results.len());
+    for (scene, result) in scenes.iter().zip(results) {
+        let ok = result["requestStatus"]["result"].as_bool() == Some(true);
+        if !ok {
+            refused += 1;
+        }
+        apply_items(obs, scene, ok.then_some(&result["responseData"]));
+    }
+    refused
+}
+
+/// Applies the answer of `GetSceneItemList` for `scene` (`None`: refused,
+/// the scene is gone); `true` if the state changed. Only scenes OBS lists
+/// are kept (not groups).
+fn apply_items(obs: &mut ObsState, scene: &str, data: Option<&Value>) -> bool {
+    let before = obs.scene_items.get(scene).cloned();
+    match data {
+        Some(data) if obs.scenes.iter().any(|s| s == scene) => {
+            let mut items: Vec<(u64, SceneItem)> = data["sceneItems"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| {
+                    Some((
+                        item["sceneItemIndex"].as_u64().unwrap_or_default(),
+                        SceneItem {
+                            id: item["sceneItemId"].as_u64()?,
+                            source: item["sourceName"].as_str()?.to_owned(),
+                            enabled: item["sceneItemEnabled"].as_bool().unwrap_or(false),
+                        },
+                    ))
+                })
+                .collect();
+            // OBS lists them bottom-up (index 0 at the bottom).
+            items.sort_by_key(|(index, _)| std::cmp::Reverse(*index));
+            obs.scene_items.insert(
+                scene.to_owned(),
+                items.into_iter().map(|(_, item)| item).collect(),
+            );
+        }
+        _ => {
+            obs.scene_items.remove(scene);
+        }
+    }
+    obs.scene_items.get(scene) != before.as_ref()
+}
+
+/// The scene whose sources must be asked again after event `d`: an item
+/// added (its visibility is not in the event) or reordered.
+fn items_to_ask(obs: &ObsState, d: &Value) -> Option<String> {
+    match d["eventType"].as_str() {
+        Some("SceneItemCreated" | "SceneItemListReindexed") => {
+            let scene = d["eventData"]["sceneName"].as_str()?;
+            obs.scene_items
+                .contains_key(scene)
+                .then(|| scene.to_owned())
+        }
+        _ => None,
+    }
 }
 
 /// Applies the results of [`mute_request`] (in the order of `inputs`);
@@ -715,6 +943,8 @@ fn apply_initial(obs: &mut ObsState, d: &Value) -> Vec<String> {
             // OBS lists scenes bottom-up; the editor shows them as in OBS.
             obs.scenes = names(&data["scenes"], "sceneName");
             obs.scenes.reverse();
+            // Asked again for each scene.
+            obs.scene_items.clear();
         }
         Some("GetInputList") => {
             obs.inputs = names(&data["inputs"], "inputName");
@@ -761,6 +991,10 @@ fn apply_event(obs: &mut ObsState, d: &Value) -> bool {
         Some("SceneCreated") => {
             if let Some(name) = data["sceneName"].as_str() {
                 obs.scenes.push(name.to_owned());
+                // A new scene is empty (a group is not one of ours).
+                if data["isGroup"].as_bool() != Some(true) {
+                    obs.scene_items.insert(name.to_owned(), Vec::new());
+                }
             }
         }
         // Scenes reordered: the whole list, like GetSceneList.
@@ -768,9 +1002,13 @@ fn apply_event(obs: &mut ObsState, d: &Value) -> bool {
             obs.scenes = names(&data["scenes"], "sceneName");
             obs.scenes.reverse();
         }
-        Some("SceneRemoved") => obs
-            .scenes
-            .retain(|s| Some(s.as_str()) != data["sceneName"].as_str()),
+        Some("SceneRemoved") => {
+            let name = data["sceneName"].as_str();
+            obs.scenes.retain(|s| Some(s.as_str()) != name);
+            if let Some(name) = name {
+                obs.scene_items.remove(name);
+            }
+        }
         Some("SceneNameChanged") => {
             if let (Some(old), Some(new)) =
                 (data["oldSceneName"].as_str(), data["sceneName"].as_str())
@@ -783,6 +1021,11 @@ fn apply_event(obs: &mut ObsState, d: &Value) -> bool {
                 if obs.scene.as_deref() == Some(old) {
                     obs.scene = Some(new.to_owned());
                 }
+                if let Some(items) = obs.scene_items.remove(old) {
+                    obs.scene_items.insert(new.to_owned(), items);
+                }
+                // A scene shown inside another one is a source too.
+                rename_source(obs, old, new);
             }
         }
         Some("InputCreated") => {
@@ -809,11 +1052,42 @@ fn apply_event(obs: &mut ObsState, d: &Value) -> bool {
                 if obs.muted_inputs.remove(old) {
                     obs.muted_inputs.insert(new.to_owned());
                 }
+                rename_source(obs, old, new);
+            }
+        }
+        Some("SceneItemEnableStateChanged") => {
+            if let (Some(scene), Some(id), Some(enabled)) = (
+                data["sceneName"].as_str(),
+                data["sceneItemId"].as_u64(),
+                data["sceneItemEnabled"].as_bool(),
+            ) && let Some(item) = obs
+                .scene_items
+                .get_mut(scene)
+                .and_then(|items| items.iter_mut().find(|i| i.id == id))
+            {
+                item.enabled = enabled;
+            }
+        }
+        Some("SceneItemRemoved") => {
+            if let (Some(scene), Some(id)) =
+                (data["sceneName"].as_str(), data["sceneItemId"].as_u64())
+                && let Some(items) = obs.scene_items.get_mut(scene)
+            {
+                items.retain(|i| i.id != id);
             }
         }
         _ => {}
     }
     *obs != before
+}
+
+/// A source renamed in OBS: its items follow.
+fn rename_source(obs: &mut ObsState, old: &str, new: &str) {
+    for item in obs.scene_items.values_mut().flatten() {
+        if item.source == old {
+            new.clone_into(&mut item.source);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -992,6 +1266,285 @@ mod tests {
         );
         // Missing results count as refused.
         assert_eq!(apply_mutes(&mut obs, &inputs, &json!([ok(false)])).0, 2);
+    }
+
+    fn item(id: u64, source: &str, enabled: bool) -> SceneItem {
+        SceneItem {
+            id,
+            source: source.into(),
+            enabled,
+        }
+    }
+
+    #[test]
+    fn scene_items_are_read_top_down_and_follow_events() {
+        let mut obs = ObsState {
+            scenes: vec!["Partie".into(), "Pause".into()],
+            ..ObsState::default()
+        };
+        // GetSceneItemList: bottom-up (index 0 at the bottom).
+        let refused = apply_items_batch(
+            &mut obs,
+            &["Partie".to_owned(), "Pause".to_owned()],
+            &json!([
+                { "requestStatus": { "result": true }, "responseData": { "sceneItems": [
+                    { "sceneItemId": 1, "sceneItemIndex": 0, "sourceName": "Fond", "sceneItemEnabled": true },
+                    { "sceneItemId": 4, "sceneItemIndex": 2, "sourceName": "Cam B", "sceneItemEnabled": false },
+                    { "sceneItemId": 3, "sceneItemIndex": 1, "sourceName": "Cam A", "sceneItemEnabled": true },
+                ]}},
+                { "requestStatus": { "result": false, "code": 600 } },
+            ]),
+        );
+        assert_eq!(refused, 1);
+        assert_eq!(
+            obs.scene_items["Partie"],
+            [
+                item(4, "Cam B", false),
+                item(3, "Cam A", true),
+                item(1, "Fond", true)
+            ]
+        );
+        assert!(!obs.scene_items.contains_key("Pause"));
+        assert_eq!(
+            obs.source_state("Partie", "Cam A"),
+            SourceState::Visible(true)
+        );
+        assert_eq!(
+            obs.source_state("Partie", "Cam B"),
+            SourceState::Visible(false)
+        );
+        assert_eq!(obs.source_state("Partie", "Micro"), SourceState::Missing);
+        assert_eq!(obs.source_state("Pause", "Cam A"), SourceState::Unknown);
+        assert_eq!(obs.source_state("Ailleurs", "Cam A"), SourceState::Missing);
+        assert_eq!(obs.scene_sources()["Partie"], ["Cam B", "Cam A", "Fond"]);
+
+        let event = |kind: &str, data: Value| json!({ "eventType": kind, "eventData": data });
+        // Shown or hidden in OBS.
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "SceneItemEnableStateChanged",
+                json!({"sceneName": "Partie", "sceneItemId": 4, "sceneItemEnabled": true})
+            )
+        ));
+        assert_eq!(
+            obs.source_state("Partie", "Cam B"),
+            SourceState::Visible(true)
+        );
+        // Renamed source, renamed scene: the items follow.
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "InputNameChanged",
+                json!({"oldInputName": "Cam B", "inputName": "Caméra 2"})
+            )
+        ));
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "SceneNameChanged",
+                json!({"oldSceneName": "Partie", "sceneName": "Jeu"})
+            )
+        ));
+        assert_eq!(
+            obs.source_state("Jeu", "Caméra 2"),
+            SourceState::Visible(true)
+        );
+        // Removed from the scene.
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "SceneItemRemoved",
+                json!({"sceneName": "Jeu", "sourceName": "Caméra 2", "sceneItemId": 4})
+            )
+        ));
+        assert_eq!(obs.source_state("Jeu", "Caméra 2"), SourceState::Missing);
+        // An event for a scene not read (a group): ignored.
+        assert!(!apply_event(
+            &mut obs,
+            &event(
+                "SceneItemEnableStateChanged",
+                json!({"sceneName": "Groupe", "sceneItemId": 1, "sceneItemEnabled": false})
+            )
+        ));
+        // A new scene is known and empty; a removed one is forgotten.
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "SceneCreated",
+                json!({"sceneName": "Fin", "isGroup": false})
+            )
+        ));
+        assert_eq!(obs.scene_items["Fin"], []);
+        assert!(apply_event(
+            &mut obs,
+            &event(
+                "SceneRemoved",
+                json!({"sceneName": "Fin", "isGroup": false})
+            )
+        ));
+        assert!(!obs.scene_items.contains_key("Fin"));
+        // A new scene list forgets every scene's items (asked again).
+        apply_initial(
+            &mut obs,
+            &json!({ "requestType": "GetSceneList", "responseData": {
+                "scenes": [{"sceneName": "Jeu"}],
+            }}),
+        );
+        assert!(obs.scene_items.is_empty());
+    }
+
+    #[test]
+    fn added_or_reordered_items_ask_their_scene_again() {
+        let obs = ObsState {
+            scenes: vec!["Jeu".into()],
+            scene_items: BTreeMap::from([("Jeu".to_owned(), vec![item(1, "Cam", true)])]),
+            ..ObsState::default()
+        };
+        let event = |kind: &str, scene: &str| json!({ "eventType": kind, "eventData": { "sceneName": scene, "sourceName": "Cam", "sceneItemId": 2 } });
+        assert_eq!(
+            items_to_ask(&obs, &event("SceneItemCreated", "Jeu")).as_deref(),
+            Some("Jeu")
+        );
+        assert_eq!(
+            items_to_ask(&obs, &event("SceneItemListReindexed", "Jeu")).as_deref(),
+            Some("Jeu")
+        );
+        // Not one of the scenes read (a group), or another event.
+        assert_eq!(
+            items_to_ask(&obs, &event("SceneItemCreated", "Groupe")),
+            None
+        );
+        assert_eq!(items_to_ask(&obs, &event("SceneItemRemoved", "Jeu")), None);
+        // The batch asks every scene, in one go.
+        let batch = items_request("items-3", &["Jeu".to_owned(), "Pause".to_owned()]);
+        assert_eq!(batch["op"], 8);
+        assert_eq!(
+            batch["d"]["requests"][1]["requestData"]["sceneName"],
+            "Pause"
+        );
+    }
+
+    /// An OBS session that answers the visibility requests: scene "Jeu"
+    /// holds "Cam" (item 7, visible). Records `SetSceneItemEnabled`.
+    async fn visibility_obs(
+        listener: tokio::net::TcpListener,
+        set: std::sync::Arc<std::sync::Mutex<Vec<Value>>>,
+    ) {
+        let Ok((stream, _)) = listener.accept().await else {
+            return;
+        };
+        let mut ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+        let send = |v: Value| WsMessage::text(v.to_string());
+        ws.send(send(
+            json!({ "op": 0, "d": { "obsWebSocketVersion": "5.7.6", "rpcVersion": 1 } }),
+        ))
+        .await
+        .unwrap();
+        let mut enabled = true;
+        while let Some(Ok(WsMessage::Text(text))) = ws.next().await {
+            let m: Value = serde_json::from_str(&text).unwrap();
+            let d = &m["d"];
+            let ok = |data: Value| (json!({ "result": true, "code": 100 }), data);
+            let answer = match m["op"].as_u64() {
+                Some(1) => json!({ "op": 2, "d": { "negotiatedRpcVersion": 1 } }),
+                Some(6) => {
+                    let data = &d["requestData"];
+                    let (status, response) = match d["requestType"].as_str().unwrap() {
+                        "GetSceneItemId"
+                            if data["sceneName"] == "Jeu" && data["sourceName"] == "Cam" =>
+                        {
+                            ok(json!({ "sceneItemId": 7 }))
+                        }
+                        "GetSceneItemId" => (
+                            json!({ "result": false, "code": 600, "comment": "No scene items were found in the specified scene by that name or offset." }),
+                            json!(null),
+                        ),
+                        "GetSceneItemEnabled" => ok(json!({ "sceneItemEnabled": enabled })),
+                        "SetSceneItemEnabled" => {
+                            enabled = data["sceneItemEnabled"].as_bool().unwrap();
+                            set.lock().unwrap().push(data.clone());
+                            ok(json!({}))
+                        }
+                        "GetSceneList" => ok(json!({ "scenes": [] })),
+                        "GetInputList" => ok(json!({ "inputs": [] })),
+                        _ => ok(json!({ "outputActive": false })),
+                    };
+                    json!({ "op": 7, "d": { "requestType": d["requestType"], "requestId": d["requestId"], "requestStatus": status, "responseData": response } })
+                }
+                _ => continue,
+            };
+            if ws.send(send(answer)).await.is_err() {
+                return;
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn source_visibility_shows_hides_and_toggles() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let set = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        tokio::spawn(visibility_obs(listener, std::sync::Arc::clone(&set)));
+        let (state, _observed) = watch::channel(SystemState::default());
+        let (settings, settings_rx) = watch::channel(ObsSettings {
+            enabled: true,
+            host: "127.0.0.1".into(),
+            port,
+            password: None,
+        });
+        let (requests, requests_rx) = mpsc::channel(4);
+        let (status_tx, status) = watch::channel(ObsStatus::Disabled);
+        tokio::spawn(run(settings_rx, requests_rx, state, status_tx));
+        let client = Obs {
+            requests,
+            settings,
+            status,
+        };
+        let mut connected = client.status();
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            connected.wait_for(|s| matches!(s, ObsStatus::Connected { .. })),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+        let action = |source: &str, mode| ObsAction {
+            command: ObsCommand::SourceVisibility,
+            target: Some(source.into()),
+            scene: Some("Jeu".into()),
+            mode,
+        };
+        client
+            .perform(&action("Cam", Some(ObsSourceMode::Hide)))
+            .await
+            .unwrap();
+        client
+            .perform(&action("Cam", Some(ObsSourceMode::Show)))
+            .await
+            .unwrap();
+        // Toggle (the default) reads the visibility first: shown → hidden.
+        client.perform(&action("Cam", None)).await.unwrap();
+        let enabled: Vec<_> = set
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|d| d["sceneItemEnabled"].clone())
+            .collect();
+        assert_eq!(enabled, [json!(false), json!(true), json!(false)]);
+        let first = set.lock().unwrap()[0].clone();
+        assert_eq!(first["sceneName"], "Jeu");
+        assert_eq!(first["sceneItemId"], 7);
+        // A source not in the scene: a clear refusal, nothing set.
+        match client
+            .perform(&action("Micro", Some(ObsSourceMode::Show)))
+            .await
+        {
+            Err(ObsError::Refused(why)) => assert_eq!(why, r#"no source "Micro" in scene "Jeu""#),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(set.lock().unwrap().len(), 3);
     }
 
     /// One client connection of [`waits_for_obs_to_finish_starting`]'s OBS:
