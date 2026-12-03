@@ -3,6 +3,51 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.0-rc.1 (2026-12-03)
+
+**Button gestures.** A button can run another action when it is held (half a second) or tapped twice. A keyboard shortcut can also stay down for as long as the button is held: push to talk, a horn in a game.
+
+**HTTP requests and commands.** A button can send an HTTP request (Home Assistant, a webhook…); a secret header (a token) is kept apart from the profiles and never shown again. A button can also run a program with its arguments, without a shell, only once it is approved on the PC; any change asks again.
+
+**Applications.** *Lancer une application* lists the installed applications by name, with their icons. On Windows, a button can bring an application that already runs to the front instead of starting it again.
+
+**Profiles that follow the application in front.** Link applications to a profile: the tablet shows it when one of them comes to the front, keeps it while you switch to other windows, and goes back when the application closes. A profile shown by hand stays until the application in front changes. Windows and Linux on X11; on Wayland, where no application may know which window is in front, the profile shows while its application runs.
+
+**Packs.** Ready-made profiles and pages: Padboard comes with packs for Euro Truck Simulator 2 / American Truck Simulator, Discord, OBS and Project Aeternum, and any profile or page can be exported to a file and imported on another PC. Before an import, Padboard lists every command, web address and program the pack holds; the programs it starts wait for approval on the PC, as commands do. A pack never holds a secret.
+
+**OBS.** A button can show or hide a source in a scene, and shows whether it is visible.
+
+**Newer versions.** A button made by a newer version of Padboard (a profile from another PC, or after going back to an older version) stays greyed out on its own, instead of setting the whole configuration aside.
+
+Update the PC first, then the tablet from the PC.
+
+### Features
+
+- **config**: Keep actions from a newer version on their own buttons
+- **editor**: Explain actions from a newer version of Padboard
+- **actions**: Add the OBS source visibility command
+- **obs**: Show or hide a source and follow its visibility
+- **editor**: Pick the scene, source and mode of an OBS source button
+- **actions**: Hold a hotkey's keys down and let them go
+- **config**: Long press and double tap actions on buttons
+- **server**: Tell long presses, double taps and held keys apart
+- **editor**: Set a button's hold mode, long press and double tap
+- **actions**: Add the HTTP request and command actions
+- **server**: Send HTTP requests and run approved commands
+- **editor**: Set up HTTP requests and commands, approve commands
+- **actions**: List installed applications, bring a running one forward
+- **editor**: Pick an installed application by name
+- **actions**: Know the application in front and the running programs
+- **profiles**: Show a profile while its application is in front
+- **editor**: Link applications to a profile
+- **packs**: Hold programs opened by a pack until approved on the PC
+- **packs**: Export and import profiles and pages as pack files
+- **editor**: Import and export packs
+
+### Fixes
+
+- **editor**: Say the OBS mute action mutes an input's sound
+
 ## 0.5.0 (2026-12-02)
 
 **Second screen.** A *Second écran* button shows the PC on the tablet, over USB or Wi-Fi (on Wi-Fi the picture's bitrate follows the network). Linux (GNOME; other desktops with screen sharing should work, mirror only where no virtual screen is available): an extra screen. Windows: an extra screen too, through Virtual Display Driver (a separate open source project, MIT and MS-PL), downloaded on request and installed once, with one administrator prompt; it is off at rest and on only while the tablet shows it. If it ever stays on after Padboard closed, start Padboard again, or use *Settings* → *System* → *Display* → *Disconnect this display* (with one monitor: Win+P → *PC screen only*); Padboard says which. Without it, the main monitor is mirrored. If the virtual screen is turned off on the PC, or made a copy of a monitor (Win+P), the tablet says so over the picture. The picture is captured and encoded on the graphics card, at 60 frames a second at most. The uninstaller can remove the virtual screen too. Touch the picture to use the mouse: tap to click, hold for a right click, drag, scroll with two fingers. Hold a volume key to go back to the buttons, or press *Arrêter* on the PC. The PC asks before a device shows its screen for the first time, and remembers the answer only for a paired or USB-checked connection; when it is refused on the PC, the tablet says so. Where it cannot run (no encoder, Windows N without the Media Feature Pack), the library shows it greyed out with what to do.
