@@ -1,0 +1,122 @@
+{
+  "padboardPack": 1,
+  "name": "Discord",
+  "description": "Couper ton micro et ton son dans Discord, et parler en maintenant un bouton.",
+  "setup": "Discord ne réagit à ces touches que si tu les ajoutes dans Paramètres → Raccourcis clavier (raccourcis globaux, actifs même quand Discord est derrière) :\n• Activer/désactiver le micro : Ctrl + Maj + M\n• Activer/désactiver le son : Ctrl + Maj + D\n• Appuyer pour parler : F13\nSous Linux avec Wayland, Discord peut ne pas recevoir les raccourcis globaux : le bouton « Micro du PC » coupe le micro du système à la place.",
+  "author": "Padboard",
+  "kind": "page",
+  "grid": {
+    "cols": 5,
+    "rows": 3
+  },
+  "page": {
+    "id": "discord-page",
+    "name": "Discord",
+    "buttons": [
+      {
+        "id": "discord-mute",
+        "row": 0,
+        "col": 0,
+        "label": "Couper le micro",
+        "subtitle": "Ctrl + Shift + M",
+        "icon": {
+          "name": "MicOff",
+          "paths": [
+            "M12 19v3",
+            "M15 9.34V5a3 3 0 0 0-5.68-1.33",
+            "M16.95 16.95A7 7 0 0 1 5 12v-2",
+            "M18.89 13.23A7 7 0 0 0 19 12v-2",
+            "m2 2 20 20",
+            "M9 9v3a3 3 0 0 0 5.12 2.12"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "ShiftLeft",
+              "KeyM"
+            ]
+          }
+        }
+      },
+      {
+        "id": "discord-deafen",
+        "row": 0,
+        "col": 1,
+        "label": "Couper le son",
+        "subtitle": "Ctrl + Shift + D",
+        "icon": {
+          "name": "HeadphoneOff",
+          "paths": [
+            "M21 14h-1.343",
+            "M9.128 3.47A9 9 0 0 1 21 12v3.343",
+            "m2 2 20 20",
+            "M20.414 20.414A2 2 0 0 1 19 21h-1a2 2 0 0 1-2-2v-3",
+            "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 2.636-6.364"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "ShiftLeft",
+              "KeyD"
+            ]
+          }
+        }
+      },
+      {
+        "id": "discord-ptt",
+        "row": 0,
+        "col": 2,
+        "label": "Parler",
+        "subtitle": "Maintenir · F13",
+        "icon": {
+          "name": "Mic",
+          "paths": [
+            "M12 19v3",
+            "M19 10v2a7 7 0 0 1-14 0v-2",
+            "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+          ]
+        },
+        "color": "teal",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F13"
+            ],
+            "hold": true
+          }
+        }
+      },
+      {
+        "id": "discord-system-mic",
+        "row": 0,
+        "col": 3,
+        "label": "Micro du PC",
+        "icon": {
+          "name": "Mic",
+          "paths": [
+            "M12 19v3",
+            "M19 10v2a7 7 0 0 1-14 0v-2",
+            "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "microphone",
+          "params": {
+            "command": "toggle_mute"
+          }
+        }
+      }
+    ]
+  },
+  "folders": []
+}

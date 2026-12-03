@@ -1,0 +1,132 @@
+{
+  "padboardPack": 1,
+  "name": "OBS Studio",
+  "description": "Enregistrement, diffusion, scènes et sons d'OBS, par sa connexion WebSocket : les boutons montrent l'état d'OBS.",
+  "setup": "Active le serveur WebSocket dans OBS (Outils → Paramètres du serveur WebSocket), puis renseigne-le dans Padboard, vue Connexions → OBS.\nLes scènes et les sources portent les noms par défaut d'OBS : choisis les tiennes dans l'inspecteur de chaque bouton.",
+  "author": "Padboard",
+  "kind": "page",
+  "grid": {
+    "cols": 5,
+    "rows": 3
+  },
+  "page": {
+    "id": "obs-page",
+    "name": "OBS",
+    "buttons": [
+      {
+        "id": "obs-record",
+        "row": 0,
+        "col": 0,
+        "label": "Enregistrer",
+        "icon": {
+          "name": "CircleDot",
+          "paths": [
+            "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z"
+          ]
+        },
+        "color": "red",
+        "action": {
+          "type": "obs",
+          "params": {
+            "command": "toggle_record"
+          }
+        }
+      },
+      {
+        "id": "obs-stream",
+        "row": 0,
+        "col": 1,
+        "label": "Diffuser",
+        "icon": {
+          "name": "Radio",
+          "paths": [
+            "M16.247 7.761a6 6 0 0 1 0 8.478",
+            "M19.075 4.933a10 10 0 0 1 0 14.134",
+            "M4.925 19.067a10 10 0 0 1 0-14.134",
+            "M7.753 16.239a6 6 0 0 1 0-8.478",
+            "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"
+          ]
+        },
+        "color": "red",
+        "action": {
+          "type": "obs",
+          "params": {
+            "command": "toggle_stream"
+          }
+        }
+      },
+      {
+        "id": "obs-mic",
+        "row": 0,
+        "col": 3,
+        "label": "Micro",
+        "subtitle": "Mic/Aux",
+        "icon": {
+          "name": "Mic",
+          "paths": [
+            "M12 19v3",
+            "M19 10v2a7 7 0 0 1-14 0v-2",
+            "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "obs",
+          "params": {
+            "command": "toggle_input_mute",
+            "target": "Mic/Aux"
+          }
+        }
+      },
+      {
+        "id": "obs-desktop",
+        "row": 0,
+        "col": 4,
+        "label": "Son du bureau",
+        "subtitle": "Audio du bureau",
+        "icon": {
+          "name": "Volume2",
+          "paths": [
+            "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+            "M16 9a5 5 0 0 1 0 6",
+            "M19.364 18.364a9 9 0 0 0 0-12.728"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "obs",
+          "params": {
+            "command": "toggle_input_mute",
+            "target": "Audio du bureau"
+          }
+        }
+      },
+      {
+        "id": "obs-scene",
+        "row": 1,
+        "col": 0,
+        "label": "Scène",
+        "subtitle": "Scène",
+        "icon": {
+          "name": "Clapperboard",
+          "paths": [
+            "m12.296 3.464 3.02 3.956",
+            "M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z",
+            "M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+            "m6.18 5.276 3.1 3.899"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "obs",
+          "params": {
+            "command": "set_scene",
+            "target": "Scène"
+          }
+        }
+      }
+    ]
+  },
+  "folders": []
+}

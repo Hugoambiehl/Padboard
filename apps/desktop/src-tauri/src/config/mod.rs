@@ -16,7 +16,9 @@ use padboard_protocol::{ButtonIcon, ButtonView, Folder, Layout, Page, ProfileInf
 
 use crate::storage::{ConfigDir, Document};
 
-pub use model::{ActiveLook, Config, PageConfig, ProfileApp, ProfileConfig, SecondaryGesture};
+pub use model::{
+    ActiveLook, ButtonConfig, Config, PageConfig, ProfileApp, ProfileConfig, SecondaryGesture,
+};
 pub use validate::EditError;
 
 impl Document for Config {

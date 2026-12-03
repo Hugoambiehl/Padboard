@@ -1,0 +1,375 @@
+{
+  "padboardPack": 1,
+  "name": "Project Aeternum",
+  "description": "Les overlays F1 de Project Aeternum, pilotés par des touches F13 à F24 qui ne sont sur aucun clavier : un bouton par overlay, tout masquer, tout afficher, les profils et les pages du classement.",
+  "setup": "Dans Aeternum, associe ces raccourcis (clique sur le champ du raccourci, puis appuie sur le bouton de la tablette) :\n• Overlays 1 à 8 : F13 à F20\n• Tout masquer : F21 · Tout afficher : F22\n• Classement, page précédente : F23 · page suivante : F24\n• Profils 1 à 3 : Ctrl + F13 à Ctrl + F15\nRenomme ensuite les boutons comme tes overlays. Aeternum n'a pas d'API : les boutons ne montrent pas si un overlay est affiché.",
+  "author": "Padboard",
+  "kind": "page",
+  "grid": {
+    "cols": 5,
+    "rows": 3
+  },
+  "page": {
+    "id": "aeternum-page",
+    "name": "Aeternum",
+    "buttons": [
+      {
+        "id": "aeternum-overlay-1",
+        "row": 0,
+        "col": 0,
+        "label": "Overlay 1",
+        "subtitle": "F13",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F13"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-2",
+        "row": 0,
+        "col": 1,
+        "label": "Overlay 2",
+        "subtitle": "F14",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F14"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-3",
+        "row": 0,
+        "col": 2,
+        "label": "Overlay 3",
+        "subtitle": "F15",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F15"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-4",
+        "row": 0,
+        "col": 3,
+        "label": "Overlay 4",
+        "subtitle": "F16",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F16"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-hide",
+        "row": 0,
+        "col": 4,
+        "label": "Tout masquer",
+        "subtitle": "F21",
+        "icon": {
+          "name": "EyeOff",
+          "paths": [
+            "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
+            "M14.084 14.158a3 3 0 0 1-4.242-4.242",
+            "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
+            "m2 2 20 20"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F21"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-5",
+        "row": 1,
+        "col": 0,
+        "label": "Overlay 5",
+        "subtitle": "F17",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F17"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-6",
+        "row": 1,
+        "col": 1,
+        "label": "Overlay 6",
+        "subtitle": "F18",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F18"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-7",
+        "row": 1,
+        "col": 2,
+        "label": "Overlay 7",
+        "subtitle": "F19",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F19"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-overlay-8",
+        "row": 1,
+        "col": 3,
+        "label": "Overlay 8",
+        "subtitle": "F20",
+        "icon": {
+          "name": "Layers",
+          "paths": [
+            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F20"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-show",
+        "row": 1,
+        "col": 4,
+        "label": "Tout afficher",
+        "subtitle": "F22",
+        "icon": {
+          "name": "Eye",
+          "paths": [
+            "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+            "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"
+          ]
+        },
+        "color": "teal",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F22"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-profile-1",
+        "row": 2,
+        "col": 0,
+        "label": "Profil 1",
+        "subtitle": "Ctrl + F13",
+        "icon": {
+          "name": "User",
+          "paths": [
+            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+          ]
+        },
+        "color": "blue",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "F13"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-profile-2",
+        "row": 2,
+        "col": 1,
+        "label": "Profil 2",
+        "subtitle": "Ctrl + F14",
+        "icon": {
+          "name": "User",
+          "paths": [
+            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+          ]
+        },
+        "color": "blue",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "F14"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-profile-3",
+        "row": 2,
+        "col": 2,
+        "label": "Profil 3",
+        "subtitle": "Ctrl + F15",
+        "icon": {
+          "name": "User",
+          "paths": [
+            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+          ]
+        },
+        "color": "blue",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "F15"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-board-prev",
+        "row": 2,
+        "col": 3,
+        "label": "Classement ‹",
+        "subtitle": "F23",
+        "icon": {
+          "name": "ChevronLeft",
+          "paths": [
+            "m15 18-6-6 6-6"
+          ]
+        },
+        "color": "orange",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F23"
+            ]
+          }
+        }
+      },
+      {
+        "id": "aeternum-board-next",
+        "row": 2,
+        "col": 4,
+        "label": "Classement ›",
+        "subtitle": "F24",
+        "icon": {
+          "name": "ChevronRight",
+          "paths": [
+            "m9 18 6-6-6-6"
+          ]
+        },
+        "color": "orange",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F24"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "folders": []
+}

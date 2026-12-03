@@ -23,6 +23,7 @@ mod locale;
 mod netif;
 mod obs;
 mod observe;
+mod packs;
 mod paired;
 #[doc(hidden)]
 pub mod pinning;
@@ -963,12 +964,14 @@ fn store_secret(backend: tauri::State<'_, Backend>, value: String) -> Result<Str
     Ok(backend.server.secrets.store(value))
 }
 
-/// The commands of a button (#37): its own action, second actions and
-/// multi action steps.
-fn button_commands(
+/// What of a button runs only once approved on the PC: its commands (#37)
+/// and its « Ouvrir » targets (#38; only those imported from a pack wait),
+/// in its own action, second actions and multi action steps.
+fn button_programs(
     config: &config::Config,
     button_id: &str,
-) -> Result<Vec<padboard_actions::CommandAction>, String> {
+) -> Result<(Vec<padboard_actions::CommandAction>, Vec<String>), String> {
+    use padboard_actions::Action;
     let button = config
         .profiles
         .iter()
@@ -976,45 +979,52 @@ fn button_commands(
         .flat_map(|p| &p.buttons)
         .find(|b| b.id == button_id)
         .ok_or_else(|| format!("no button {button_id:?}"))?;
-    let mut commands = Vec::new();
+    let (mut commands, mut opens) = (Vec::new(), Vec::new());
     for action in std::iter::once(&button.action)
         .chain(&button.long_press)
         .chain(&button.double_tap)
     {
-        let steps: Vec<&padboard_actions::Action> = match action {
-            padboard_actions::Action::Multi(m) => m.steps.iter().map(|s| &s.action).collect(),
+        let steps: Vec<&Action> = match action {
+            Action::Multi(m) => m.steps.iter().map(|s| &s.action).collect(),
             other => vec![other],
         };
-        commands.extend(steps.into_iter().filter_map(|a| match a {
-            padboard_actions::Action::Command(c) if !c.program.trim().is_empty() => Some(c.clone()),
-            _ => None,
-        }));
+        for step in steps {
+            match step {
+                Action::Command(c) if !c.program.trim().is_empty() => commands.push(c.clone()),
+                Action::Open(o) if !o.target.trim().is_empty() => opens.push(o.target.clone()),
+                _ => {}
+            }
+        }
     }
-    Ok(commands)
+    Ok((commands, opens))
 }
 
-/// How many commands of a button wait for the PC's approval.
+/// How many commands or programs from a pack of a button wait for the
+/// PC's approval.
 #[tauri::command]
 fn pending_commands(
     backend: tauri::State<'_, Backend>,
     button_id: String,
 ) -> Result<usize, String> {
-    let commands = button_commands(&backend.editor.config(), &button_id)?;
+    let (commands, opens) = button_programs(&backend.editor.config(), &button_id)?;
+    let approvals = &backend.server.command_approvals;
     Ok(commands
         .iter()
-        .filter(|c| !backend.server.command_approvals.is_approved(c))
-        .count())
+        .filter(|c| !approvals.is_approved(c))
+        .count()
+        + opens.iter().filter(|o| approvals.open_waits(o)).count())
 }
 
-/// Approves every command of a button as it is now in the configuration
-/// (never what the page sends).
+/// Approves every command and program from a pack of a button, as it is
+/// now in the configuration (never what the page sends).
 #[tauri::command]
 fn approve_commands(
     backend: tauri::State<'_, Backend>,
     button_id: String,
 ) -> Result<usize, String> {
-    let commands = button_commands(&backend.editor.config(), &button_id)?;
-    Ok(backend.server.command_approvals.approve(&commands))
+    let (commands, opens) = button_programs(&backend.editor.config(), &button_id)?;
+    let approvals = &backend.server.command_approvals;
+    Ok(approvals.approve(&commands) + approvals.approve_opens(opens.iter().map(String::as_str)))
 }
 
 /// An installed application for the editor's picker (#47).
@@ -1146,6 +1156,115 @@ async fn app_program(
     .map_err(|e| e.to_string())
 }
 
+/// Where a pack comes from (#38).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase", tag = "from")]
+enum PackSource {
+    /// A file the user chose.
+    File { path: String },
+    /// One of the packs shipped with Padboard (`packs/`).
+    Builtin { id: String },
+}
+
+fn load_pack(source: &PackSource) -> Result<packs::Pack, config::EditError> {
+    let failure = |e: packs::PackError| config::EditError {
+        code: e.code().to_owned(),
+        detail: e.to_string(),
+    };
+    match source {
+        PackSource::File { path } => packs::read(std::path::Path::new(path)).map_err(failure),
+        PackSource::Builtin { id } => {
+            packs::builtin(id).ok_or_else(|| failure(packs::PackError::NotFound(id.clone())))
+        }
+    }
+}
+
+/// A pack shipped with Padboard.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuiltinPack {
+    id: String,
+    summary: packs::PackSummary,
+}
+
+#[tauri::command]
+fn builtin_packs() -> Vec<BuiltinPack> {
+    packs::builtins()
+        .into_iter()
+        .map(|(id, summary)| BuiltinPack { id, summary })
+        .collect()
+}
+
+/// What a pack holds, read before importing it.
+#[tauri::command]
+async fn read_pack(source: PackSource) -> Result<packs::PackSummary, config::EditError> {
+    tokio::task::spawn_blocking(move || load_pack(&source).map(|p| packs::summary(&p)))
+        .await
+        .map_err(|e| config::EditError {
+            code: "io".into(),
+            detail: e.to_string(),
+        })?
+}
+
+/// Imports a pack: a profile as a new profile (its linked applications
+/// kept or not), a page into `profile_id`. The programs it starts wait
+/// for the PC's approval. The new profile's or page's id.
+#[tauri::command]
+async fn import_pack(
+    backend: tauri::State<'_, Backend>,
+    source: PackSource,
+    keep_apps: bool,
+    profile_id: String,
+) -> Result<String, config::EditError> {
+    let pack = tokio::task::spawn_blocking(move || load_pack(&source))
+        .await
+        .map_err(|e| config::EditError {
+            code: "io".into(),
+            detail: e.to_string(),
+        })??;
+    let outcome = backend
+        .editor
+        .edit(packs::edit_for(&pack, keep_apps, &profile_id, None))?;
+    backend.editor.checkpoint();
+    let opens = packs::program_opens(&pack);
+    backend
+        .server
+        .command_approvals
+        .hold_opens(opens.iter().map(String::as_str));
+    tracing::info!(
+        pack = %pack.name,
+        programs_to_approve = opens.len(),
+        "pack imported"
+    );
+    Ok(outcome.created_id.unwrap_or_default())
+}
+
+/// Writes a profile, or one of its pages, as a pack file (never its
+/// secrets).
+#[tauri::command]
+async fn export_pack(
+    backend: tauri::State<'_, Backend>,
+    profile_id: String,
+    page_id: Option<String>,
+    path: String,
+) -> Result<(), config::EditError> {
+    let config = backend.editor.config();
+    let failure = |e: packs::PackError| config::EditError {
+        code: e.code().to_owned(),
+        detail: e.to_string(),
+    };
+    let pack = packs::export(&config, &profile_id, page_id.as_deref()).map_err(failure)?;
+    tokio::task::spawn_blocking(move || packs::write(std::path::Path::new(&path), &pack))
+        .await
+        .map_err(|e| config::EditError {
+            code: "io".into(),
+            detail: e.to_string(),
+        })?
+        .map_err(failure)?;
+    tracing::info!(profile_id, ?page_id, "pack exported");
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The elevated Padboard (administrator prompt): installs or removes the
@@ -1251,6 +1370,10 @@ pub fn run() {
             installed_apps,
             running_programs,
             app_program,
+            builtin_packs,
+            read_pack,
+            import_pack,
+            export_pack,
             get_obs,
             set_obs,
             get_updates,

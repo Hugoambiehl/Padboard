@@ -884,6 +884,23 @@ export type Edit =
 	| { type: "setActiveProfile", params: {
 	profileId: string;
 }}
+	/**
+	 * A profile from a pack (#38), as a new profile (new ids). Use
+	 * `import_pack`: it also marks the programs it starts for approval.
+	 */
+	| { type: "importProfile", params: {
+	profile: ProfileConfig;
+}}
+	/**
+	 * A page from a pack (#38), added to `profile_id` with the folders it
+	 * opens (new ids); the grid grows to hold it.
+	 */
+	| { type: "importPage", params: {
+	profileId: string;
+	grid: GridSize;
+	page: PageConfig;
+	folders: PageConfig[];
+}}
 	/** The applications that bring the profile forward (#39). */
 	| { type: "setProfileApps", params: {
 	profileId: string;
