@@ -1,7 +1,13 @@
 // Typed wrappers of the Tauri commands (apps/desktop/src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { ActionOutcome, PairingView } from "./types/status";
-import type { Edit, EditOutcome, EditorState, SecondaryGesture } from "./generated/types";
+import type {
+  Edit,
+  EditOutcome,
+  EditorState,
+  ProfileApp,
+  SecondaryGesture,
+} from "./generated/types";
 import type { UpdatePreferences, UpdatesView } from "./types/updates";
 import type { PlatformToolsInfo } from "./types/platformTools";
 import type { ScreenSide, VddInfo } from "./types/vdd";
@@ -60,6 +66,16 @@ export interface InstalledApp {
 }
 /** The PC's installed applications, sorted by name. */
 export const installedApps = () => invoke<InstalledApp[]>("installed_apps");
+
+/** The running programs, and how the application in front is known (#39). */
+export interface RunningPrograms {
+  /** `running`: Wayland, a profile follows its program while it runs. */
+  tracking: "foreground" | "running" | "none";
+  programs: string[];
+}
+export const runningPrograms = () => invoke<RunningPrograms>("running_programs");
+/** The program of an installed application, to link it to a profile. */
+export const appProgram = (target: string) => invoke<ProfileApp | null>("app_program", { target });
 /** Runs a button's action on this PC; `gesture`: its long press or double tap. */
 export const testButton = (buttonId: string, gesture?: SecondaryGesture) =>
   invoke<ActionOutcome>("test_button", { buttonId, gesture: gesture ?? null });

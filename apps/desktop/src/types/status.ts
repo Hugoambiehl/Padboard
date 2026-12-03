@@ -235,7 +235,17 @@ export interface Snapshot {
   screenRequest: ScreenRequest | null;
   /** Devices allowed to start a second screen without asking. */
   screenDevices: ScreenDevice[];
+  /** A profile shown because its application is in front (#39). */
+  autoProfile: AutoProfile | null;
   activity: ActivityEntry[];
+}
+
+/** `AutoProfileView` (#39). */
+export interface AutoProfile {
+  profileId: string;
+  profileName: string;
+  /** The application's name, as linked in the profile. */
+  appName: string;
 }
 
 /** A question about a second screen (`ScreenRequestView`). */

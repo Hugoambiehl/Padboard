@@ -13,8 +13,15 @@ import { useEditor } from "../composables/useEditor";
 import { useStatus } from "../composables/useStatus";
 
 const { t } = useI18n();
-const { editedProfile, editingDisplayed } = useEditor();
+const { editedProfile, displayedProfile } = useEditor();
 const { snapshot } = useStatus();
+/** Shown on the tablets: the configuration's profile, or the one its
+ *  application brought forward (#39). */
+const editingDisplayed = computed(
+  () =>
+    editedProfile.value?.id ===
+    (snapshot.value?.autoProfile?.profileId ?? displayedProfile.value?.id),
+);
 const live = computed(() => (snapshot.value?.clients.length ?? 0) > 0);
 /** Paths of the library icons, for the drag ghost. */
 const presetIcons = ref<Record<string, string[]>>({});

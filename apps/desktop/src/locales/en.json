@@ -269,6 +269,24 @@
     "display": "Show on the tablet",
     "displayHint": "The tablet currently shows \"{name}\""
   },
+  "profileApps": {
+    "action": "Linked applications…",
+    "title": "Applications linked to “{name}”",
+    "intro": "When one of these applications comes to the front, the tablet shows this profile. It keeps it when you switch to another window, and goes back to the previous profile when the application closes. “Show on the tablet” takes over until the next application change.",
+    "wayland": "On this Wayland session, Padboard cannot know which window is in front: the profile shows while the program runs.",
+    "none": "No linked application.",
+    "installed": "Installed application…",
+    "running": "Running program…",
+    "typed": "Or the program’s name (a game started by Steam, for example)",
+    "add": "Add",
+    "remove": "Remove",
+    "browseTitle": "Choose the program",
+    "unknownProgram": "Cannot tell which program “{name}” starts: type its program’s name below.",
+    "refused": "Change refused.",
+    "linked": "One linked application | {count} linked applications",
+    "auto": "On the tablet: {profile} ({app})",
+    "autoHint": "Shown automatically because the application is in front; the tablet goes back to the previous profile when it closes."
+  },
   "pages": {
     "label": "Pages",
     "menu": "Page options",
@@ -556,7 +574,8 @@
     "invalidAction": "Invalid shortcut (repeated key or more than 6 keys).",
     "notFound": "This item no longer exists.",
     "otherProfile": "A button cannot move to another profile.",
-    "unknown": "Change refused."
+    "unknown": "Change refused.",
+    "invalidProfileApps": "Invalid linked applications (32 at most, each with a program)."
   },
   "actions": {
     "kinds": {

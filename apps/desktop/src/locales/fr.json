@@ -269,6 +269,24 @@
     "display": "Afficher sur la tablette",
     "displayHint": "La tablette affiche actuellement « {name} »"
   },
+  "profileApps": {
+    "action": "Applications liées…",
+    "title": "Applications liées à « {name} »",
+    "intro": "Quand une de ces applications passe au premier plan, la tablette affiche ce profil. Elle le garde si tu passes sur une autre fenêtre, et revient au profil d’avant quand l’application se ferme. « Afficher sur la tablette » reprend la main jusqu’au prochain changement d’application.",
+    "wayland": "Sur cette session Wayland, Padboard ne peut pas savoir quelle fenêtre est au premier plan : le profil s’affiche tant que le programme tourne.",
+    "none": "Aucune application liée.",
+    "installed": "Application installée…",
+    "running": "Programme en cours…",
+    "typed": "Ou le nom du programme (un jeu lancé par Steam, par exemple)",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "browseTitle": "Choisir le programme",
+    "unknownProgram": "Impossible de savoir quel programme lance « {name} » : tape le nom de son programme ci-dessous.",
+    "refused": "Modification refusée.",
+    "linked": "Une application liée | {count} applications liées",
+    "auto": "Sur la tablette : {profile} ({app})",
+    "autoHint": "Affiché automatiquement parce que l’application est au premier plan ; la tablette revient au profil d’avant quand elle se ferme."
+  },
   "pages": {
     "label": "Pages",
     "menu": "Options de la page",
@@ -556,7 +574,8 @@
     "invalidAction": "Raccourci invalide (touche répétée ou plus de 6 touches).",
     "notFound": "Cet élément n’existe plus.",
     "otherProfile": "Un bouton ne peut pas changer de profil.",
-    "unknown": "Modification refusée."
+    "unknown": "Modification refusée.",
+    "invalidProfileApps": "Applications liées invalides (32 au plus, chacune avec un programme)."
   },
   "actions": {
     "kinds": {
