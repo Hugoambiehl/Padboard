@@ -28,6 +28,10 @@ const LOGGED_OUTPUT: usize = 2048;
 pub struct ApprovedCommands {
     /// [`fingerprint`]s.
     pub approved: BTreeSet<String>,
+    /// « Ouvrir » targets imported from a pack that start a program (#38):
+    /// they wait for the same approval ([`open_fingerprint`]s).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub pack_opens: BTreeSet<String>,
 }
 
 impl Document for ApprovedCommands {
@@ -45,6 +49,13 @@ pub fn fingerprint(command: &CommandAction) -> String {
 }
 
 /// The approved commands.
+/// An « Ouvrir » target's fingerprint.
+#[must_use]
+pub fn open_fingerprint(target: &str) -> String {
+    let digest = Sha256::digest(format!("open\0{}", target.trim()).as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 #[derive(Debug, Default)]
 pub struct Approvals {
     /// `None` in unit tests: kept in memory only.
@@ -72,6 +83,49 @@ impl Approvals {
     }
 
     /// Approves `commands`; how many were not yet.
+    /// Whether an « Ouvrir » target from a pack still waits for approval.
+    #[must_use]
+    pub fn open_waits(&self, target: &str) -> bool {
+        self.lock().pack_opens.contains(&open_fingerprint(target))
+    }
+
+    /// « Ouvrir » targets just imported from a pack that start a program:
+    /// they run only once approved.
+    pub fn hold_opens<'a>(&self, targets: impl IntoIterator<Item = &'a str>) {
+        let mut approved = self.lock();
+        let before = approved.pack_opens.len();
+        approved
+            .pack_opens
+            .extend(targets.into_iter().map(open_fingerprint));
+        if approved.pack_opens.len() != before {
+            self.save(&approved);
+        }
+    }
+
+    /// Approves « Ouvrir » targets from a pack; how many were waiting.
+    pub fn approve_opens<'a>(&self, targets: impl IntoIterator<Item = &'a str>) -> usize {
+        let mut approved = self.lock();
+        let mut released = 0;
+        for target in targets {
+            if approved.pack_opens.remove(&open_fingerprint(target)) {
+                tracing::info!(target, "program from a pack approved");
+                released += 1;
+            }
+        }
+        if released > 0 {
+            self.save(&approved);
+        }
+        released
+    }
+
+    fn save(&self, approved: &ApprovedCommands) {
+        if let Some(config) = &self.config
+            && let Err(e) = config.save(approved)
+        {
+            tracing::warn!(error = %e, "cannot save the approvals");
+        }
+    }
+
     pub fn approve<'a>(&self, commands: impl IntoIterator<Item = &'a CommandAction>) -> usize {
         let mut approved = self.lock();
         let mut added = 0;
@@ -219,6 +273,23 @@ mod tests {
             cwd: None,
             timeout_ms: None,
         }
+    }
+
+    #[test]
+    fn programs_from_a_pack_wait_for_approval_and_it_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let approvals = Approvals::load(ConfigDir::open(dir.path()).unwrap());
+        assert!(!approvals.open_waits("C:\\Games\\ets2.exe"));
+        approvals.hold_opens(["C:\\Games\\ets2.exe", "run.bat"]);
+        assert!(approvals.open_waits(" C:\\Games\\ets2.exe "), "trimmed");
+        // Read again from the file.
+        let again = Approvals::load(ConfigDir::open(dir.path()).unwrap());
+        assert!(again.open_waits("run.bat"));
+        assert_eq!(again.approve_opens(["run.bat", "other.exe"]), 1);
+        assert!(!again.open_waits("run.bat"));
+        assert!(again.open_waits("C:\\Games\\ets2.exe"));
+        let again = Approvals::load(ConfigDir::open(dir.path()).unwrap());
+        assert!(!again.open_waits("run.bat"));
     }
 
     #[test]
