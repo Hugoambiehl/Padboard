@@ -93,6 +93,15 @@ program with its arguments, or send an HTTP request:
   an owner-only file, sent once by the editor and never shown again;
   they are not logged, and the log shows a request's address without its
   query string.
+- **Packs** (profiles or pages shared as files, from 0.6) never carry a
+  secret: secret header values are exported empty, and secret ids found
+  in a pack are dropped at import. Before import, Padboard lists every
+  command, HTTP address and « Ouvrir » target of the pack. Its commands
+  wait for approval like any other; an « Ouvrir » from a pack that
+  starts a program, a script or an application waits for the same
+  approval (web pages and folders are only listed). The packs shipped
+  with Padboard live in the repository's `packs/` folder, reviewed like
+  the code.
 
 **Wi-Fi connection** (off until the user turns it on).
 

@@ -75,7 +75,11 @@ Ethernet cable, or put both on the same access point. Details:
 Buttons show the PC's state live: the microphone or the sound muted, the
 media playing, the active OBS scene, REC and LIVE. Each button has a label,
 an icon (from [Lucide](https://lucide.dev)) and a color; profiles keep
-several sets of pages, and the tablet shows the one you pick.
+several sets of pages, and the tablet shows the one you pick. Packs
+share them: Padboard comes with packs for Euro Truck Simulator 2 /
+American Truck Simulator, Discord, OBS and Project Aeternum, and any
+profile or page can be exported to a file and imported on another PC
+([packs/](packs/README.md)).
 
 Windows and Linux (X11 and Wayland) run the same actions; the guides list
 the few differences.

@@ -3090,6 +3090,28 @@ application in front changes. Same session as 31 to 33 (branch build in
 Afterwards: these profiles are in the test folder only, deleted with it
 in 31.5.
 
+## 35. 0.6: packs (#38)
+
+A pack is a profile or a page as a file. The editor offers the packs
+shipped with Padboard (ETS2 / ATS, Discord, OBS, Project Aeternum) and
+imports any other from a file; profiles and pages are exported from the
+profile menu and the page menu. Same session as 31 to 34 (branch build
+in **system** test mode, tablet over USB).
+
+| Check | Do | Expect |
+|---|---|---|
+| List | Profile menu → *Importer un pack…* | The four built-in packs, in French, each with its description |
+| Profile pack | Pick ETS2 / ATS | Summary: 1 page, 15 buttons, the setup text, *Afficher ce profil quand…* ticked with `eurotrucks2.exe, amtrucks.exe…`; *Importer comme nouveau profil* opens « ETS2 / ATS » in the editor |
+| Its keys | Notepad in front; press *Carte* and *Klaxon* (held 1 s) on the tablet | `m` typed once; `h` typed once (its key stays down while held: injected keys do not repeat) |
+| Page pack | Open the demo profile, import Discord | A « Discord » page is added to the open profile and shown |
+| Export | Page menu → *Exporter la page…*, save on the desktop; profile menu → *Exporter le profil…* | Two `.padboard.json` files, readable (indented JSON); no secret value inside even when a button has a secret header (#37, section 32) |
+| Program from a pack | Edit the exported page file: a button's action `{"type": "open", "params": {"target": "C:\\Windows\\System32\\notepad.exe"}}`; import it from *Depuis un fichier…* | Orange « À approuver sur ce PC » lists `notepad.exe`; after import, pressing it on the tablet shows an error and starts nothing; the inspector's orange card approves it; then it starts Notepad |
+| Site from a pack | Same file, another button opening `https://example.org` | Listed under « Adresses et dossiers ouverts », opens the browser without approval |
+| Not a pack | *Depuis un fichier…* on any other `.json` | « Ce fichier n’est pas un pack Padboard valide. », nothing changes |
+
+Afterwards: these profiles are in the test folder only, deleted with it
+in 31.5.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.

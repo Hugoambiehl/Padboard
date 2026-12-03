@@ -594,6 +594,25 @@ SM-T580, always measure in release builds.
   some profile has apps. `Snapshot.auto_profile` (header chip « Sur la
   tablette : … », the menu's tablet mark). Simulated test mode reads
   `foreground.json` (`e2e/auto-profile`). Windows test plan section 34.
+- **Packs** (#38, `packs.rs`, decided by Hugo): a profile or a page as
+  a versioned JSON file (`padboardPack` 1, newer refused; `kind`
+  profile / page, a page with the folders its buttons open; 2 MiB max).
+  Built-in packs in `packs/<id>.en.json` / `.fr.json` (the PC's
+  language), `include_str!` in `packs::BUILTIN`, reviewed through PRs;
+  `packs.test.ts` checks their icons against Lucide, `builtin_packs_are_valid`
+  that both languages import and match. Others from a file
+  (`PackDialog.vue`; profile menu « Importer un pack… », « Exporter le
+  profil… », page menu « Exporter la page… », `.padboard.json`). Never a
+  secret (secret headers exported empty, secret ids dropped at import).
+  The summary lists every command, HTTP address and « Ouvrir » target;
+  an « Ouvrir » from a pack that starts something
+  (`open_starts_program`: not http(s) / mailto, not a folder) is held in
+  `command-approvals.json` `packOpens` (by target) until approved in the
+  inspector's card, like commands (`notApproved`). A profile pack keeps
+  its linked apps unless unticked. Import = `Edit::ImportProfile` /
+  `ImportPage` (new ids, navigation retargeted, grid grown to fit, one
+  undo entry). e2e: `e2e/packs` (file dialogs answered through
+  `editor/fileDialog.ts`); Windows test plan section 35.
 - **Multi actions** (`server::perform`): steps run in order, a failed step
   stops the sequence ("step N: …" to the tablet), pauses up to 10 s, steps
   cannot be multi actions. A press starts its own task (the session keeps
