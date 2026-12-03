@@ -3114,6 +3114,72 @@ it imports there; its real shortcuts come with rc.2 (row *Aeternum*).
 Afterwards: « ETS2 / ATS » and the imported pages deleted in 31.5,
 the exported files too.
 
+### 31–35 remote results (2026-12-03 afternoon, Windows 11 26300, remote)
+
+Hugo remote (Moonlight/Sunshine, set not to touch the monitors), **one
+LG**: `\\.\DISPLAY1` LG ULTRAGEAR 1920×1080 **143,98 Hz** (primary, at
+the start and at the end). Published 0.6.0-rc.1 over 0.5.0, Bitdefender
+active; SM-T580 on 0.5.0 (50099) in kiosk mode over USB. Only the rows
+**without a mark**: the **[on site]** and **[ETS2]** rows are for
+tonight. Windows-MCP in Padboard and its dialogs only, Padboard's adb
+for the tablet, no keystroke sent anywhere. Backup of
+`%APPDATA%\io.github.hugoambiehl.padboard` (12 files, not read) in
+`D:\padboard-backup-0.5.0`; logs, captures, Bitdefender snapshots and
+the exported packs in `D:\padboard-061`. `profiles.json`, `secrets.json`
+and `padboard.log` only searched for counts, never read.
+
+**Result: OK**, three small findings (*Error* tooltip, editor scroll,
+*Programme en cours…* list), none blocking.
+
+| Check | Result |
+|---|---|
+| 31.0 Install | Installer from the draft (SHA-256 = `SHA256SUMS`), run by Hugo: no directory page, no Bitdefender alert (Hugo; quarantine, `Atc\Feedback` and `ctc\ior` unchanged before, after the download and after the install). *À propos*: 0.6.0-rc.1; `Run` = `"D:\Programme Files\Padboard\padboard-desktop.exe" --hidden`. Configuration: every file of the backup has the same SHA-256 after the update, except the rotated logs; `command-approvals.json` and `secrets.json` appeared later (rows of 32). No WARN or ERROR at startup |
+| 31.0 Tablet | USB card *Mettre à jour vers 0.6.0-rc.1*: 50099 → 60001 in ~2 s, « Version 0.6.0-rc.1 installée. », reconnected over USB; `LOCKED`, device owner |
+| 31.0 Wi-Fi | **Not paired**: « Aucune tablette associée en Wi-Fi », Wi-Fi off. `paired-devices.json` unchanged since 0.5.0: the tablet was never paired over Wi-Fi on this PC (24.4 was skipped too), not an rc.1 loss. **Tonight 31.3 needs a pairing first.** (The USB card shows Touch Portal's adb, from `PATH`.) |
+| 31.0 Test profile | « Test 0.6 » created, *Afficher sur la tablette*: shown on the tablet. The six buttons of the table made (Klaxon `H`, Frein moteur `B`, Appel de phares `J` held; Feux `L` + long press `K`; Warnings `F` + double tap `Espace`; Combo `C` + long press `K` + double tap `F`), shown on the tablet with their subtitles |
+| 31.0 Editor rules | Held button: both *Ajouter* greyed out, « Un bouton maintenu ne peut pas avoir d'appui long ni de double appui »; a button with a long press: the box greyed out, « Impossible avec un appui long ou un double appui : retire-les d'abord. »; the replica shows the hand, the timer and « 2× »; the second action's *Type d'action* has no *Second écran*. *Tester* of the second actions: **tonight** (it would type into Padboard's own window) |
+| 31.1–31.5 | **Tonight** (all [on site] / [ETS2]) |
+| 32 Library | « Requête HTTP » and « Commande » listed, with their icons |
+| 32 GET | « Action exécutée »; `HTTP action sent method=Get url=https://example.org/ status=200 OK` |
+| 32 Error | « Échec de l'action »; log `url=https://example.org/nothing-here status=404 Not Found` (query removed); `abc` and `token=` 0 times in `padboard.log`. **Finding**: the button's tooltip is only « Échec de l'action » (the translated code: `ButtonInspector.vue`, `:title="… testError"`), not `… answered 404 Not Found` as written in the row: fix the row or show the detail |
+| 32 Unreachable | « Fonction système indisponible » at once; WARN `cannot reach http://127.0.0.1:9/` |
+| 32 Secret | « •••••• (enregistrée) » with *Remplacer*; counts: `profiles.json` `secretId` 1, `test-secret-123` 0; `secrets.json` 1; `padboard.log` `test-secret` 0 |
+| 32 Command, not approved | Orange card « Un programme de ce bouton n'est pas encore approuvé : il ne se lancera pas. » (the row's wording « Une commande… » is older); *Tester*: « Commande pas encore approuvée sur le PC », Notepad not started, WARN `command not approved on the PC, not run program=notepad.exe` |
+| 32 Approve | *Approuver*: card gone; Notepad opened `win.ini`; `command approved program=notepad.exe args=1`, after 30 s `command still running: left running … timeout=30s`, Notepad left open. *command finished when you close it*: not seen as written: Windows 11's Notepad hands the file to its already running window (Hugo's tabs) and the started process ends by itself, so a second launch logged `command finished code=0` at once. Not closed (Hugo's tabs); this explanation accepted by Hugo, the row needs no check tonight |
+| 32 Time limit | `left running … timeout=2s` after 2 s, Notepad still open |
+| 32 Changed | `system.ini`: the card is back. Put back to `win.ini`, 30 s: approved again (no card) for tonight's *From the tablet* |
+| 32 No console | `cmd.exe /c "echo hello & exit 3"`: « Échec de l'action »; `command finished program=cmd.exe code=3 stdout=hello`; **no console window**: a watcher listing visible `ConsoleWindowClass` / `CASCADIA_HOSTING_WINDOW_CLASS` / `PseudoConsoleWindow` windows every 30 ms saw none appear |
+| 32 No shell | `/c` `echo` `%USERPROFILE%`: `stdout=C:\Users\hugoa` (expanded by cmd) |
+| 32 Folder | `/c` `cd`: `stdout=C:\Users\hugoa`, then with `C:\Windows`: `stdout=C:\Windows` |
+| 32 From the tablet | **Tonight** |
+| 33 List | Dialog in alphabetical order, each entry with its own sharp icon (7-Zip, Java, Store apps…), `installed applications listed count=228`; « Chargement… » then the list at the next capture (a few seconds, the remote capture's pace: not timed more finely). `instal` finds only « Désinstaller » (the This-PC *Programs* item), « Désinstaller Stream Deck » (an `AutoGenerated` AUMID) and three installers: the `.exe` uninstallers of the Start menu (SimHub, Bambu…) are left out; help files and web links (Java help, Node.js / VideoLAN websites) too |
+| 33 Search | `calc`: Calculatrice only; `edit`: Clair Obscur *Expedition* 33, Minecraft *Java Edition*, Éditeur du Registre (no text editor installed besides Notepad, named « Bloc-notes »); `editeur`: Éditeur du Registre (accents ignored) |
+| 33 Store app | Button « Calculatrice », icon *Calculator*, field `shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`; *Tester*: « Action exécutée », Calculator opened (closed after) |
+| 33 Desktop program | 7-Zip File Manager on a new button: named « 7-Zip File Manager », field `shell:AppsFolder\{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe`, *Tester*: 7-Zip opened (closed after). Picked on the Calculatrice button first, the name and icon stayed « Calculatrice »: by design (`suggest` only replaces the default « Application ») |
+| 33 Browse | *Parcourir…*: the file dialog « Choisir l'application à lancer » on the Start menu's `Programmes`, filter « Programmes et raccourcis »; cancelled |
+| 33 Front rows | **Tonight** |
+| 34 Link | Profile « Calc », *Applications liées…* → *Application installée…* → Calculatrice: listed « Calculatrice » `Microsoft.WindowsCalculator_8wekyb3d8bbwe!App` |
+| 34 Link a program | *Programme en cours…* → `notepad.exe` (listed « notepad »), then `mspaint.exe` typed, *Ajouter*: three listed. `profiles.json` counts: `"apps"` 1, `"aumid"` 1, `"program"` 5 (3 links + 2 command buttons). **Finding (small)**: *Programme en cours…* lists every process, `[system process]`, services and helpers included, sorted by name: a long list to scroll; windowed programs only would be easier |
+| 34 CPU | `padboard-desktop` CPU time over 60 s at rest: 0,38 s with the links (0,6 % of a core), 0,20 s with none (0,3 %): negligible either way. Links removed for the measure and put back with *Annuler* (undo covers them) |
+| 34 other rows | **Tonight** (Calc is linked to Calculator, Notepad and Paint: Notepad in front will switch the tablet to « Calc », as the plan wants) |
+| 35 List | *Importer un pack…*: the four packs in French, each with its description, and *Depuis un fichier…* |
+| 35 Profile pack | ETS2 / ATS: « Nouveau profil : 1 page(s), 0 dossier(s), 15 bouton(s). · par Padboard », the setup text, *Afficher ce profil quand…* ticked with `eurotrucks2.exe, amtrucks.exe, eurotrucks2, amtrucks`; *Importer comme nouveau profil* opened « ETS2 / ATS » (page « Conduite », 15 buttons, both horns held) |
+| 35 Page pack | « Test 0.6 », Discord: « Nouvelle page dans « Test 0.6 » : 4 bouton(s) », setup text; *Ajouter*: page « Discord » added and shown |
+| 35 Export | *Exporter la page…* (Page 1) and *Exporter le profil…* saved in `D:\padboard-061` (not the desktop): `Test 0.6 - Page 1.padboard.json` (362 lines) and `Test 0.6.padboard.json` (477 lines), indented JSON, `padboardPack` 1, `kind` page / profile; the secret header exported as `"value": ""`, `secretId` and `test-secret` 0 times in both. The save dialog opens in the last folder used (WizTree's), the name already filled |
+| 35 Site from a pack | A copy of the exported page with one button « Site » opening `https://example.org` (`site-test.padboard.json`), *Depuis un fichier…*: « Adresses et dossiers ouverts: Site · ouvre https://example.org », nothing to approve; imported as page « Site », no card in the inspector; *Tester*: Chrome opened example.org |
+| 35 Not a pack | `not-a-pack.json` (`{"hello": "not a pack"}`): « Ce fichier n'est pas un pack Padboard valide. », nothing changed |
+| 35 other rows | **Tonight** |
+| Editor (finding) | Now and then the editor's page scrolled ~100 px as a whole (a blank strip at the bottom, or a page-level scrollbar) after scrolling the inspector; a click elsewhere put it back. Cosmetic; to look at with the window at its usual size |
+| End | LG 1920×1080 at 143 Hz; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`; tablet 60001, `LOCKED`; Bitdefender folders identical to the start; WARNs only the two expected (*cannot reach* port 9, *not approved*). Sound (Hugo): PRO X 100 %, Shure MV6 100 %, nothing muted. Tonight, before 31.3: Hugo pairs the tablet over Wi-Fi with his real Padboard |
+
+Left for tonight: « Test 0.6 » (Page 1 with the 31.0 buttons, the HTTP
+and command buttons, Calculatrice and 7-Zip; pages Discord and Site)
+shown on the tablet; profiles « Calc » (linked to Calculatrice,
+`notepad.exe`, `mspaint.exe`) and « ETS2 / ATS »; the approvals
+of the commands tried in 32 (`notepad.exe win.ini`, the four `cmd.exe`
+ones); the exported packs in `D:\padboard-061`; Chrome's example.org
+window.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
