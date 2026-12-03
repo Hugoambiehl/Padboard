@@ -174,6 +174,19 @@ export interface PageConfig {
 	buttons: ButtonConfig[];
 }
 
+/** An application that brings its profile forward (#39). */
+export interface ProfileApp {
+	/** Shown in the editor. */
+	name: string;
+	/**
+	 * Its program file name (`eurotrucks2.exe`, `firefox`), matched
+	 * without case; empty when only `aumid` is known.
+	 */
+	program?: string;
+	/** Its Windows application id (Store apps). */
+	aumid?: string;
+}
+
 export interface ProfileConfig {
 	id: string;
 	name: string;
@@ -182,6 +195,11 @@ export interface ProfileConfig {
 	pages: PageConfig[];
 	/** Pages outside the swipe order, opened by a navigation button. */
 	folders: PageConfig[];
+	/**
+	 * Applications that show this profile on the tablets when they come
+	 * to the front (#39, `auto_profile.rs`).
+	 */
+	apps?: ProfileApp[];
 }
 
 export interface Config {
@@ -865,6 +883,11 @@ export type Edit =
 }}
 	| { type: "setActiveProfile", params: {
 	profileId: string;
+}}
+	/** The applications that bring the profile forward (#39). */
+	| { type: "setProfileApps", params: {
+	profileId: string;
+	apps: ProfileApp[];
 }}
 	/** Refused (`outsideGrid`) if buttons would fall outside. */
 	| { type: "setGrid", params: {

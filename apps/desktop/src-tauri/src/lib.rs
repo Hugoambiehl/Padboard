@@ -10,6 +10,7 @@
 mod adb;
 mod appearance;
 mod auth;
+mod auto_profile;
 mod autostart;
 mod command_action;
 mod config;
@@ -1083,6 +1084,68 @@ async fn installed_apps(backend: tauri::State<'_, Backend>) -> Result<Vec<AppEnt
     .map_err(|e| e.to_string())
 }
 
+/// The running programs and how the application in front is known on
+/// this PC (#39), for the editor's profile applications.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RunningPrograms {
+    /// `foreground`, `running` (Wayland) or `none`.
+    tracking: &'static str,
+    programs: Vec<String>,
+}
+
+#[tauri::command]
+async fn running_programs(backend: tauri::State<'_, Backend>) -> Result<RunningPrograms, String> {
+    use padboard_actions::foreground::Tracking;
+    if backend.server.simulated {
+        return Ok(RunningPrograms {
+            tracking: "foreground",
+            programs: vec!["eurotrucks2.exe".into(), "obs64.exe".into()],
+        });
+    }
+    let tracking = match padboard_actions::foreground::tracking() {
+        Tracking::Foreground => "foreground",
+        Tracking::Running => "running",
+        Tracking::None => "none",
+    };
+    let programs = tokio::task::spawn_blocking(padboard_actions::foreground::running_programs)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(RunningPrograms {
+        tracking,
+        programs: programs.into_iter().collect(),
+    })
+}
+
+/// The program (and Windows application id) of an application picked in
+/// the editor, to link it to a profile (#39). `None`: not known (the user
+/// types the program).
+#[tauri::command]
+async fn app_program(
+    backend: tauri::State<'_, Backend>,
+    target: String,
+) -> Result<Option<config::ProfileApp>, String> {
+    let simulated = backend.server.simulated;
+    tokio::task::spawn_blocking(move || {
+        let app = if simulated {
+            let name = padboard_actions::foreground::file_name(&target);
+            Some(padboard_actions::foreground::AppId {
+                program: name.trim_end_matches(".desktop").to_owned(),
+                aumid: None,
+            })
+        } else {
+            padboard_actions::foreground::app_of(&target)
+        };
+        app.map(|a| config::ProfileApp {
+            name: String::new(),
+            program: a.program,
+            aumid: a.aumid,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The elevated Padboard (administrator prompt): installs or removes the
@@ -1186,6 +1249,8 @@ pub fn run() {
             pending_commands,
             approve_commands,
             installed_apps,
+            running_programs,
+            app_program,
             get_obs,
             set_obs,
             get_updates,
@@ -1322,6 +1387,18 @@ pub fn run() {
                     observe::start_from_file(mode.state_file(), &state_tx, mode.obs());
                 }
             }
+            // Profiles following the application in front (#39). Simulated
+            // test mode reads it from a file.
+            auto_profile::start(
+                Arc::clone(&editor),
+                events_tx.clone(),
+                match &test_mode {
+                    Some(mode) if !mode.system() => {
+                        auto_profile::Source::File(mode.foreground_file())
+                    }
+                    _ => auto_profile::Source::System,
+                },
+            );
             let secrets = secrets::Secrets::load(config.clone());
             let dropped = secrets.keep_only(&secret_ids);
             if dropped > 0 {

@@ -31,6 +31,26 @@ pub struct ProfileConfig {
     pub pages: Vec<PageConfig>,
     /// Pages outside the swipe order, opened by a navigation button.
     pub folders: Vec<PageConfig>,
+    /// Applications that show this profile on the tablets when they come
+    /// to the front (#39, `auto_profile.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub apps: Vec<ProfileApp>,
+}
+
+/// An application that brings its profile forward (#39).
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileApp {
+    /// Shown in the editor.
+    pub name: String,
+    /// Its program file name (`eurotrucks2.exe`, `firefox`), matched
+    /// without case; empty when only `aumid` is known.
+    #[serde(default)]
+    pub program: String,
+    /// Its Windows application id (Store apps).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aumid: Option<String>,
 }
 
 #[typeshare]

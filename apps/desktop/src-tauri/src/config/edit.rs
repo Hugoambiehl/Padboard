@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
 
 use super::model::{
-    ActiveLook, ButtonConfig, Config, IconConfig, PageConfig, ProfileConfig, SecondaryGesture,
+    ActiveLook, ButtonConfig, Config, IconConfig, PageConfig, ProfileApp, ProfileConfig,
+    SecondaryGesture,
 };
 use super::new_id;
 use super::validate::{ConfigError, EditError};
@@ -39,6 +40,12 @@ pub enum Edit {
     DeleteProfile { profile_id: String },
     #[serde(rename_all = "camelCase")]
     SetActiveProfile { profile_id: String },
+    /// The applications that bring the profile forward (#39).
+    #[serde(rename_all = "camelCase")]
+    SetProfileApps {
+        profile_id: String,
+        apps: Vec<ProfileApp>,
+    },
     /// Refused (`outsideGrid`) if buttons would fall outside.
     #[serde(rename_all = "camelCase")]
     SetGrid {
@@ -419,6 +426,7 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
                 grid: GridSize { cols: 5, rows: 3 },
                 pages: vec![empty_page("Page 1".to_owned())],
                 folders: Vec::new(),
+                apps: Vec::new(),
             });
             created = Some(id);
         }
@@ -448,6 +456,9 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
         Edit::SetActiveProfile { profile_id } => {
             profile_mut(c, &profile_id)?;
             c.active_profile_id = profile_id;
+        }
+        Edit::SetProfileApps { profile_id, apps } => {
+            profile_mut(c, &profile_id)?.apps = apps;
         }
         Edit::SetGrid {
             profile_id,
@@ -830,6 +841,57 @@ mod tests {
                 .iter()
                 .any(|b| b.id == "paste" && (b.row, b.col) == (1, 1))
         );
+    }
+
+    #[test]
+    fn profile_applications_are_set_bounded_and_optional() {
+        let mut e = editor();
+        let ets2 = ProfileApp {
+            name: "Euro Truck Simulator 2".into(),
+            program: "eurotrucks2.exe".into(),
+            aumid: None,
+        };
+        e.apply(Edit::SetProfileApps {
+            profile_id: "demo".into(),
+            apps: vec![ets2.clone()],
+        })
+        .unwrap();
+        assert_eq!(e.config().profiles[0].apps, vec![ets2.clone()]);
+        let json = serde_json::to_value(e.config()).unwrap();
+        assert_eq!(json["profiles"][0]["apps"][0]["program"], "eurotrucks2.exe");
+        assert!(json["profiles"][0]["apps"][0].get("aumid").is_none());
+
+        // Neither a program nor an id, or too many: refused.
+        let nothing = ProfileApp {
+            name: "?".into(),
+            program: " ".into(),
+            aumid: None,
+        };
+        let refused = e
+            .apply(Edit::SetProfileApps {
+                profile_id: "demo".into(),
+                apps: vec![nothing],
+            })
+            .unwrap_err();
+        assert_eq!(refused.code, "invalidProfileApps");
+        assert!(
+            e.apply(Edit::SetProfileApps {
+                profile_id: "demo".into(),
+                apps: vec![ets2; super::super::validate::MAX_PROFILE_APPS + 1],
+            })
+            .is_err()
+        );
+
+        // A profile without applications writes nothing (0.5 reads it).
+        e.apply(Edit::SetProfileApps {
+            profile_id: "demo".into(),
+            apps: Vec::new(),
+        })
+        .unwrap();
+        let json = serde_json::to_value(e.config()).unwrap();
+        assert!(json["profiles"][0].get("apps").is_none());
+        assert!(e.undo());
+        assert_eq!(e.config().profiles[0].apps.len(), 1);
     }
 
     #[test]

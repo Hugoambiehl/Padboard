@@ -46,6 +46,8 @@ pub struct Snapshot {
     pub screen_request: Option<ScreenRequestView>,
     /// Devices allowed to start a second screen without asking.
     pub screen_devices: Vec<crate::screen::consent::ScreenDevice>,
+    /// The profile shown because its application is in front (#39).
+    pub auto_profile: Option<crate::auto_profile::AutoProfileView>,
     /// Most recent first.
     pub activity: VecDeque<ActivityEntry>,
     #[serde(skip)]
@@ -271,6 +273,7 @@ impl Snapshot {
             dropped_wifi: Vec::new(),
             usb_refused: None,
             second_screen: None,
+            auto_profile: None,
             screen_request: None,
             screen_devices: Vec::new(),
             activity: VecDeque::new(),
@@ -383,6 +386,7 @@ impl Snapshot {
                 }
             }
             ServerEvent::UsbRefused(refusal) => self.usb_refused = Some(refusal),
+            ServerEvent::AutoProfile(view) => self.auto_profile = view,
             ServerEvent::ScreenStarted { client_id } => {
                 let device_name = self
                     .clients

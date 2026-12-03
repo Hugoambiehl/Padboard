@@ -23,6 +23,10 @@ pub const MAX_ID: usize = 64;
 pub const MAX_ICON_PATHS: usize = 32;
 pub const MAX_PATH_LEN: usize = 1024;
 pub const MAX_ICON_BYTES: usize = 2048;
+/// Applications per profile (#39).
+pub const MAX_PROFILE_APPS: usize = 32;
+/// Longest application name, program or id (#39).
+pub const MAX_APP_TEXT: usize = 260;
 
 /// Why a configuration is refused. `code()` is stable, for the UI.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -55,6 +59,8 @@ pub enum ConfigError {
     InvalidIcon(String),
     #[error("invalid action on button {button:?}: {detail}")]
     InvalidAction { button: String, detail: String },
+    #[error("invalid applications for profile {0:?}")]
+    InvalidProfileApps(String),
 }
 
 impl ConfigError {
@@ -76,6 +82,7 @@ impl ConfigError {
             Self::InvalidText(_) => "invalidText",
             Self::InvalidIcon(_) => "invalidIcon",
             Self::InvalidAction { .. } => "invalidAction",
+            Self::InvalidProfileApps(_) => "invalidProfileApps",
         }
     }
 }
@@ -140,6 +147,17 @@ fn validate_profile(profile: &ProfileConfig, ids: &mut HashSet<String>) -> Resul
     }
     if profile.folders.len() > MAX_FOLDERS {
         return Err(ConfigError::TooManyFolders(profile.id.clone()));
+    }
+    let text = |t: &str| t.chars().count() <= MAX_APP_TEXT && !t.contains('\0');
+    if profile.apps.len() > MAX_PROFILE_APPS
+        || !profile.apps.iter().all(|a| {
+            text(&a.name)
+                && text(&a.program)
+                && a.aumid.as_deref().is_none_or(text)
+                && !(a.program.trim().is_empty() && a.aumid.is_none())
+        })
+    {
+        return Err(ConfigError::InvalidProfileApps(profile.id.clone()));
     }
     // Pages and folders share the id space and the cell rules.
     for page in profile.pages.iter().chain(&profile.folders) {

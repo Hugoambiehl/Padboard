@@ -28,6 +28,12 @@ pub struct EditorService {
     save: Notify,
     push: Notify,
     dirty: Mutex<bool>,
+    /// The profile shown because its application is in front (#39), over
+    /// the configuration's active profile.
+    auto: Mutex<Option<String>>,
+    /// Counts "Afficher sur la tablette": a manual choice ends an
+    /// automatic one (`auto_profile.rs` reads it).
+    manual: std::sync::atomic::AtomicU64,
 }
 
 impl std::fmt::Debug for EditorService {
@@ -54,6 +60,8 @@ impl EditorService {
             save: Notify::new(),
             push: Notify::new(),
             dirty: Mutex::new(false),
+            auto: Mutex::new(None),
+            manual: std::sync::atomic::AtomicU64::new(0),
         });
         let saver = Arc::clone(&service);
         tauri::async_runtime::spawn(async move { saver.save_loop().await });
@@ -76,9 +84,26 @@ impl EditorService {
         self.lock().config().clone()
     }
 
+    /// Shows `profile_id` on the tablets instead of the active profile
+    /// (`None`: back to it). Never saved, never undone.
+    pub fn set_auto_profile(&self, profile_id: Option<String>) {
+        let mut auto = self.auto.lock().unwrap_or_else(PoisonError::into_inner);
+        if *auto != profile_id {
+            *auto = profile_id;
+            self.push.notify_one();
+        }
+    }
+
+    /// How many manual "Afficher sur la tablette" so far.
+    #[must_use]
+    pub fn manual_choices(&self) -> u64 {
+        self.manual.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     /// # Errors
     /// Why the edit was refused (nothing changed).
     pub fn edit(&self, edit: Edit) -> Result<EditOutcome, EditError> {
+        let manual = matches!(edit, Edit::SetActiveProfile { .. });
         let (outcome, state) = {
             let mut editor = self.lock();
             let before = editor.config().clone();
@@ -88,6 +113,13 @@ impl EditorService {
         };
         if let Some(state) = state {
             self.changed(state);
+        }
+        if manual {
+            // The manual choice wins until the application in front
+            // changes (#39), even when it was already the active profile.
+            self.manual
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.set_auto_profile(None);
         }
         Ok(outcome)
     }
@@ -161,7 +193,12 @@ impl EditorService {
     async fn push_loop(&self) {
         loop {
             self.push.notified().await;
-            let active = Arc::new(self.config().active_layout());
+            let auto = self
+                .auto
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone();
+            let active = Arc::new(self.config().layout_for(auto.as_deref()));
             // Unchanged (e.g. an edit of another profile): no push. Actions
             // and active looks count: the sessions resolve states with them.
             if **self.layout.borrow() != *active {
