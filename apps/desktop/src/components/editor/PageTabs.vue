@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion-v";
 import {
   ChevronLeft,
   ChevronRight,
+  FileDown,
   Folder,
   MoreHorizontal,
   Pencil,
@@ -15,6 +16,7 @@ import {
 import TextPrompt from "../TextPrompt.vue";
 import { useEditor } from "../../composables/useEditor";
 import { useSelection } from "../../editor/selection";
+import { exportPackTo } from "../../editor/packExport";
 
 const { t } = useI18n();
 const { editedProfile, edit } = useEditor();
@@ -153,6 +155,18 @@ async function remove() {
               <ChevronRight :size="15" aria-hidden="true" />{{ t("pages.moveRight") }}
             </button>
           </template>
+          <button
+            type="button"
+            class="menu-item"
+            data-page-export
+            @click="
+              closeMenu();
+              if (editedProfile && page)
+                exportPackTo(editedProfile.id, page.id, `${editedProfile.name} - ${page.name}`);
+            "
+          >
+            <FileDown :size="15" aria-hidden="true" />{{ t("packs.exportPage") }}
+          </button>
           <button
             type="button"
             class="menu-item"

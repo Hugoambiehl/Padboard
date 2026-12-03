@@ -287,6 +287,44 @@
     "auto": "On the tablet: {profile} ({app})",
     "autoHint": "Shown automatically because the application is in front; the tablet goes back to the previous profile when it closes."
   },
+  "packs": {
+    "import": "Import a pack…",
+    "exportProfile": "Export the profile…",
+    "exportPage": "Export the page…",
+    "exportTitle": "Save the pack",
+    "title": "Import a pack",
+    "intro": "A pack is a ready-made profile or page for an application or a game. These come with Padboard; others are imported from a file.",
+    "fromFile": "From a file…",
+    "pickFile": "Choose a pack",
+    "fileFilter": "Padboard packs",
+    "contentProfile": "New profile: {pages} page(s), {folders} folder(s), {buttons} button(s).",
+    "contentPage": "New page in “{profile}”: {buttons} button(s), {folders} folder(s).",
+    "author": "by {author}",
+    "gridGrows": "The profile’s grid will grow to {cols} × {rows} to hold it.",
+    "setup": "To set in the application",
+    "keepApps": "Show this profile when these applications are in front",
+    "approvalsTitle": "To approve on this PC before they work",
+    "approvalsHint": "These buttons start a program: they stay blocked until you approve them in the inspector, button by button.",
+    "listedTitle": "Addresses and folders opened",
+    "kinds": {
+      "command": "command",
+      "http": "request",
+      "open": "opens"
+    },
+    "emptySecrets": "No secret header | One secret header is empty: fill it in after the import. | {count} secret headers are empty: fill them in after the import.",
+    "unsupported": "No button from a newer version | One button comes from a newer Padboard: it will stay greyed out. | {count} buttons come from a newer Padboard: they will stay greyed out.",
+    "back": "Back",
+    "importProfile": "Import as a new profile",
+    "importPage": "Add to “{profile}”",
+    "errors": {
+      "invalid": "This file is not a valid Padboard pack.",
+      "newer": "This pack comes from a newer Padboard: update Padboard.",
+      "tooLarge": "This file is too large to be a pack (2 MB at most).",
+      "io": "Cannot read this file.",
+      "notFound": "Pack not found.",
+      "unknown": "Cannot import it."
+    }
+  },
   "pages": {
     "label": "Pages",
     "menu": "Page options",
@@ -516,9 +554,9 @@
       "reset": "Back to the automatic look"
     },
     "commands": {
-      "pending": "No command to approve | A command of this button is not approved yet: it will not run. | {count} commands of this button are not approved yet: they will not run.",
-      "why": "A command starts a program on this PC: Padboard runs only the ones you approved here. Any change (program, arguments, folder) needs a new approval.",
-      "approve": "Approve | Approve the command | Approve the {count} commands"
+      "pending": "Nothing to approve | A program of this button is not approved yet: it will not start. | {count} programs of this button are not approved yet: they will not start.",
+      "why": "A command, or a program that came with a pack, starts on this PC: Padboard runs only the ones you approved here. Any change to a command (program, arguments, folder) needs a new approval.",
+      "approve": "Approve | Approve | Approve the {count}"
     }
   },
   "gestures": {
@@ -575,7 +613,8 @@
     "notFound": "This item no longer exists.",
     "otherProfile": "A button cannot move to another profile.",
     "unknown": "Change refused.",
-    "invalidProfileApps": "Invalid linked applications (32 at most, each with a program)."
+    "invalidProfileApps": "Invalid linked applications (32 at most, each with a program).",
+    "packExport": "Cannot save the pack."
   },
   "actions": {
     "kinds": {

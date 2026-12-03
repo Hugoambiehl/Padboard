@@ -8,7 +8,9 @@ import {
   Check,
   ChevronDown,
   Copy,
+  FileDown,
   MonitorUp,
+  Package,
   Pencil,
   Plus,
   Tablet,
@@ -16,6 +18,9 @@ import {
 } from "lucide-vue-next";
 import TextPrompt from "./TextPrompt.vue";
 import ProfileAppsDialog from "./ProfileAppsDialog.vue";
+import PackDialog from "./PackDialog.vue";
+import { exportPackTo } from "../editor/packExport";
+import { useSelection } from "../editor/selection";
 import { useEditor } from "../composables/useEditor";
 import { useStatus } from "../composables/useStatus";
 
@@ -31,6 +36,24 @@ const editingShown = computed(
   () => !!editedProfile.value && editedProfile.value.id === shownId.value,
 );
 const appsOpen = ref(false);
+const packOpen = ref(false);
+
+function openPacks() {
+  close();
+  packOpen.value = true;
+}
+async function exportProfile() {
+  close();
+  if (editedProfile.value)
+    await exportPackTo(editedProfile.value.id, null, editedProfile.value.name);
+}
+/** A pack imported: the new profile or page opens in the editor. */
+const { showPage } = useSelection();
+function imported(id: string, kind: "profile" | "page") {
+  packOpen.value = false;
+  if (kind === "profile") editProfile(id);
+  else showPage(id);
+}
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -198,6 +221,20 @@ const promptInitial = computed(() => {
           >
             <AppWindow :size="15" aria-hidden="true" />{{ t("profileApps.action") }}
           </button>
+          <div class="my-1 h-px bg-line" />
+          <button type="button" role="menuitem" class="menu-item" data-pack-open @click="openPacks">
+            <Package :size="15" aria-hidden="true" />{{ t("packs.import") }}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item"
+            data-pack-export
+            @click="exportProfile"
+          >
+            <FileDown :size="15" aria-hidden="true" />{{ t("packs.exportProfile") }}
+          </button>
+          <div class="my-1 h-px bg-line" />
           <button
             type="button"
             role="menuitem"
@@ -222,6 +259,12 @@ const promptInitial = computed(() => {
         @close="prompt = null"
       />
     </div>
+    <PackDialog
+      v-if="packOpen"
+      :profile="editedProfile"
+      @imported="imported"
+      @close="packOpen = false"
+    />
     <ProfileAppsDialog
       v-if="appsOpen && editedProfile"
       :profile="editedProfile"

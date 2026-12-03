@@ -287,6 +287,44 @@
     "auto": "Sur la tablette : {profile} ({app})",
     "autoHint": "Affiché automatiquement parce que l’application est au premier plan ; la tablette revient au profil d’avant quand elle se ferme."
   },
+  "packs": {
+    "import": "Importer un pack…",
+    "exportProfile": "Exporter le profil…",
+    "exportPage": "Exporter la page…",
+    "exportTitle": "Enregistrer le pack",
+    "title": "Importer un pack",
+    "intro": "Un pack est un profil ou une page prêts à l’emploi pour une application ou un jeu. Ceux-ci sont fournis avec Padboard ; d’autres s’importent depuis un fichier.",
+    "fromFile": "Depuis un fichier…",
+    "pickFile": "Choisir un pack",
+    "fileFilter": "Packs Padboard",
+    "contentProfile": "Nouveau profil : {pages} page(s), {folders} dossier(s), {buttons} bouton(s).",
+    "contentPage": "Nouvelle page dans « {profile} » : {buttons} bouton(s), {folders} dossier(s).",
+    "author": "par {author}",
+    "gridGrows": "La grille du profil passera à {cols} × {rows} pour la contenir.",
+    "setup": "À régler dans l’application",
+    "keepApps": "Afficher ce profil quand ces applications sont au premier plan",
+    "approvalsTitle": "À approuver sur ce PC avant de fonctionner",
+    "approvalsHint": "Ces boutons lancent un programme : ils restent bloqués jusqu’à ce que tu les approuves dans l’inspecteur, bouton par bouton.",
+    "listedTitle": "Adresses et dossiers ouverts",
+    "kinds": {
+      "command": "commande",
+      "http": "requête",
+      "open": "ouvre"
+    },
+    "emptySecrets": "Aucun en-tête secret | Un en-tête secret est vide : à remplir après l’import. | {count} en-têtes secrets sont vides : à remplir après l’import.",
+    "unsupported": "Aucun bouton d’une version plus récente | Un bouton vient d’une version plus récente de Padboard : il restera grisé. | {count} boutons viennent d’une version plus récente de Padboard : ils resteront grisés.",
+    "back": "Retour",
+    "importProfile": "Importer comme nouveau profil",
+    "importPage": "Ajouter à « {profile} »",
+    "errors": {
+      "invalid": "Ce fichier n’est pas un pack Padboard valide.",
+      "newer": "Ce pack vient d’une version plus récente de Padboard : mets Padboard à jour.",
+      "tooLarge": "Ce fichier est trop gros pour être un pack (2 Mo au plus).",
+      "io": "Impossible de lire ce fichier.",
+      "notFound": "Pack introuvable.",
+      "unknown": "Import impossible."
+    }
+  },
   "pages": {
     "label": "Pages",
     "menu": "Options de la page",
@@ -516,9 +554,9 @@
       "reset": "Revenir à l’apparence automatique"
     },
     "commands": {
-      "pending": "Aucune commande à approuver | Une commande de ce bouton n’est pas encore approuvée : elle ne s’exécutera pas. | {count} commandes de ce bouton ne sont pas encore approuvées : elles ne s’exécuteront pas.",
-      "why": "Une commande lance un programme sur ce PC : Padboard n’exécute que celles que tu as approuvées ici. Toute modification (programme, arguments, dossier) demande une nouvelle approbation.",
-      "approve": "Approuver | Approuver la commande | Approuver les {count} commandes"
+      "pending": "Rien à approuver | Un programme de ce bouton n’est pas encore approuvé : il ne se lancera pas. | {count} programmes de ce bouton ne sont pas encore approuvés : ils ne se lanceront pas.",
+      "why": "Une commande, ou un programme venu d’un pack, se lance sur ce PC : Padboard n’exécute que ceux que tu as approuvés ici. Toute modification d’une commande (programme, arguments, dossier) demande une nouvelle approbation.",
+      "approve": "Approuver | Approuver | Approuver les {count}"
     }
   },
   "gestures": {
@@ -575,7 +613,8 @@
     "notFound": "Cet élément n’existe plus.",
     "otherProfile": "Un bouton ne peut pas changer de profil.",
     "unknown": "Modification refusée.",
-    "invalidProfileApps": "Applications liées invalides (32 au plus, chacune avec un programme)."
+    "invalidProfileApps": "Applications liées invalides (32 au plus, chacune avec un programme).",
+    "packExport": "Impossible d’enregistrer le pack."
   },
   "actions": {
     "kinds": {

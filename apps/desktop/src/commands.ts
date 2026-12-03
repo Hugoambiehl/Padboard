@@ -5,6 +5,7 @@ import type {
   Edit,
   EditOutcome,
   EditorState,
+  GridSize,
   ProfileApp,
   SecondaryGesture,
 } from "./generated/types";
@@ -153,3 +154,40 @@ export const installVdd = () => invoke<VddInfo>("install_vdd");
 /** One administrator prompt; rejects with a `VddError`. */
 export const removeVdd = () => invoke<VddInfo>("remove_vdd");
 export const setScreenSide = (side: ScreenSide) => invoke<VddInfo>("set_screen_side", { side });
+
+/** A sensitive action of a pack (`packs::PackSensitive`, by hand). */
+export interface PackSensitive {
+  kind: "command" | "http" | "open";
+  button: string;
+  detail: string;
+  /** Runs only once approved on the PC. */
+  needsApproval: boolean;
+}
+/** What a pack holds (`packs::PackSummary`, by hand). */
+export interface PackSummary {
+  name: string;
+  description: string | null;
+  setup: string | null;
+  author: string | null;
+  kind: "profile" | "page";
+  grid: GridSize;
+  pages: number;
+  folders: number;
+  buttons: number;
+  apps: ProfileApp[];
+  sensitive: PackSensitive[];
+  /** HTTP headers whose secret value is to be entered again. */
+  emptySecrets: number;
+  /** Buttons made by a newer Padboard. */
+  unsupported: number;
+}
+export type PackSource = { from: "file"; path: string } | { from: "builtin"; id: string };
+/** The packs shipped with Padboard (#38). */
+export const builtinPacks = () => invoke<{ id: string; summary: PackSummary }[]>("builtin_packs");
+export const readPack = (source: PackSource) => invoke<PackSummary>("read_pack", { source });
+/** Imports a pack; the new profile's or page's id. */
+export const importPack = (source: PackSource, keepApps: boolean, profileId: string) =>
+  invoke<string>("import_pack", { source, keepApps, profileId });
+/** Writes a profile, or one of its pages, as a pack file. */
+export const exportPack = (profileId: string, pageId: string | null, path: string) =>
+  invoke<void>("export_pack", { profileId, pageId, path });
