@@ -2853,6 +2853,34 @@ not seen again on the captures (a frame shorter than ~3,5 s may still
 be missed): on site, with two monitors and the copy made with the
 secondary LG, the return gives a black frame only.
 
+## 0.5.0 final
+
+### Results (2026-12-03 morning, Windows 11 26300, remote)
+
+Hugo remote (Moonlight/Sunshine, set not to touch the monitors), **one
+LG**: `\\.\DISPLAY1` LG ULTRAGEAR 1920×1080 **143,98 Hz** (primary,
+`vdd-ccd-probe.ps1 -Action List` at the start and at the end). Published
+0.5.0 (latest) over rc.3; SM-T580 on rc.3 (50003) in kiosk mode over USB.
+Windows-MCP in Padboard only, Padboard's adb for the tablet. Backup of
+`%APPDATA%\io.github.hugoambiehl.padboard` (12 files, not read) in
+`D:\padboard-backup-rc3`, SHA-256 manifest in `D:\padboard-final`, with
+the logs and captures.
+
+**Result: OK.**
+
+| Check | Result |
+|---|---|
+| Start | rc.3 running since the 09:03 boot (`--hidden`); `Run` = `"D:\Programme Files\Padboard\padboard-desktop.exe" --hidden`, `StartupApproved` `02`; tablet 50003, `LOCKED`, device owner; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`. Bitdefender: quarantine `cache.db` rewritten at the 09:03 boot (as usual), nothing else |
+| Offered | Header badge « Mise à jour 0.5.0 » already there (check at launch); *Rechercher*: « La version 0.5.0 est disponible. » |
+| Download | *Télécharger*: `installer downloaded and checked version="0.5.0"`, `the installer is not started by Padboard why="no trusted publisher in this build"`; the Explorer opened on `D:\Téléchargements\Padboard_0.5.0_x64-setup.exe` selected, 5 773 038 bytes, SHA-256 `7d3f842a807ec8ab30d4af5e599db838f45830731255990d49b6422336f20d8b` (the published one). Bitdefender: nothing |
+| Install | Hugo quit from the tray and ran the installer: Padboard 0.5.0 in *Apps*, exe 0.5.0, started at the end (`update installed version=0.5.0`, `start with the session: entry refreshed`). No directory page, no Bitdefender notification (Hugo) |
+| Configuration | Every file of the backup has the same SHA-256 after the update, except the logs (rotated, as expected) |
+| Startup | `Run` value unchanged, `StartupApproved` `02`; **no WARN or ERROR** in the 0.5.0 log; tablet back over USB at once; `no update prereleases=true` |
+| Tablet update | USB card, *Mettre à jour vers 0.5.0*: `tablet APK downloaded and checked`, `tablet updated over USB from=50003 to=50099` 3 s after the click, reconnected 1 s later; « Version 0.5.0 installée. » Tablet: 0.5.0 (50099), `LOCKED`, device owner, `.HomeAlias` in front |
+| Second screen (mirror, no VDD) | *Second écran* (page 2), no question (remembered): `duplication started … output=\\.\DISPLAY1`, `encoder ready encoder="NVIDIA H.264 Encoder MFT" … 1728x1080 @ 60`; the PC's desktop on the tablet with black bars. `stream fps` 37,3–41,0 while the desktop moved (3,9–20,9 when still): only as many pictures as the desktop changes; `skipped_no_credit=0`, `skipped_encoder_busy=0`, 24–29 acquire timeouts a second, encoder latency ~20 ms. Nothing on screen played a video (not ~60 for that reason; accepted by Hugo) |
+| Stop | `adb shell input keyevent --longpress KEYCODE_VOLUME_DOWN`: `stopped by the tablet reason=User`, `Windows capture stopped`; the tablet back to its grid |
+| End | LG at 143,98 Hz; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`; tablet 50099, `LOCKED`, device owner. Bitdefender: quarantine unchanged, `Atc\Feedback` unchanged (01/12); one new 1 859-byte file in `Desktop\ctc\ior` at 09:20:57 (the install, same size as the daily ones, three old ones pruned). Sound (Hugo): PRO X 100 %, Shure MV6 found at 88 % instead of 100 % (likely MOTIV Mix's automatic gain, not Padboard; put back to 100 %), nothing muted |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
