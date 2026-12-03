@@ -56,7 +56,8 @@ function setKind(kind: ActionKind) {
 /** Changes some params of the current action. */
 function params(patch: Record<string, unknown>, commit = true) {
   const current = props.action;
-  if (current.type === "lock" || current.type === "secondScreen") return;
+  if (current.type === "lock" || current.type === "secondScreen" || current.type === "unsupported")
+    return;
   change({ type: current.type, params: { ...current.params, ...patch } } as Action, commit);
 }
 
@@ -135,6 +136,9 @@ function delay(event: Event): number {
         data-field="kind"
         @change="setKind(($event.target as HTMLSelectElement).value as ActionKind)"
       >
+        <option v-if="action.type === 'unsupported'" value="unsupported" disabled>
+          {{ t("actions.kinds.unsupported") }}
+        </option>
         <option v-for="k in kinds" :key="k" :value="k">{{ t(`actions.kinds.${k}`) }}</option>
       </select>
     </label>
@@ -249,6 +253,18 @@ function delay(event: Event): number {
         </button>
       </div>
     </template>
+
+    <p
+      v-else-if="action.type === 'unsupported'"
+      class="text-sm leading-relaxed text-muted-2"
+      data-unsupported-hint
+    >
+      {{
+        action.params.kind
+          ? t("actions.form.unsupportedHintKind", { kind: action.params.kind })
+          : t("actions.form.unsupportedHint")
+      }}
+    </p>
 
     <p v-else-if="action.type === 'lock'" class="text-sm text-muted-2">
       {{ t("actions.form.lockHint") }}

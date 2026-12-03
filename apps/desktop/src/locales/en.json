@@ -71,7 +71,8 @@
       "invalid": "Invalid action",
       "unsupported": "Action not supported on this system",
       "unavailable": "System feature unavailable",
-      "failed": "Action failed"
+      "failed": "Action failed",
+      "newerVersion": "Action from a newer version of Padboard"
     }
   },
   "pairing": {
@@ -528,7 +529,8 @@
       "navigate": "Navigation",
       "multi": "Multi action",
       "obs": "OBS",
-      "secondScreen": "Second screen"
+      "secondScreen": "Second screen",
+      "unsupported": "Not supported"
     },
     "badges": {
       "open": "Open"
@@ -579,6 +581,8 @@
       "folder": "Folder",
       "choose": "Choose…",
       "missing": "{name} (deleted)",
+      "unsupportedHint": "This action comes from a newer version of Padboard. It is kept as it is and comes back if you install that version again; here the button is greyed out on the tablet and does nothing. Pick another type to replace it.",
+      "unsupportedHintKind": "This action comes from a newer version of Padboard (“{kind}”). It is kept as it is and comes back if you install that version again; here the button is greyed out on the tablet and does nothing. Pick another type to replace it.",
       "lockHint": "Locks this PC's session.",
       "secondScreenHint": "The tablet that presses it shows the PC; a long press on one of the tablet's volume keys, or “Stop” on the PC, brings the buttons back.",
       "obsCommands": {
