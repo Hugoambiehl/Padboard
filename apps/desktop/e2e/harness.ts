@@ -244,14 +244,21 @@ export class App {
    * Starts the `fake-obs` example on `port` with these scenes (top-down);
    * the app must run with PADBOARD_TEST_OBS=1 and an `obs.json` pointing
    * to that port. `loading`: seconds during which it answers 207, as OBS
-   * does while it loads its scene collection.
+   * does while it loads its scene collection. `sources`: in every scene,
+   * top-down, the first one visible.
    */
-  async startObs(port: number, scenes: string[], loading = 0): Promise<FakeObs> {
+  async startObs(
+    port: number,
+    scenes: string[],
+    loading = 0,
+    sources: string[] = [],
+  ): Promise<FakeObs> {
     const obs = new FakeObs(FAKE_OBS(), [
       "--port",
       String(port),
       "--loading",
       String(loading),
+      ...sources.flatMap((source) => ["--source", source]),
       ...scenes,
     ]);
     this.fakeObs.push(obs);
