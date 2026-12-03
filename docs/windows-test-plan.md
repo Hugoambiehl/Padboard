@@ -2881,6 +2881,130 @@ the logs and captures.
 | Stop | `adb shell input keyevent --longpress KEYCODE_VOLUME_DOWN`: `stopped by the tablet reason=User`, `Windows capture stopped`; the tablet back to its grid |
 | End | LG at 143,98 Hz; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`; tablet 50099, `LOCKED`, device owner. Bitdefender: quarantine unchanged, `Atc\Feedback` unchanged (01/12); one new 1 859-byte file in `Desktop\ctc\ior` at 09:20:57 (the install, same size as the daily ones, three old ones pruned). Sound (Hugo): PRO X 100 %, Shure MV6 found at 88 % instead of 100 % (likely MOTIV Mix's automatic gain, not Padboard; put back to 100 %), nothing muted |
 
+## 31. 0.6: long press, double tap and held keys (#36)
+
+A button may now hold its hotkey while the finger is down (*Maintenir les
+touches tant que le doigt est posé*), or have a second action on a long
+press (500 ms) and on a double tap (second tap within 300 ms; the single
+tap then waits up to 300 ms). All of it is decided on the PC: the
+tablet app is unchanged (0.5.0 works). Held keys go up when the finger
+lifts, when the session ends, and when the tablet has said nothing for
+~6 s (it pings every 5 s), without waiting for the session to close
+(20 s). Real keystrokes, so **system** test mode; nothing of the
+installed Padboard's configuration is used.
+
+**The PC**: the branch's build (`gh workflow run ci.yml --ref
+feat/button-gestures -f installer=true`, then the
+`padboard-windows-installer` artefact, `padboard-desktop.exe` extracted
+with 7-Zip to `C:\PadboardTest`). **Quit the installed Padboard** from
+the tray first (two Padboard driving the tablet over adb), and start
+it again at the end.
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-gestures"
+$env:PADBOARD_TEST_SYSTEM = '1'
+$env:PADBOARD_BIND = 'lan'            # Wi-Fi, for 31.3
+$env:PADBOARD_WIFI_PORT = '47391'     # not the installed Padboard's
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+**The tablet over USB** (31.1, 31.2, 31.4): its real app (0.5.0, kiosk
+mode kept). In system test mode the test app's adb sets the tablet's
+`47321` to its own port, so the tablet connects to it: never press
+anything there outside these steps (real keys), and give the port back
+at the end (31.5). **Over Wi-Fi** (31.3): the tablet's real app has one
+paired PC, the installed Padboard, and pairing it with the test app
+would replace it. Use the *Padboard (dev)* app instead (beside the real
+one, its own pairing, never device owner; APK from Claude), paired with
+the test app through *Associer un appareil*; the real app is not
+involved.
+
+Preparation in the test app's editor (page 1), **ETS2's default keys**
+(check yours in *Options → Commandes*):
+
+| Button | Action | Behaviour |
+|---|---|---|
+| Klaxon | Raccourci clavier `H` | *Maintenir les touches…* ticked |
+| Frein moteur | Raccourci clavier `B` | *Maintenir les touches…* ticked (ETS2: engine brake set to *hold*, not *toggle*) |
+| Appel de phares | Raccourci clavier `J` | *Maintenir les touches…* ticked |
+| Feux | Raccourci clavier `L` | *Ajouter un appui long*: Raccourci clavier `K` (high beams) |
+| Warnings | Raccourci clavier `F` | *Ajouter un double appui*: Raccourci clavier `Espace` (parking brake) |
+| Combo | Raccourci clavier `C` (cruise control) | Long press `K`, double tap `F` |
+
+Check in the editor first: a held button cannot get a long press or a
+double tap (both *Ajouter* greyed out, the reason under them); a button
+with one cannot be held (box greyed out, « Impossible avec un appui long
+ou un double appui… »); the replica shows a hand (held), a timer (long
+press) and « 2× » (double tap) after the label; the second action's
+*Type d'action* never offers *Second écran*. *Tester l'action* of each
+second action runs it on the PC (Notepad open, nothing else focused).
+
+Keep the test folder's `app.log`; the activity card (*Connexions*)
+names each press: nothing, « appui long », « double appui » or
+« maintenu ».
+
+### 31.1 Notepad first (USB)
+
+Notepad in front, the tablet over USB.
+
+| Check | Do | Expect |
+|---|---|---|
+| Held key | Hold *Klaxon* 2 s | `h` repeated in Notepad from ~0,6 s on (Windows' own key repeat: the key is really down), stops at the lift; activity « maintenu » |
+| Short tap on a held button | Tap *Klaxon* | One `h` (the key stays down at least 20 ms) |
+| Two held at once | Hold *Klaxon*, then *Frein moteur* with another finger, lift *Klaxon*, then *Frein moteur* | `h…` then `b…` repeated, each stopping at its lift |
+| Long press | Hold *Feux* ~1 s | One `k` at ~0,6 s after the touch (0,12 s for the tablet, then 0,5 s), none at the lift; activity « appui long » |
+| Tap with a long press | Tap *Feux* | One `l`, at the lift |
+| Double tap | Tap *Warnings* twice quickly | One ` ` (space), no `f`; activity « double appui » |
+| Single tap with a double tap | Tap *Warnings* once | One `f`, ~0,3 s after the tap (the wait for a second tap) |
+| Both | *Combo*: tap, double tap, hold 1 s | `c` (after ~0,3 s), `f`, `k` |
+| Slow double tap | *Warnings*: two taps ~0,6 s apart | Two `f`, no space |
+
+### 31.2 Euro Truck Simulator 2 (USB)
+
+ETS2 in a truck, engine running, parked. ETS2 reads the keyboard at
+each frame: this is the check that matters.
+
+| Check | Do | Expect |
+|---|---|---|
+| Horn | Hold *Klaxon* 3 s | Horn sounds the whole time, stops at the lift (not before, not 6 s later) |
+| Short horn | Tap *Klaxon* | A short blast (not nothing) |
+| Engine brake | Drive at ~50 km/h, hold *Frein moteur* 3 s | Engine brake icon on the dashboard while held, off at the lift |
+| Flash | Hold *Appel de phares* 1 s | High beams flash while held |
+| Long press | Tap *Feux*, then hold it 1 s | Tap: light mode changes; hold: high beams on (light mode unchanged) |
+| Double tap | Tap *Warnings*, then double tap it | Tap: hazard lights after ~0,3 s; double tap: parking brake, hazards unchanged |
+| Page swipe | Start a swipe on *Klaxon* towards the next page | Nothing sounds (a swipe sends no press), or a blast ending when the pager takes over |
+
+### 31.3 The same over Wi-Fi
+
+*Padboard (dev)* on the tablet, USB cable unplugged (or `& $adb reverse
+--remove-all`), paired with the test app over Wi-Fi (*Associer un
+appareil*, fingerprint checked). Note the latency shown in the header.
+
+| Check | Do | Expect |
+|---|---|---|
+| Notepad | 31.1 again: *Held key*, *Long press*, *Double tap*, *Single tap with a double tap* | As over USB; a double tap still recognised (the 300 ms are counted on the PC, between the two messages: Wi-Fi jitter can split a quick double tap, note it) |
+| ETS2 | 31.2: *Horn*, *Long press*, *Double tap* | As over USB |
+
+### 31.4 Contact lost during a hold
+
+| Check | Do | Expect |
+|---|---|---|
+| Cable (USB) | Notepad: hold *Klaxon*, pull the USB cable while holding, keep the finger down | The `h`s stop within 6 s (probably at once: adb closes the connection); `app.log`: *held keys released: the session ended* (or *: the tablet is silent*). Plug back: the tablet reconnects, nothing pressed |
+| Wi-Fi off | Over Wi-Fi (31.3): hold *Klaxon*, turn the tablet's Wi-Fi off from its quick settings with another finger | The `h`s stop **5 to 7 s** after the last ping, not 20 s; `app.log`: *held keys released: the tablet is silent* `silent_ms≈6000`, then 20 s later the session closed (*lost*) |
+| Wi-Fi back | Turn Wi-Fi on, lift the finger | Reconnects; nothing pressed, no key stuck (type in Notepad with the PC's keyboard: normal letters, no Shift / Ctrl stuck) |
+| ETS2 | *Wi-Fi off* again with *Klaxon* held in the truck | The horn stops within ~7 s |
+| Quit | Hold *Klaxon* (USB) and quit the test app with Ctrl+C in its PowerShell | The `h`s stop; `app.log`: *held keys released on exit* |
+| Edit | Hold *Klaxon* and, on the PC, change its key to `G` in the editor | The `h`s stop at once (the button changed) |
+
+### 31.5 Afterwards
+
+`& $adb reverse tcp:47321 tcp:47321` (the tablet back to the installed
+Padboard), quit the test app, start the installed Padboard: the tablet
+reconnects over USB in kiosk mode. *Padboard (dev)* uninstalled
+(`& $adb uninstall io.github.hugoambiehl.padboard.dev`), the test
+folder deleted. Send a table per subsection; any key that stayed down,
+with the `app.log` lines around it.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
