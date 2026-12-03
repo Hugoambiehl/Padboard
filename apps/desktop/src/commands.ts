@@ -63,6 +63,8 @@ export type ObsInfo =
       status: ObsStatus;
       scenes: string[];
       inputs: string[];
+      /** The sources of each scene, top-down. */
+      sources: Record<string, string[]>;
     };
 
 export const getObs = () => invoke<ObsInfo>("get_obs");
