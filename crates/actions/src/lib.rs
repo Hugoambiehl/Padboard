@@ -18,6 +18,7 @@ use typeshare::typeshare;
 
 pub mod apps;
 pub mod audio;
+pub mod foreground;
 mod keys;
 mod kinds;
 pub mod state;

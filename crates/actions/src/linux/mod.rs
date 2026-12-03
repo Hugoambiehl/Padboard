@@ -26,6 +26,7 @@ use crate::{
 };
 
 pub mod apps;
+pub mod foreground;
 pub mod launch;
 pub mod mpris;
 pub mod pulse;

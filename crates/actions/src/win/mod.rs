@@ -27,6 +27,7 @@ use crate::{
 pub mod activate;
 pub mod apps;
 pub mod audio;
+pub mod foreground;
 pub mod launch;
 pub mod media;
 

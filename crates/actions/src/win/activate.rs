@@ -33,11 +33,11 @@ use crate::ActionError;
 
 /// How the application of a target is recognised.
 #[derive(Debug, Default, PartialEq, Eq)]
-struct Wanted {
+pub(crate) struct Wanted {
     /// Its application id (`shell:AppsFolder\<id>`).
-    aumid: Option<String>,
+    pub aumid: Option<String>,
     /// Its program, lower case.
-    exe: Option<String>,
+    pub exe: Option<String>,
 }
 
 /// Brings the running application of `target` to the front; `false` when
@@ -90,7 +90,7 @@ fn nudge() {
 }
 
 /// What to look for, from the `open` target.
-fn wanted(target: &str) -> Wanted {
+pub(crate) fn wanted(target: &str) -> Wanted {
     let target = target.trim();
     if let Some(id) = target.strip_prefix(APPS_FOLDER) {
         return Wanted {
@@ -185,7 +185,7 @@ fn matches(window: HWND, wanted: &Wanted) -> bool {
 }
 
 /// The application id a window carries, if it sets one.
-fn window_aumid(window: HWND) -> Option<String> {
+pub(crate) fn window_aumid(window: HWND) -> Option<String> {
     // SAFETY: the property value and its string copy are freed here.
     unsafe {
         let store: IPropertyStore = SHGetPropertyStoreForWindow(window).ok()?;
@@ -198,7 +198,7 @@ fn window_aumid(window: HWND) -> Option<String> {
 }
 
 /// The program file of a window's process, lower case.
-fn window_exe(window: HWND) -> Option<String> {
+pub(crate) fn window_exe(window: HWND) -> Option<String> {
     let mut pid = 0u32;
     // SAFETY: `pid` written by the call; the process handle is closed.
     unsafe {
