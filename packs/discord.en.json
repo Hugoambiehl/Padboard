@@ -1,0 +1,122 @@
+{
+  "padboardPack": 1,
+  "name": "Discord",
+  "description": "Mute your microphone and sound in Discord, and talk while holding a button.",
+  "setup": "Discord only reacts to these keys once you add them in Settings → Keybinds (global keybinds, working even when Discord is behind):\n• Toggle Mute: Ctrl + Shift + M\n• Toggle Deafen: Ctrl + Shift + D\n• Push to Talk: F13\nOn Linux with Wayland, Discord may not receive global keybinds: the « PC microphone » button mutes the system's microphone instead.",
+  "author": "Padboard",
+  "kind": "page",
+  "grid": {
+    "cols": 5,
+    "rows": 3
+  },
+  "page": {
+    "id": "discord-page",
+    "name": "Discord",
+    "buttons": [
+      {
+        "id": "discord-mute",
+        "row": 0,
+        "col": 0,
+        "label": "Mute",
+        "subtitle": "Ctrl + Shift + M",
+        "icon": {
+          "name": "MicOff",
+          "paths": [
+            "M12 19v3",
+            "M15 9.34V5a3 3 0 0 0-5.68-1.33",
+            "M16.95 16.95A7 7 0 0 1 5 12v-2",
+            "M18.89 13.23A7 7 0 0 0 19 12v-2",
+            "m2 2 20 20",
+            "M9 9v3a3 3 0 0 0 5.12 2.12"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "ShiftLeft",
+              "KeyM"
+            ]
+          }
+        }
+      },
+      {
+        "id": "discord-deafen",
+        "row": 0,
+        "col": 1,
+        "label": "Deafen",
+        "subtitle": "Ctrl + Shift + D",
+        "icon": {
+          "name": "HeadphoneOff",
+          "paths": [
+            "M21 14h-1.343",
+            "M9.128 3.47A9 9 0 0 1 21 12v3.343",
+            "m2 2 20 20",
+            "M20.414 20.414A2 2 0 0 1 19 21h-1a2 2 0 0 1-2-2v-3",
+            "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 2.636-6.364"
+          ]
+        },
+        "color": "pink",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "ControlLeft",
+              "ShiftLeft",
+              "KeyD"
+            ]
+          }
+        }
+      },
+      {
+        "id": "discord-ptt",
+        "row": 0,
+        "col": 2,
+        "label": "Push to talk",
+        "subtitle": "Hold · F13",
+        "icon": {
+          "name": "Mic",
+          "paths": [
+            "M12 19v3",
+            "M19 10v2a7 7 0 0 1-14 0v-2",
+            "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+          ]
+        },
+        "color": "teal",
+        "action": {
+          "type": "hotkey",
+          "params": {
+            "keys": [
+              "F13"
+            ],
+            "hold": true
+          }
+        }
+      },
+      {
+        "id": "discord-system-mic",
+        "row": 0,
+        "col": 3,
+        "label": "PC microphone",
+        "icon": {
+          "name": "Mic",
+          "paths": [
+            "M12 19v3",
+            "M19 10v2a7 7 0 0 1-14 0v-2",
+            "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "microphone",
+          "params": {
+            "command": "toggle_mute"
+          }
+        }
+      }
+    ]
+  },
+  "folders": []
+}

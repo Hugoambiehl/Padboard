@@ -1,0 +1,408 @@
+{
+  "padboardPack": 1,
+  "name": "Euro Truck Simulator 2 / American Truck Simulator",
+  "description": "Truck controls on both games' default keys: indicators, lights, horn, cruise control, engine, parking brake, trailer.",
+  "setup": "The buttons send the game's default keys. If you changed them, check Options → Controls, then fix the button's shortcut in Padboard.\nThe horn and the air horn stay down while you press.\nThe profile shows on the tablet when the game is in front (eurotrucks2, amtrucks).",
+  "author": "Padboard",
+  "kind": "profile",
+  "profile": {
+    "id": "trucks",
+    "name": "ETS2 / ATS",
+    "grid": {
+      "cols": 5,
+      "rows": 3
+    },
+    "pages": [
+      {
+        "id": "trucks-page",
+        "name": "Driving",
+        "buttons": [
+          {
+            "id": "trucks-left",
+            "row": 0,
+            "col": 0,
+            "label": "Left indicator",
+            "subtitle": "Key [",
+            "icon": {
+              "name": "ArrowBigLeft",
+              "paths": [
+                "M10.793 19.793a.707.707 0 0 0 1.207-.5V16a1 1 0 0 1 1-1h6a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-6a1 1 0 0 1-1-1V4.707a.707.707 0 0 0-1.207-.5l-6.94 6.94a1.207 1.207 0 0 0 0 1.707z"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "BracketLeft"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-hazard",
+            "row": 0,
+            "col": 1,
+            "label": "Hazard lights",
+            "subtitle": "Key F",
+            "icon": {
+              "name": "TriangleAlert",
+              "paths": [
+                "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+                "M12 9v4",
+                "M12 17h.01"
+              ]
+            },
+            "color": "red",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyF"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-right",
+            "row": 0,
+            "col": 2,
+            "label": "Right indicator",
+            "subtitle": "Key ]",
+            "icon": {
+              "name": "ArrowBigRight",
+              "paths": [
+                "M13.207 19.793a.707.707 0 0 1-1.207-.5V16a1 1 0 0 0-1-1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h6a1 1 0 0 0 1-1V4.707a.707.707 0 0 1 1.207-.5l6.94 6.94a1.207 1.207 0 0 1 0 1.707z"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "BracketRight"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-lights",
+            "row": 0,
+            "col": 3,
+            "label": "Headlights",
+            "subtitle": "Key L",
+            "icon": {
+              "name": "Lightbulb",
+              "paths": [
+                "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5",
+                "M9 18h6",
+                "M10 22h4"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyL"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-high-beam",
+            "row": 0,
+            "col": 4,
+            "label": "High beam",
+            "subtitle": "Key K",
+            "icon": {
+              "name": "Sun",
+              "paths": [
+                "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+                "M12 2v2",
+                "M12 20v2",
+                "m4.93 4.93 1.41 1.41",
+                "m17.66 17.66 1.41 1.41",
+                "M2 12h2",
+                "M20 12h2",
+                "m6.34 17.66-1.41 1.41",
+                "m19.07 4.93-1.41 1.41"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyK"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-horn",
+            "row": 1,
+            "col": 0,
+            "label": "Horn",
+            "subtitle": "Key H",
+            "icon": {
+              "name": "Megaphone",
+              "paths": [
+                "M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
+                "M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14",
+                "M8 6v8"
+              ]
+            },
+            "color": "pink",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyH"
+                ],
+                "hold": true
+              }
+            }
+          },
+          {
+            "id": "trucks-air-horn",
+            "row": 1,
+            "col": 1,
+            "label": "Air horn",
+            "subtitle": "Key N",
+            "icon": {
+              "name": "Volume2",
+              "paths": [
+                "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+                "M16 9a5 5 0 0 1 0 6",
+                "M19.364 18.364a9 9 0 0 0 0-12.728"
+              ]
+            },
+            "color": "pink",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyN"
+                ],
+                "hold": true
+              }
+            }
+          },
+          {
+            "id": "trucks-wipers",
+            "row": 1,
+            "col": 2,
+            "label": "Wipers",
+            "subtitle": "Key P",
+            "icon": {
+              "name": "CloudRain",
+              "paths": [
+                "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+                "M16 14v6",
+                "M8 14v6",
+                "M12 16v6"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyP"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-beacon",
+            "row": 1,
+            "col": 3,
+            "label": "Beacons",
+            "subtitle": "Key O",
+            "icon": {
+              "name": "Siren",
+              "paths": [
+                "M7 18v-6a5 5 0 1 1 10 0v6",
+                "M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z",
+                "M21 12h1",
+                "M18.5 4.5 18 5",
+                "M2 12h1",
+                "M12 2v1",
+                "m4.929 4.929.707.707",
+                "M12 12v6"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyO"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-cruise",
+            "row": 1,
+            "col": 4,
+            "label": "Cruise control",
+            "subtitle": "Key C",
+            "icon": {
+              "name": "Gauge",
+              "paths": [
+                "m12 14 4-4",
+                "M3.34 19a10 10 0 1 1 17.32 0"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyC"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-engine",
+            "row": 2,
+            "col": 0,
+            "label": "Engine",
+            "subtitle": "Key E",
+            "icon": {
+              "name": "Power",
+              "paths": [
+                "M12 2v10",
+                "M18.4 6.6a9 9 0 1 1-12.77.04"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyE"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-parking",
+            "row": 2,
+            "col": 1,
+            "label": "Parking brake",
+            "subtitle": "Space",
+            "icon": {
+              "name": "CircleParking",
+              "paths": [
+                "M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16",
+                "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z"
+              ]
+            },
+            "color": "red",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "Space"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-trailer",
+            "row": 2,
+            "col": 2,
+            "label": "Trailer",
+            "subtitle": "Key T",
+            "icon": {
+              "name": "Link",
+              "paths": [
+                "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
+                "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyT"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-map",
+            "row": 2,
+            "col": 3,
+            "label": "Map",
+            "subtitle": "Key M",
+            "icon": {
+              "name": "Map",
+              "paths": [
+                "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z",
+                "M15 5.764v15",
+                "M9 3.236v15"
+              ]
+            },
+            "color": "grey",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "KeyM"
+                ]
+              }
+            }
+          },
+          {
+            "id": "trucks-screenshot",
+            "row": 2,
+            "col": 4,
+            "label": "Screenshot",
+            "subtitle": "Key F10",
+            "icon": {
+              "name": "Camera",
+              "paths": [
+                "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
+                "M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"
+              ]
+            },
+            "color": "grey",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F10"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "folders": [],
+    "apps": [
+      {
+        "name": "Euro Truck Simulator 2",
+        "program": "eurotrucks2.exe"
+      },
+      {
+        "name": "American Truck Simulator",
+        "program": "amtrucks.exe"
+      },
+      {
+        "name": "Euro Truck Simulator 2 (Linux)",
+        "program": "eurotrucks2"
+      },
+      {
+        "name": "American Truck Simulator (Linux)",
+        "program": "amtrucks"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+# Packs
+
+A pack is a Padboard profile or page as a file: the buttons for an
+application or a game, ready to import. The packs in this folder ship
+with Padboard: the editor offers them under *Importer un pack…* (profile
+menu), offline. Any other pack is imported from a file.
+
+| Pack | Kind | What it holds |
+|---|---|---|
+| `trucks` | profile | Euro Truck Simulator 2 / American Truck Simulator: the truck's controls on the games' default keys, shown when the game is in front |
+| `discord` | page | Mute, deafen, push to talk (to bind as Discord global keybinds) |
+| `obs` | page | Record, stream, a scene, two audio inputs (OBS WebSocket) |
+| `aeternum` | page | Project Aeternum's overlays on F13–F24 (to bind in Aeternum) |
+
+## Making one
+
+1. Build the profile or the page in Padboard.
+2. Export it: *Exporter le profil…* (profile menu) or *Exporter la
+   page…* (page menu). Secret header values are never exported.
+3. Add `description` (one sentence) and, if the application needs
+   setting up first (key bindings…), `setup`: both are shown before
+   import.
+4. For this folder: one file per language, `<id>.en.json` and
+   `<id>.fr.json`, with the same buttons (only the texts differ), then
+   add the id to `BUILTIN` in `apps/desktop/src-tauri/src/packs.rs`.
+   Hotkeys use the application's **default** bindings, or F13–F24 when
+   the user binds them in the application.
+
+Before importing, Padboard lists every command, HTTP address and
+« Ouvrir » target of a pack; commands and programs started by « Ouvrir »
+run only once approved on the PC ([SECURITY.md](../SECURITY.md)).

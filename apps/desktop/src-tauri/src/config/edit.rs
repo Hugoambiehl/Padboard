@@ -40,6 +40,19 @@ pub enum Edit {
     DeleteProfile { profile_id: String },
     #[serde(rename_all = "camelCase")]
     SetActiveProfile { profile_id: String },
+    /// A profile from a pack (#38), as a new profile (new ids). Use
+    /// `import_pack`: it also marks the programs it starts for approval.
+    #[serde(rename_all = "camelCase")]
+    ImportProfile { profile: ProfileConfig },
+    /// A page from a pack (#38), added to `profile_id` with the folders it
+    /// opens (new ids); the grid grows to hold it.
+    #[serde(rename_all = "camelCase")]
+    ImportPage {
+        profile_id: String,
+        grid: GridSize,
+        page: PageConfig,
+        folders: Vec<PageConfig>,
+    },
     /// The applications that bring the profile forward (#39).
     #[serde(rename_all = "camelCase")]
     SetProfileApps {
@@ -361,7 +374,7 @@ fn button_mut<'a>(c: &'a mut Config, button_id: &str) -> Result<&'a mut ButtonCo
 
 /// New ids for a copied profile, and its navigation buttons pointed at the
 /// copies of their pages and folders.
-fn renew_ids(profile: &mut ProfileConfig) {
+pub(crate) fn renew_ids(profile: &mut ProfileConfig) {
     let mut renamed = HashMap::new();
     for grid in profile.pages.iter_mut().chain(&mut profile.folders) {
         let id = new_id();
@@ -372,8 +385,20 @@ fn renew_ids(profile: &mut ProfileConfig) {
     }
     for grid in profile.pages.iter_mut().chain(&mut profile.folders) {
         for button in &mut grid.buttons {
-            retarget(&mut button.action, &renamed);
+            retarget_button(button, &renamed);
         }
+    }
+}
+
+/// A button's navigation (its action and second actions) to renamed
+/// pages and folders.
+pub(crate) fn retarget_button(button: &mut ButtonConfig, renamed: &HashMap<String, String>) {
+    retarget(&mut button.action, renamed);
+    for second in [&mut button.long_press, &mut button.double_tap]
+        .into_iter()
+        .flatten()
+    {
+        retarget(second, renamed);
     }
 }
 
@@ -456,6 +481,36 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
         Edit::SetActiveProfile { profile_id } => {
             profile_mut(c, &profile_id)?;
             c.active_profile_id = profile_id;
+        }
+        Edit::ImportProfile { mut profile } => {
+            renew_ids(&mut profile);
+            profile.id = new_id();
+            created = Some(profile.id.clone());
+            c.profiles.push(profile);
+        }
+        Edit::ImportPage {
+            profile_id,
+            grid,
+            page,
+            folders,
+        } => {
+            let target = profile_mut(c, &profile_id)?;
+            let mut part = ProfileConfig {
+                id: String::new(),
+                name: String::new(),
+                grid,
+                pages: vec![page],
+                folders,
+                apps: Vec::new(),
+            };
+            renew_ids(&mut part);
+            target.grid = GridSize {
+                cols: target.grid.cols.max(grid.cols),
+                rows: target.grid.rows.max(grid.rows),
+            };
+            created = Some(part.pages[0].id.clone());
+            target.pages.append(&mut part.pages);
+            target.folders.append(&mut part.folders);
         }
         Edit::SetProfileApps { profile_id, apps } => {
             profile_mut(c, &profile_id)?.apps = apps;
