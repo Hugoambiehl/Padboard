@@ -71,7 +71,8 @@
       "invalid": "Action invalide",
       "unsupported": "Action non prise en charge sur ce système",
       "unavailable": "Fonction système indisponible",
-      "failed": "Échec de l’action"
+      "failed": "Échec de l’action",
+      "newerVersion": "Action d’une version plus récente de Padboard"
     }
   },
   "pairing": {
@@ -528,7 +529,8 @@
       "navigate": "Navigation",
       "multi": "Multi-action",
       "obs": "OBS",
-      "secondScreen": "Second écran"
+      "secondScreen": "Second écran",
+      "unsupported": "Non prise en charge"
     },
     "badges": {
       "open": "Ouvrir"
@@ -579,6 +581,8 @@
       "folder": "Dossier",
       "choose": "Choisir…",
       "missing": "{name} (supprimé)",
+      "unsupportedHint": "Cette action vient d’une version plus récente de Padboard. Elle est gardée telle quelle et revient si tu réinstalles cette version ; ici, le bouton est grisé sur la tablette et ne fait rien. Choisis un autre type pour la remplacer.",
+      "unsupportedHintKind": "Cette action vient d’une version plus récente de Padboard (« {kind} »). Elle est gardée telle quelle et revient si tu réinstalles cette version ; ici, le bouton est grisé sur la tablette et ne fait rien. Choisis un autre type pour la remplacer.",
       "lockHint": "Verrouille la session de ce PC.",
       "secondScreenHint": "La tablette qui appuie affiche le PC ; un appui long sur une touche de volume de la tablette, ou « Arrêter » sur le PC, revient aux boutons.",
       "obsCommands": {
