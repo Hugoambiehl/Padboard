@@ -21,6 +21,12 @@ const ICONS: [RegExp, string][] = [
 /** The default icon of an application button. */
 export const APP_ICON = "AppWindow";
 
+/** A Lucide icon for an application, from its name. */
+export function appIcon(name: string): string {
+  const lower = name.toLowerCase();
+  return ICONS.find(([words]) => words.test(lower))?.[1] ?? APP_ICON;
+}
+
 /** Label and icon proposed for the program at `path`. */
 export function appSuggestion(path: string): { label: string; icon: string } {
   const file = path.split(/[\\/]/).pop() ?? path;
@@ -33,7 +39,5 @@ export function appSuggestion(path: string): { label: string; icon: string } {
   }
   name = name.replace(/[-_]+/g, " ").trim() || file;
   const label = name.charAt(0).toUpperCase() + name.slice(1);
-  const lower = name.toLowerCase();
-  const icon = ICONS.find(([words]) => words.test(lower))?.[1] ?? APP_ICON;
-  return { label, icon };
+  return { label, icon: appIcon(name) };
 }
