@@ -1903,6 +1903,16 @@ async fn perform_step(
                 Err(e) => ActionOutcome::from_error(&e),
             }
         }
+        // Imported from a pack and starting a program (#38): approved on
+        // the PC first, like a command.
+        Action::Open(open) if ctx.command_approvals.open_waits(&open.target) => {
+            tracing::warn!(target = %open.target, "program from a pack not approved on the PC, not started");
+            ActionOutcome::Error {
+                code: "notApproved".to_owned(),
+                detail: "this program from a pack has not been approved on the PC yet".to_owned(),
+                reason: None,
+            }
+        }
         Action::Obs(obs) => {
             if let Err(e) = Action::Obs(obs.clone()).validate() {
                 return ActionOutcome::from_error(&e);
@@ -3772,6 +3782,32 @@ mod tests {
         assert!(mark.exists());
         // Run by the desktop, never the executor.
         assert!(h.executor.executed.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_program_from_a_pack_runs_only_once_approved() {
+        let mut h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        let open = Action::Open(padboard_actions::OpenAction {
+            target: "/opt/game/run.sh".into(),
+            activate: false,
+        });
+        with_copy_bound_to(&h, open.clone());
+        until_layout(&mut client).await;
+        h.ctx.command_approvals.hold_opens(["/opt/game/run.sh"]);
+        send_msg(&mut client, &press("copy")).await;
+        let (_, _, outcome) = next_press(&mut h).await;
+        assert!(
+            matches!(&outcome, ActionOutcome::Error { code, .. } if code == "notApproved"),
+            "{outcome:?}"
+        );
+        let _ = recv_msg(&mut client).await;
+        assert!(h.executor.executed.lock().unwrap().is_empty());
+
+        h.ctx.command_approvals.approve_opens(["/opt/game/run.sh"]);
+        send_msg(&mut client, &press("copy")).await;
+        assert_eq!(next_press(&mut h).await.2, ActionOutcome::Ok);
+        assert_eq!(*h.executor.executed.lock().unwrap(), vec![open]);
     }
 
     #[tokio::test]
