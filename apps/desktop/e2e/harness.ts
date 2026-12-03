@@ -397,6 +397,16 @@ export class FakeTablet extends Helper {
   press(buttonId: string): void {
     this.child.stdin!.write(`${buttonId}\n`);
   }
+
+  /** Holds the button `ms` milliseconds (released by the fake tablet). */
+  hold(buttonId: string, ms: number): void {
+    this.child.stdin!.write(`hold ${buttonId} ${ms}\n`);
+  }
+
+  /** Taps the button twice in a row. */
+  double(buttonId: string): void {
+    this.child.stdin!.write(`double ${buttonId}\n`);
+  }
 }
 
 /** The `fake-obs` example: an obs-websocket server with a scene list. */

@@ -12,7 +12,8 @@
 //! Options: `--id NAME` simulates another tablet (its own device id and token),
 //! `--port N` overrides the port, `--screen` announces a second screen
 //! (H.264 decoder; offers are printed, no stream is opened). Once connected, type a button id (e.g.
-//! `terminal`) and Enter to press it; Ctrl+C to quit.
+//! `terminal`) and Enter to press it; `hold ID MS` holds it MS milliseconds
+//! (pings go on meanwhile), `double ID` taps it twice; Ctrl+C to quit.
 //!
 //! The pairing (server id, token, pinned key) is kept in the system temp
 //! directory, one file per `--id`.
@@ -305,8 +306,16 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(
     // Like the tablet: a ping every 5 s, or the PC closes a silent session.
     let mut heartbeat = tokio::time::interval(Duration::from_secs(5));
     let mut seq = 0u32;
+    // A held button and when it is released (`hold ID MS`).
+    let mut held: Option<(String, tokio::time::Instant)> = None;
     loop {
+        let release_at = held.as_ref().map(|(_, at)| *at);
         tokio::select! {
+            () = tokio::time::sleep_until(release_at.unwrap_or_else(tokio::time::Instant::now)), if release_at.is_some() => {
+                let (button_id, _) = held.take().unwrap();
+                sink.send(WsMessage::text(Message::ButtonRelease(ButtonEvent { button_id: button_id.clone() }).to_json()?)).await?;
+                println!("Released {button_id}");
+            }
             _ = heartbeat.tick() => {
                 seq = seq.wrapping_add(1);
                 sink.send(WsMessage::text(Message::Ping(padboard_protocol::Heartbeat { seq }).to_json()?)).await?;
@@ -361,13 +370,32 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(
             }
             line = lines.next_line() => {
                 let Some(line) = line? else { return Ok(()) };
-                let button_id = line.trim().to_owned();
-                if button_id.is_empty() {
-                    continue;
+                let words: Vec<&str> = line.split_whitespace().collect();
+                match words.as_slice() {
+                    [] => {}
+                    ["hold", id, ms] => {
+                        let Ok(ms) = ms.parse::<u64>() else {
+                            println!("hold ID MS: MS in milliseconds");
+                            continue;
+                        };
+                        let event = ButtonEvent { button_id: (*id).to_owned() };
+                        sink.send(WsMessage::text(Message::ButtonPress(event).to_json()?)).await?;
+                        held = Some(((*id).to_owned(), tokio::time::Instant::now() + Duration::from_millis(ms)));
+                    }
+                    ["double", id] => {
+                        let event = ButtonEvent { button_id: (*id).to_owned() };
+                        for _ in 0..2 {
+                            sink.send(WsMessage::text(Message::ButtonPress(event.clone()).to_json()?)).await?;
+                            sink.send(WsMessage::text(Message::ButtonRelease(event.clone()).to_json()?)).await?;
+                        }
+                    }
+                    [id] => {
+                        let event = ButtonEvent { button_id: (*id).to_owned() };
+                        sink.send(WsMessage::text(Message::ButtonPress(event.clone()).to_json()?)).await?;
+                        sink.send(WsMessage::text(Message::ButtonRelease(event).to_json()?)).await?;
+                    }
+                    _ => println!("Unknown command: {line}"),
                 }
-                let event = ButtonEvent { button_id };
-                sink.send(WsMessage::text(Message::ButtonPress(event.clone()).to_json()?)).await?;
-                sink.send(WsMessage::text(Message::ButtonRelease(event).to_json()?)).await?;
             }
         }
     }
