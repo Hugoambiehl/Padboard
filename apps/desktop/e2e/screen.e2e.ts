@@ -64,6 +64,8 @@ describe("second screen action", () => {
     await app.shot("51-second-screen-question");
     await app.session.click(await app.session.find("[data-screen-refuse]"));
     await tablet.waitFor(/^Error from the PC: ActionFailed .*refused/, from);
+    // The refused request's dialog fades out: never click its « Autoriser ».
+    await app.session.gone("[data-screen-request]");
 
     from = tablet.lines.length;
     tablet.press(added!);
