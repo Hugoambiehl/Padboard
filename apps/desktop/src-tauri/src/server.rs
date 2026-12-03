@@ -57,7 +57,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::watch;
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout};
 use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
@@ -68,6 +68,7 @@ use tokio_tungstenite::tungstenite::{self, Message as WsMessage};
 use crate::appearance::{self, SystemState};
 use crate::auth::{Auth, AuthChange, Transport};
 use crate::config::ActiveLayout;
+use crate::gestures::{Fire, Gesture, Gestures, Kinds};
 use crate::screen::stream::StreamEnd;
 use crate::screen::{FrameSource, StreamFormat};
 use crate::tablet_update::{OfferError, TabletUpdate, Transfer, UpdatePackage};
@@ -92,6 +93,9 @@ pub struct Limits {
     /// An authenticated session silent for this long is closed (the tablet
     /// pings every 5 s; a Wi-Fi drop leaves no TCP close behind).
     pub idle: Duration,
+    /// Keys held from a session silent this long go up (#36): a tablet
+    /// pings every 5 s, and its keys must not wait for `idle`.
+    pub hold_silence: Duration,
 }
 
 impl Default for Limits {
@@ -102,6 +106,7 @@ impl Default for Limits {
             max_handshaking: 32,
             max_pairing: 4,
             idle: Duration::from_secs(20),
+            hold_silence: Duration::from_secs(6),
         }
     }
 }
@@ -133,6 +138,8 @@ pub struct ServerContext {
     /// Multi actions running, by button: a second press while one runs is
     /// ignored (two sequences of keys would interleave).
     pub running: std::sync::Mutex<std::collections::HashSet<String>>,
+    /// Hotkeys held from the tablets (#36).
+    pub holds: Arc<crate::gestures::Holds>,
     /// Set once started (`lib.rs`); absent in tests and simulated test mode.
     pub obs: OnceLock<crate::obs::Obs>,
     /// The authenticated sessions, by connection id: how the UI sends an
@@ -438,6 +445,7 @@ pub enum ServerEvent {
     ButtonPressed {
         client_id: u64,
         button_id: String,
+        gesture: Gesture,
         outcome: ActionOutcome,
     },
     /// What a tablet reported about itself (`tablet:status`).
@@ -1026,14 +1034,51 @@ where
     let mut layouts_open = true;
     let mut states_open = true;
     let mut settings_open = true;
+    let mut gestures = Gestures::default();
+    // The last message from the tablet (pings included).
+    let mut heard = Instant::now();
     loop {
+        let deadline = gestures.next_deadline();
+        let holding = ctx.holds.holding(id);
         let message = tokio::select! {
             message = timeout(ctx.limits.idle, next_message(ws)) => match message {
-                Ok(message) => message?,
+                Ok(message) => {
+                    heard = Instant::now();
+                    message?
+                }
                 Err(_) => return Err(ConnectionError::Idle),
             },
+            () = tokio::time::sleep_until(deadline.unwrap_or(heard)), if deadline.is_some() => {
+                for fire in gestures.tick(Instant::now()) {
+                    fire_gesture(ws, id, ctx, &outbox, fire).await?;
+                }
+                continue;
+            }
+            () = tokio::time::sleep_until(heard + ctx.limits.hold_silence), if holding => {
+                // The tablet went quiet with a finger down (Wi-Fi lost, cable
+                // pulled): its keys go up now, not when the session closes.
+                tracing::warn!(
+                    client = id,
+                    silent_ms = heard.elapsed().as_millis(),
+                    "held keys released: the tablet is silent",
+                );
+                release_holds(ctx, move |holds, executor| holds.up_client(executor, id)).await;
+                gestures.forget_holds();
+                continue;
+            }
             changed = feeds.layouts.changed(), if layouts_open => {
                 if changed.is_ok() {
+                    // A held button changed or gone: its keys go up.
+                    let layout = Arc::clone(&feeds.layouts.borrow());
+                    release_holds(ctx, move |holds, executor| {
+                        holds.up_unless(executor, id, |button, keys| {
+                            matches!(
+                                layout.actions.get(button),
+                                Some(Action::Hotkey(h)) if h.hold && h.keys == keys
+                            )
+                        })
+                    })
+                    .await;
                     feeds.sync(ws).await?;
                 } else {
                     layouts_open = false; // the app is shutting down
@@ -1085,10 +1130,29 @@ where
         };
         match message {
             Message::ButtonPress(ButtonEvent { button_id }) => {
-                press(ws, id, ctx, &outbox, button_id).await?;
+                let kinds = {
+                    let layout = ctx.layout.borrow();
+                    layout.actions.get(&button_id).map(|action| Kinds {
+                        hold: action.is_held_hotkey(),
+                        long_press: layout.long_presses.contains_key(&button_id),
+                        double_tap: layout.double_taps.contains_key(&button_id),
+                    })
+                };
+                let Some(kinds) = kinds else {
+                    let reason = format!("no button {button_id:?} in the current layout");
+                    send_error(ws, ErrorCode::UnknownButton, reason).await?;
+                    continue;
+                };
+                for fire in gestures.press(&button_id, kinds, Instant::now()) {
+                    fire_gesture(ws, id, ctx, &outbox, fire).await?;
+                }
             }
-            // Long presses arrive in phase 4.
-            Message::ButtonRelease(_) | Message::Pong(_) => {}
+            Message::ButtonRelease(ButtonEvent { button_id }) => {
+                for fire in gestures.release(&button_id, Instant::now()) {
+                    fire_gesture(ws, id, ctx, &outbox, fire).await?;
+                }
+            }
+            Message::Pong(_) => {}
             Message::TabletStatus(TabletStatusPayload { kiosk, kiosk_left }) => {
                 if let Some(KioskLeft { by, seconds_ago }) = kiosk_left {
                     // Who took the tablet out of kiosk mode, in the PC's log
@@ -1309,8 +1373,21 @@ impl<'a> Registered<'a> {
 
 impl Drop for Registered<'_> {
     fn drop(&mut self) {
-        // A tablet gone takes its second screen with it.
+        // A tablet gone takes its second screen with it, and lets go of
+        // its keys.
         self.ctx.screens.stop(Some(self.id));
+        if let Some(executor) = self.ctx.executor.get() {
+            let id = self.id;
+            crate::gestures::on_blocking(
+                &self.ctx.holds,
+                Arc::clone(executor),
+                move |holds, executor| {
+                    if holds.up_client(executor, id) {
+                        tracing::info!(client = id, "held keys released: the session ended");
+                    }
+                },
+            );
+        }
         self.ctx
             .sessions
             .lock()
@@ -1410,18 +1487,108 @@ impl Feeds {
 /// Messages a session sends for the tasks its presses started.
 type Outbox = tokio::sync::mpsc::UnboundedSender<Message>;
 
-async fn press<S>(
+/// Carries out what the gesture machine says (`gestures.rs`).
+async fn fire_gesture<S>(
+    ws: &mut WebSocketStream<S>,
+    client_id: u64,
+    ctx: &Arc<ServerContext>,
+    outbox: &Outbox,
+    fire: Fire,
+) -> Result<(), ConnectionError>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    match fire {
+        Fire::Run(button_id, gesture) => {
+            run_gesture(ws, client_id, ctx, outbox, button_id, gesture).await
+        }
+        Fire::HoldDown(button_id) => {
+            let keys = match ctx.layout.borrow().actions.get(&button_id) {
+                Some(Action::Hotkey(h)) if h.hold => Some(h.keys.clone()),
+                _ => None,
+            };
+            let Some(keys) = keys else {
+                return Ok(()); // changed since the press
+            };
+            let Some(executor) = ctx.executor.get().map(Arc::clone) else {
+                let outcome = ActionOutcome::from_error(&ActionError::Unavailable(
+                    "the action executor is still starting".into(),
+                ));
+                finish(ctx, outbox, client_id, button_id, Gesture::Hold, outcome);
+                return Ok(());
+            };
+            if let Err(e) = Action::Hotkey(padboard_actions::Hotkey::new(keys.clone())).validate() {
+                let outcome = ActionOutcome::from_error(&e);
+                finish(ctx, outbox, client_id, button_id, Gesture::Hold, outcome);
+                return Ok(());
+            }
+            let holds = Arc::clone(&ctx.holds);
+            let button = button_id.clone();
+            let outcome = match tokio::task::spawn_blocking(move || {
+                holds.down(executor.as_ref(), client_id, &button, &keys)
+            })
+            .await
+            {
+                Ok(Ok(())) => ActionOutcome::Ok,
+                Ok(Err(e)) => ActionOutcome::from_error(&e),
+                Err(join_error) => ActionOutcome::from_error(&ActionError::Failed(format!(
+                    "hold task crashed: {join_error}"
+                ))),
+            };
+            finish(ctx, outbox, client_id, button_id, Gesture::Hold, outcome);
+            Ok(())
+        }
+        Fire::HoldUp(button_id) => {
+            release_holds(ctx, move |holds, executor| {
+                holds.up(executor, client_id, &button_id);
+                true
+            })
+            .await;
+            Ok(())
+        }
+    }
+}
+
+/// Runs `f` on the holds on a blocking thread, and waits for it.
+async fn release_holds(
+    ctx: &ServerContext,
+    f: impl FnOnce(&crate::gestures::Holds, &dyn ActionExecutor) -> bool + Send + 'static,
+) {
+    let Some(executor) = ctx.executor.get().map(Arc::clone) else {
+        return;
+    };
+    let holds = Arc::clone(&ctx.holds);
+    let _ = tokio::task::spawn_blocking(move || f(&holds, executor.as_ref())).await;
+}
+
+/// Runs the action of `gesture` of `button_id`, pressed on tablet
+/// `client_id`.
+async fn run_gesture<S>(
     ws: &mut WebSocketStream<S>,
     client_id: u64,
     ctx: &Arc<ServerContext>,
     outbox: &Outbox,
     button_id: String,
+    gesture: Gesture,
 ) -> Result<(), ConnectionError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let action = ctx.layout.borrow().actions.get(&button_id).cloned();
+    let action = {
+        let layout = ctx.layout.borrow();
+        match gesture {
+            Gesture::Tap | Gesture::Hold => layout.actions.get(&button_id),
+            Gesture::LongPress => layout.long_presses.get(&button_id),
+            Gesture::DoubleTap => layout.double_taps.get(&button_id),
+        }
+        .cloned()
+    };
     let Some(action) = action else {
+        if gesture != Gesture::Tap {
+            // Removed between the press and now.
+            tracing::debug!(button = %button_id, ?gesture, "action gone, nothing run");
+            return Ok(());
+        }
         let reason = format!("no button {button_id:?} in the current layout");
         return send_error(ws, ErrorCode::UnknownButton, reason).await;
     };
@@ -1431,20 +1598,21 @@ where
         let outbox = outbox.clone();
         tokio::spawn(async move {
             let outcome = start_second_screen(&ctx, client_id).await;
-            finish(&ctx, &outbox, client_id, button_id, outcome);
+            finish(&ctx, &outbox, client_id, button_id, gesture, outcome);
         });
         return Ok(());
     }
     if matches!(action, Action::Multi(_)) {
         // Steps and pauses can take seconds: in their own task, so the
         // session keeps answering pings and other buttons.
+        let running = gesture.running_key(&button_id);
         let fresh = ctx
             .running
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(button_id.clone());
+            .insert(running.clone());
         if !fresh {
-            tracing::debug!(button = %button_id, "multi action already running, press ignored");
+            tracing::debug!(button = %button_id, ?gesture, "multi action already running, press ignored");
             return Ok(());
         }
         let ctx = Arc::clone(ctx);
@@ -1454,13 +1622,13 @@ where
             ctx.running
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .remove(&button_id);
-            finish(&ctx, &outbox, client_id, button_id, outcome);
+                .remove(&running);
+            finish(&ctx, &outbox, client_id, button_id, gesture, outcome);
         });
         return Ok(());
     }
     let outcome = perform(ctx, action, Some(outbox)).await;
-    finish(ctx, outbox, client_id, button_id, outcome);
+    finish(ctx, outbox, client_id, button_id, gesture, outcome);
     Ok(())
 }
 
@@ -1600,6 +1768,7 @@ fn finish(
     outbox: &Outbox,
     client_id: u64,
     button_id: String,
+    gesture: Gesture,
     outcome: ActionOutcome,
 ) {
     if let ActionOutcome::Error { detail, reason, .. } = &outcome {
@@ -1614,6 +1783,7 @@ fn finish(
         ServerEvent::ButtonPressed {
             client_id,
             button_id,
+            gesture,
             outcome,
         },
     );
@@ -1901,6 +2071,8 @@ mod tests {
     #[derive(Debug, Default)]
     struct FakeExecutor {
         executed: Mutex<Vec<Action>>,
+        /// Held keys (#36), "down KeyA" / "up KeyA".
+        keys: Mutex<Vec<String>>,
         fail: bool,
     }
 
@@ -1912,6 +2084,14 @@ mod tests {
             } else {
                 Ok(())
             }
+        }
+        fn key_down(&self, key: Key) -> Result<(), ActionError> {
+            self.keys.lock().unwrap().push(format!("down {key:?}"));
+            Ok(())
+        }
+        fn key_up(&self, key: Key) -> Result<(), ActionError> {
+            self.keys.lock().unwrap().push(format!("up {key:?}"));
+            Ok(())
         }
     }
 
@@ -1952,11 +2132,13 @@ mod tests {
                 max_handshaking: 3,
                 max_pairing: 2,
                 idle: Duration::from_secs(2),
+                hold_silence: Duration::from_millis(600),
             },
             next_connection_id: AtomicU64::new(1),
             handshaking: AtomicUsize::new(0),
             pairing: AtomicUsize::new(0),
             running: std::sync::Mutex::default(),
+            holds: Arc::default(),
             obs: OnceLock::new(),
             sessions: std::sync::Mutex::default(),
             usb_peers,
@@ -3321,6 +3503,191 @@ mod tests {
 
     fn key(k: Key) -> Action {
         Action::Hotkey(Hotkey::new([k]))
+    }
+
+    fn held(keys: impl Into<Vec<Key>>) -> Action {
+        Action::Hotkey(Hotkey {
+            keys: keys.into(),
+            hold: true,
+        })
+    }
+
+    fn release(button: &str) -> Message {
+        Message::ButtonRelease(ButtonEvent {
+            button_id: button.into(),
+        })
+    }
+
+    /// Lets the session take a new layout (an action alone changes
+    /// nothing on the tablet: no `layout:sync` to wait for).
+    async fn until_layout(_client: &mut Client) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+
+    /// Waits until the held keys are `expected`.
+    async fn keys_become(h: &Harness, expected: &[&str]) {
+        for _ in 0..100 {
+            if *h.executor.keys.lock().unwrap() == expected {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(*h.executor.keys.lock().unwrap(), expected);
+    }
+
+    /// Next `ButtonPressed`: button, gesture, outcome.
+    async fn next_press(h: &mut Harness) -> (String, Gesture, ActionOutcome) {
+        loop {
+            if let ServerEvent::ButtonPressed {
+                button_id,
+                gesture,
+                outcome,
+                ..
+            } = next_event(h).await
+            {
+                return (button_id, gesture, outcome);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_held_hotkey_goes_down_on_press_and_up_on_release() {
+        let mut h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_bound_to(&h, held([Key::ShiftLeft, Key::KeyH]));
+        until_layout(&mut client).await;
+        send_msg(&mut client, &press("copy")).await;
+        assert_eq!(
+            next_press(&mut h).await,
+            ("copy".into(), Gesture::Hold, ActionOutcome::Ok)
+        );
+        keys_become(&h, &["down ShiftLeft", "down KeyH"]).await;
+        // Pings keep it held past the silence limit (600 ms in tests).
+        for seq in 0..4 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            send_msg(&mut client, &Message::Ping(Heartbeat { seq })).await;
+        }
+        assert_eq!(h.executor.keys.lock().unwrap().len(), 2);
+        send_msg(&mut client, &release("copy")).await;
+        keys_become(
+            &h,
+            &["down ShiftLeft", "down KeyH", "up KeyH", "up ShiftLeft"],
+        )
+        .await;
+        assert!(h.executor.executed.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn held_keys_go_up_when_the_tablet_disconnects() {
+        let h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_bound_to(&h, held([Key::KeyW]));
+        until_layout(&mut client).await;
+        send_msg(&mut client, &press("copy")).await;
+        keys_become(&h, &["down KeyW"]).await;
+        drop(client);
+        keys_become(&h, &["down KeyW", "up KeyW"]).await;
+    }
+
+    #[tokio::test]
+    async fn held_keys_go_up_when_the_session_is_superseded() {
+        let h = start(Transport::Usb, false).await;
+        let mut first = connected(&h).await;
+        with_copy_bound_to(&h, held([Key::KeyW]));
+        until_layout(&mut first).await;
+        send_msg(&mut first, &press("copy")).await;
+        keys_become(&h, &["down KeyW"]).await;
+        let _second = connected(&h).await;
+        keys_become(&h, &["down KeyW", "up KeyW"]).await;
+    }
+
+    #[tokio::test]
+    async fn held_keys_go_up_when_the_tablet_goes_silent() {
+        let h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_bound_to(&h, held([Key::KeyW]));
+        until_layout(&mut client).await;
+        send_msg(&mut client, &press("copy")).await;
+        keys_become(&h, &["down KeyW"]).await;
+        let pressed = std::time::Instant::now();
+        // Nothing more from the tablet: up after `hold_silence` (600 ms in
+        // tests), long before the session closes (`idle`, 2 s).
+        keys_become(&h, &["down KeyW", "up KeyW"]).await;
+        let after = pressed.elapsed();
+        assert!(after >= Duration::from_millis(550), "{after:?}");
+        assert!(after < Duration::from_millis(1500), "{after:?}");
+        // The session is still there, and its late release does nothing.
+        send_msg(&mut client, &release("copy")).await;
+        send_msg(&mut client, &Message::Ping(Heartbeat { seq: 1 })).await;
+        assert_eq!(
+            recv_msg(&mut client).await,
+            Message::Pong(Heartbeat { seq: 1 })
+        );
+        assert_eq!(h.executor.keys.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn held_keys_go_up_when_their_button_changes() {
+        let h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_bound_to(&h, held([Key::KeyW]));
+        until_layout(&mut client).await;
+        send_msg(&mut client, &press("copy")).await;
+        keys_become(&h, &["down KeyW"]).await;
+        with_copy_bound_to(&h, held([Key::KeyS]));
+        keys_become(&h, &["down KeyW", "up KeyW"]).await;
+    }
+
+    fn with_copy_gestures(h: &Harness, long_press: Option<Action>, double_tap: Option<Action>) {
+        let mut config = crate::config::seed::config();
+        let button = &mut config.profiles[0].pages[0].buttons[1];
+        button.action = key(Key::KeyA);
+        button.long_press = long_press;
+        button.double_tap = double_tap;
+        h.layout.send_replace(Arc::new(config.active_layout()));
+    }
+
+    #[tokio::test]
+    async fn a_long_press_runs_its_own_action() {
+        let mut h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_gestures(&h, Some(key(Key::KeyL)), None);
+        until_layout(&mut client).await;
+        // A tap: the button's action, on release.
+        send_msg(&mut client, &press("copy")).await;
+        send_msg(&mut client, &release("copy")).await;
+        assert_eq!(next_press(&mut h).await.1, Gesture::Tap);
+        // Held: the long press, while still down.
+        send_msg(&mut client, &press("copy")).await;
+        assert_eq!(next_press(&mut h).await.1, Gesture::LongPress);
+        send_msg(&mut client, &release("copy")).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(
+            *h.executor.executed.lock().unwrap(),
+            [key(Key::KeyA), key(Key::KeyL)]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_double_tap_runs_its_own_action_and_a_single_tap_waits() {
+        let mut h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        with_copy_gestures(&h, None, Some(key(Key::KeyD)));
+        until_layout(&mut client).await;
+        for _ in 0..2 {
+            send_msg(&mut client, &press("copy")).await;
+            send_msg(&mut client, &release("copy")).await;
+        }
+        assert_eq!(next_press(&mut h).await.1, Gesture::DoubleTap);
+        let tapped = std::time::Instant::now();
+        send_msg(&mut client, &press("copy")).await;
+        send_msg(&mut client, &release("copy")).await;
+        assert_eq!(next_press(&mut h).await.1, Gesture::Tap);
+        assert!(tapped.elapsed() >= crate::gestures::DOUBLE_TAP);
+        assert_eq!(
+            *h.executor.executed.lock().unwrap(),
+            [key(Key::KeyD), key(Key::KeyA)]
+        );
     }
 
     #[tokio::test]
