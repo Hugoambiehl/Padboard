@@ -93,6 +93,14 @@ describe("button gestures", () => {
 
     await app.session.click(await app.session.find("[data-add=longPress]"));
     await saved((b) => b.longPress?.type === "hotkey", "a long press added");
+    // Its hotkey editor sits low in the inspector: nothing in it may make
+    // the whole page taller than the window (it then scrolled as a whole).
+    await app.session.find(`[data-testid=gesture-longPress] select`);
+    expect(
+      await app.session.execute<number>(
+        "return document.documentElement.scrollHeight - innerHeight;",
+      ),
+    ).toBe(0);
     await choose(kind("longPress"), "lock");
     await saved((b) => b.longPress?.type === "lock", "the long press locks");
     await app.session.click(await app.session.find("[data-add=doubleTap]"));
