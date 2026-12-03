@@ -30,6 +30,7 @@ pub struct X11 {
     root: Window,
     active_window: u32,
     wm_pid: u32,
+    client_list: u32,
 }
 
 impl X11 {
@@ -43,11 +44,13 @@ impl X11 {
         };
         let active_window = atom(b"_NET_ACTIVE_WINDOW")?;
         let wm_pid = atom(b"_NET_WM_PID")?;
+        let client_list = atom(b"_NET_CLIENT_LIST")?;
         Some(Self {
             connection,
             root,
             active_window,
             wm_pid,
+            client_list,
         })
     }
 
@@ -74,6 +77,28 @@ impl X11 {
             aumid: None,
         })
     }
+}
+
+/// The programs of the windows the window manager lists (its taskbar's).
+pub fn windowed() -> Option<BTreeSet<String>> {
+    if tracking() != Tracking::Foreground {
+        return None;
+    }
+    let x = X11::open()?;
+    let reply = x
+        .connection
+        .get_property(false, x.root, x.client_list, AtomEnum::WINDOW, 0, 4096)
+        .ok()?
+        .reply()
+        .ok()?;
+    let windows: Vec<u32> = reply.value32()?.collect();
+    Some(
+        windows
+            .into_iter()
+            .filter_map(|w| x.property(w, x.wm_pid, AtomEnum::CARDINAL))
+            .filter_map(|pid| program_of(&Path::new("/proc").join(pid.to_string())))
+            .collect(),
+    )
 }
 
 /// The program of a process (`/proc/<pid>`): its executable's file name

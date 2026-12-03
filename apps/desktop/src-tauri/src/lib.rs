@@ -1101,6 +1101,8 @@ async fn installed_apps(backend: tauri::State<'_, Backend>) -> Result<Vec<AppEnt
 struct RunningPrograms {
     /// `foreground`, `running` (Wayland) or `none`.
     tracking: &'static str,
+    /// The programs with a window where windows can be listed (Windows,
+    /// X11), else this user's processes (Wayland).
     programs: Vec<String>,
 }
 
@@ -1118,9 +1120,12 @@ async fn running_programs(backend: tauri::State<'_, Backend>) -> Result<RunningP
         Tracking::Running => "running",
         Tracking::None => "none",
     };
-    let programs = tokio::task::spawn_blocking(padboard_actions::foreground::running_programs)
-        .await
-        .map_err(|e| e.to_string())?;
+    let programs = tokio::task::spawn_blocking(|| {
+        padboard_actions::foreground::windowed_programs()
+            .unwrap_or_else(padboard_actions::foreground::running_programs)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     Ok(RunningPrograms {
         tracking,
         programs: programs.into_iter().collect(),

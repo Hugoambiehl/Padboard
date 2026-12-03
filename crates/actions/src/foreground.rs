@@ -95,6 +95,19 @@ pub fn running_programs() -> BTreeSet<String> {
     BTreeSet::new()
 }
 
+/// The programs that have a window on the taskbar, lower case, for the
+/// editor's list of running programs. `None` where windows cannot be
+/// listed (Wayland: [`running_programs`] instead).
+#[must_use]
+pub fn windowed_programs() -> Option<BTreeSet<String>> {
+    #[cfg(windows)]
+    return Some(crate::win::foreground::windowed());
+    #[cfg(target_os = "linux")]
+    return crate::linux::foreground::windowed();
+    #[allow(unreachable_code, reason = "other systems track nothing")]
+    None
+}
+
 /// The program an `open` target (an application picked in the editor)
 /// starts, when it can be told: a Windows Start menu entry, a `.exe`, a
 /// `.lnk`, a Linux `.desktop` entry or program.
