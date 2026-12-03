@@ -56,11 +56,19 @@ pub struct ButtonConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<IconConfig>,
     pub color: Category,
+    /// Read leniently: an action written by a newer Padboard becomes
+    /// [`Action::Unsupported`] for this button only, never a reason to move
+    /// the whole configuration aside.
+    #[serde(deserialize_with = "lenient_action")]
     pub action: Action,
     /// Look while the button's state is active (microphone muted, recording,
     /// current scene…). Absent fields keep the automatic look.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_look: Option<ActiveLook>,
+}
+
+fn lenient_action<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Action, D::Error> {
+    serde_json::Value::deserialize(d).map(padboard_actions::read_lenient)
 }
 
 /// Overrides of the automatic "active" look (`appearance.rs`).

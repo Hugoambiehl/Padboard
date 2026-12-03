@@ -54,7 +54,10 @@ impl Document for Config {
 pub fn load(dir: &ConfigDir) -> Config {
     let config = dir.load_or_init(seed::config);
     match config.validate() {
-        Ok(()) => config,
+        Ok(()) => {
+            log_unsupported(&config);
+            config
+        }
         Err(e) => {
             tracing::error!("{}: {e}", Config::FILE);
             dir.move_raw_aside(Config::FILE);
@@ -63,6 +66,24 @@ pub fn load(dir: &ConfigDir) -> Config {
                 tracing::error!("cannot save {}: {e}", Config::FILE);
             }
             fresh
+        }
+    }
+}
+
+/// Buttons whose action was written by a newer Padboard: kept as they are,
+/// refused when pressed.
+fn log_unsupported(config: &Config) {
+    for profile in &config.profiles {
+        for page in profile.pages.iter().chain(&profile.folders) {
+            for button in &page.buttons {
+                if let Action::Unsupported(u) = &button.action {
+                    tracing::warn!(
+                        button = %button.id,
+                        kind = %u.kind,
+                        "action not supported by this version of Padboard: kept as is"
+                    );
+                }
+            }
         }
     }
 }
@@ -303,6 +324,66 @@ mod tests {
         let a = new_id();
         assert_eq!(a.len(), 12);
         assert_ne!(a, new_id());
+    }
+
+    /// A configuration written by a newer Padboard (#77: an OBS command this
+    /// version does not know, a new kind of action, a multi action with one
+    /// of them): only those buttons become unsupported, the rest is read,
+    /// and saving keeps them for the newer version.
+    #[test]
+    fn actions_from_a_newer_version_only_touch_their_buttons() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut file = serde_json::to_value(seed::config()).unwrap();
+        file["version"] = Config::VERSION.into();
+        let buttons = file["profiles"][0]["pages"][0]["buttons"]
+            .as_array_mut()
+            .unwrap();
+        assert!(buttons.len() >= 3);
+        let future = [
+            serde_json::json!({"type": "obs", "params": {"command": "source_visibility",
+                "target": "Caméra 1", "scene": "Partie", "mode": "show"}}),
+            serde_json::json!({"type": "httpRequest", "params": {"url": "https://example.org"}}),
+            serde_json::json!({"type": "multi", "params": {"steps": [
+                {"action": {"type": "lock"}, "delayMs": 0},
+                {"action": {"type": "httpRequest", "params": {}}, "delayMs": 0}
+            ]}}),
+        ];
+        let kept: Vec<_> = buttons[3..].iter().map(|b| b["action"].clone()).collect();
+        for (button, action) in buttons.iter_mut().zip(&future) {
+            button["action"] = action.clone();
+        }
+        let ids: Vec<String> = buttons[..3]
+            .iter()
+            .map(|b| b["id"].as_str().unwrap().to_owned())
+            .collect();
+        std::fs::write(
+            dir.path().join(Config::FILE),
+            serde_json::to_vec(&file).unwrap(),
+        )
+        .unwrap();
+
+        let storage = ConfigDir::open(dir.path()).unwrap();
+        let config = load(&storage);
+        // Read, not replaced by the seed and not moved aside.
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        let page = &config.profiles[0].pages[0];
+        for (button, (id, raw)) in page.buttons.iter().zip(ids.iter().zip(&future)) {
+            assert_eq!(&button.id, id);
+            match &button.action {
+                Action::Unsupported(u) => assert_eq!(&u.raw, raw),
+                other => panic!("{id}: expected unsupported, got {other:?}"),
+            }
+        }
+        let others: Vec<_> = page.buttons[3..]
+            .iter()
+            .map(|b| serde_json::to_value(&b.action).unwrap())
+            .collect();
+        assert_eq!(others, kept);
+        assert_eq!(page.buttons[1].action.kind(), "unsupported");
+
+        // Saved by this version, read again: still there, unchanged.
+        storage.save(&config).unwrap();
+        assert_eq!(load(&storage), config);
     }
 
     #[test]
