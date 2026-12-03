@@ -875,6 +875,7 @@ fn get_obs(backend: tauri::State<'_, Backend>) -> serde_json::Value {
         return serde_json::json!({ "available": false });
     };
     let settings = client.settings();
+    let names = backend.server.state.borrow().obs_names();
     serde_json::json!({
         "available": true,
         "enabled": settings.enabled,
@@ -882,8 +883,9 @@ fn get_obs(backend: tauri::State<'_, Backend>) -> serde_json::Value {
         "port": settings.port,
         "hasPassword": settings.password.is_some(),
         "status": *client.status().borrow(),
-        "scenes": backend.server.state.borrow().obs_names().0,
-        "inputs": backend.server.state.borrow().obs_names().1,
+        "scenes": names.scenes,
+        "inputs": names.inputs,
+        "sources": names.sources,
     })
 }
 

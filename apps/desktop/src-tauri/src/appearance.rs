@@ -16,6 +16,7 @@ use padboard_actions::{Action, MediaCommand, ObsCommand, VolumeCommand};
 use padboard_protocol::{ButtonIcon, ButtonView, Category, Layout};
 
 use crate::config::ActiveLook;
+use crate::obs::SourceState;
 
 /// Something observed, or not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -38,15 +39,27 @@ pub struct SystemState {
 }
 
 impl SystemState {
-    /// OBS scenes and inputs, for the editor's pickers (empty while OBS is
-    /// not connected).
+    /// OBS scenes, inputs and the sources of each scene, for the editor's
+    /// pickers (empty while OBS is not connected).
     #[must_use]
-    pub fn obs_names(&self) -> (Vec<String>, Vec<String>) {
+    pub fn obs_names(&self) -> ObsNames {
         match &self.obs {
-            Observed::Known(obs) => (obs.scenes.clone(), obs.inputs.clone()),
-            _ => (Vec::new(), Vec::new()),
+            Observed::Known(obs) => ObsNames {
+                scenes: obs.scenes.clone(),
+                inputs: obs.inputs.clone(),
+                sources: obs.scene_sources(),
+            },
+            _ => ObsNames::default(),
         }
     }
+}
+
+/// See [`SystemState::obs_names`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ObsNames {
+    pub scenes: Vec<String>,
+    pub inputs: Vec<String>,
+    pub sources: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 /// Lucide icons (ISC) used by states, converted like `src/icons/paths.ts`.
@@ -131,6 +144,20 @@ fn apply(button: &mut ButtonView, action: &Action, state: &SystemState) {
                 ObsCommand::ToggleStream if obs.streaming => {
                     button.active = true;
                     button.badge = Some(text.live.to_owned());
+                }
+                ObsCommand::SourceVisibility => {
+                    let state = match (&o.scene, &o.target) {
+                        (Some(scene), Some(source)) => obs.source_state(scene, source),
+                        _ => SourceState::Missing,
+                    };
+                    match state {
+                        SourceState::Unknown | SourceState::Visible(false) => {}
+                        SourceState::Missing => button.unavailable = true,
+                        SourceState::Visible(true) => {
+                            button.active = true;
+                            button.subtitle = Some(text.visible.to_owned());
+                        }
+                    }
                 }
                 ObsCommand::ToggleInputMute
                     if o.target
@@ -354,6 +381,58 @@ mod tests {
         };
         let resolved = resolve(&layout, &actions, &HashMap::new(), &state);
         assert_eq!(button(&resolved, "play-pause").icon, icon(icons::PAUSE));
+    }
+
+    #[test]
+    fn obs_sources_show_when_visible_and_dim_when_missing() {
+        let (mut layout, mut actions) = demo();
+        let base = layout.pages[0].buttons[0].clone();
+        let sources = [("cam-a", "Cam A"), ("cam-b", "Cam B"), ("micro", "Micro")];
+        for (id, source) in sources {
+            let mut b = base.clone();
+            id.clone_into(&mut b.id);
+            b.subtitle = None;
+            layout.pages[0].buttons.push(b);
+            actions.insert(
+                id.into(),
+                Action::Obs(padboard_actions::ObsAction {
+                    command: ObsCommand::SourceVisibility,
+                    target: Some(source.into()),
+                    scene: Some("Partie".into()),
+                    mode: None,
+                }),
+            );
+        }
+        let item = |id, source: &str, enabled| crate::obs::SceneItem {
+            id,
+            source: source.into(),
+            enabled,
+        };
+        let mut obs = crate::obs::ObsState {
+            scenes: vec!["Partie".into()],
+            ..crate::obs::ObsState::default()
+        };
+        let look = |obs: &crate::obs::ObsState, id: &str| {
+            let state = SystemState {
+                obs: Observed::Known(obs.clone()),
+                ..SystemState::default()
+            };
+            let resolved = resolve(&layout, &actions, &HashMap::new(), &state);
+            let b = button(&resolved, id).clone();
+            (b.active, b.unavailable, b.subtitle)
+        };
+        // Sources not read yet: the resting look.
+        assert_eq!(look(&obs, "cam-a"), (false, false, None));
+        obs.scene_items.insert(
+            "Partie".into(),
+            vec![item(2, "Cam A", true), item(1, "Cam B", false)],
+        );
+        assert_eq!(look(&obs, "cam-a"), (true, false, Some("Visible".into())));
+        assert_eq!(look(&obs, "cam-b"), (false, false, None));
+        // Not in the scene, or the scene is gone: dimmed.
+        assert_eq!(look(&obs, "micro"), (false, true, None));
+        obs.scenes.clear();
+        assert_eq!(look(&obs, "cam-a"), (false, true, None));
     }
 
     #[test]
