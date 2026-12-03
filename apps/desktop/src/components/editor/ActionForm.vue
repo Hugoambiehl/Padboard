@@ -377,6 +377,13 @@ function delay(event: Event): number {
         <p v-if="!obsLists" class="text-xs leading-relaxed text-muted">
           {{ t("actions.form.obsOffline") }}
         </p>
+        <p
+          v-if="action.params.command === 'toggle_input_mute'"
+          class="text-xs leading-relaxed text-muted"
+          data-input-mute-hint
+        >
+          {{ t("actions.form.inputMuteHint") }}
+        </p>
       </template>
     </template>
 

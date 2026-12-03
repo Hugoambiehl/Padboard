@@ -436,8 +436,8 @@
         "desc": "Démarre ou arrête le live"
       },
       "obsMute": {
-        "label": "Source OBS",
-        "desc": "Coupe ou rétablit une source audio"
+        "label": "Son OBS",
+        "desc": "Coupe ou rétablit le son d’une source"
       }
     },
     "screen": {
@@ -585,10 +585,11 @@
         "set_scene": "Changer de scène",
         "toggle_record": "Enregistrer (démarrer / arrêter)",
         "toggle_stream": "Live (démarrer / arrêter)",
-        "toggle_input_mute": "Couper / rétablir une source"
+        "toggle_input_mute": "Couper / rétablir le son d’une source"
       },
       "scene": "Scène",
       "input": "Source audio",
+      "inputMuteHint": "Coupe ou rétablit le son de cette source dans OBS (comme son bouton haut-parleur) ; ne l’affiche pas et ne la masque pas.",
       "obsOffline": "OBS n’est pas connecté : saisis le nom exact tel qu’il apparaît dans OBS.",
       "steps": "Étapes",
       "stepN": "Étape {n}",

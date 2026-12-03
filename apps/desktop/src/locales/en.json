@@ -436,8 +436,8 @@
         "desc": "Starts or stops the stream"
       },
       "obsMute": {
-        "label": "OBS source",
-        "desc": "Mutes or unmutes an audio source"
+        "label": "OBS audio",
+        "desc": "Mutes or unmutes an input"
       }
     },
     "screen": {
@@ -585,10 +585,11 @@
         "set_scene": "Switch scene",
         "toggle_record": "Record (start / stop)",
         "toggle_stream": "Live (start / stop)",
-        "toggle_input_mute": "Mute / unmute a source"
+        "toggle_input_mute": "Mute / unmute an input"
       },
       "scene": "Scene",
-      "input": "Audio source",
+      "input": "Audio input",
+      "inputMuteHint": "Mutes or unmutes this input’s sound in OBS (like its speaker button); it does not show or hide it.",
       "obsOffline": "OBS is not connected: type the exact name shown in OBS.",
       "steps": "Steps",
       "stepN": "Step {n}",
