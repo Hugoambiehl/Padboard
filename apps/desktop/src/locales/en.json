@@ -278,6 +278,8 @@
     "none": "No linked application.",
     "installed": "Installed application…",
     "running": "Running program…",
+    "searchRunning": "Search a program",
+    "noRunning": "No program",
     "typed": "Or the program’s name (a game started by Steam, for example)",
     "add": "Add",
     "remove": "Remove",

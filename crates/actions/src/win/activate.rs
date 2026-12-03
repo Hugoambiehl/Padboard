@@ -147,6 +147,11 @@ fn known_folder_path(id: &str) -> Option<String> {
 
 /// The first window of the application, front-most first.
 fn find_window(wanted: &Wanted) -> Option<HWND> {
+    app_windows().into_iter().find(|w| matches(*w, wanted))
+}
+
+/// The taskbar's windows ([`is_app_window`]), front-most first.
+pub(crate) fn app_windows() -> Vec<HWND> {
     let mut windows: Vec<HWND> = Vec::new();
     unsafe extern "system" fn collect(window: HWND, list: LPARAM) -> BOOL {
         // SAFETY: `list` is the Vec passed below, alive for the call.
@@ -156,10 +161,8 @@ fn find_window(wanted: &Wanted) -> Option<HWND> {
     }
     // SAFETY: the callback only pushes into `windows`, which outlives it.
     let _ = unsafe { EnumWindows(Some(collect), LPARAM(&raw mut windows as isize)) };
+    windows.retain(|w| is_app_window(*w));
     windows
-        .into_iter()
-        .filter(|w| is_app_window(*w))
-        .find(|w| matches(*w, wanted))
 }
 
 /// A window of the taskbar: visible, titled, not owned, not a tool window.

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { open as pickPath } from "@tauri-apps/plugin-dialog";
-import { AppWindow, Cpu, Plus, X } from "lucide-vue-next";
+import { AppWindow, Cpu, Plus, Search, X } from "lucide-vue-next";
 import AppPicker from "./editor/AppPicker.vue";
 import { useEditor } from "../composables/useEditor";
 import { appProgram, runningPrograms, type InstalledApp, type RunningPrograms } from "../commands";
@@ -25,6 +25,7 @@ const dialog = ref<HTMLDialogElement | null>(null);
 const picking = ref(false);
 const running = ref<RunningPrograms | null>(null);
 const showRunning = ref(false);
+const runningQuery = ref("");
 const typed = ref("");
 const error = ref("");
 
@@ -94,6 +95,15 @@ async function addRunning(program: string) {
 }
 
 const full = computed(() => apps.value.length >= MAX_APPS);
+
+/** The running programs not linked yet, by name, filtered by the search. */
+const runningShown = computed(() => {
+  const linked = new Set(apps.value.map((a) => fileName(a.program ?? "")));
+  const query = runningQuery.value.trim().toLowerCase();
+  return (running.value?.programs ?? [])
+    .filter((p) => !linked.has(fileName(p)) && (!query || p.toLowerCase().includes(query)))
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+});
 </script>
 
 <template>
@@ -179,18 +189,36 @@ const full = computed(() => apps.value.length >= MAX_APPS);
       </div>
       <div
         v-if="showRunning && running"
-        class="flex max-h-48 flex-col overflow-y-auto rounded-[10px] border border-line-2 bg-bg p-1"
+        class="flex flex-col gap-1 rounded-[10px] border border-line-2 bg-bg p-1"
       >
-        <button
-          v-for="program in running.programs"
-          :key="program"
-          type="button"
-          class="rounded-lg px-2.5 py-1.5 text-left font-mono text-xs hover:bg-surface-active"
-          data-running-program
-          @click="addRunning(program)"
+        <label
+          class="flex items-center gap-2 rounded-lg border border-line-2 px-2.5 focus-within:border-accent"
         >
-          {{ program }}
-        </button>
+          <Search :size="14" class="text-muted" aria-hidden="true" />
+          <span class="sr-only">{{ t("profileApps.searchRunning") }}</span>
+          <input
+            v-model="runningQuery"
+            autofocus
+            class="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none"
+            :placeholder="t('profileApps.searchRunning')"
+            data-running-search
+          />
+        </label>
+        <div class="flex max-h-48 flex-col overflow-y-auto">
+          <p v-if="runningShown.length === 0" class="px-2.5 py-1.5 text-xs text-muted-2">
+            {{ t("profileApps.noRunning") }}
+          </p>
+          <button
+            v-for="program in runningShown"
+            :key="program"
+            type="button"
+            class="rounded-lg px-2.5 py-1.5 text-left font-mono text-xs hover:bg-surface-active"
+            data-running-program
+            @click="addRunning(program)"
+          >
+            {{ program }}
+          </button>
+        </div>
       </div>
 
       <form class="flex flex-col gap-1.5" @submit.prevent="addTyped">

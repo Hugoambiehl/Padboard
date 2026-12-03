@@ -3075,7 +3075,7 @@ over Wi-Fi in 31.3); `padboard.log` logs every switch
 | Check | Do | Expect |
 |---|---|---|
 | Link | Create a profile « Calc »; profile menu → *Applications liées…* → *Application installée…* → Calculatrice | Listed as « Calculatrice » with its id (`Microsoft.WindowsCalculator_…!App`) or `calculatorapp.exe` |
-| Link a program | Same profile: *Programme en cours…* (Notepad open) → `notepad.exe`; then type `mspaint.exe`, *Ajouter* | Three applications listed; `profiles.json`: `apps` with `program` (and `aumid` for Calculatrice) |
+| Link a program | Same profile: *Programme en cours…* (Notepad open): search `note` → `notepad.exe`; then type `mspaint.exe`, *Ajouter* | The list holds only programs with a taskbar window (rc.2; rc.1 listed every process), by name, without those already linked nor `applicationframehost.exe`; three applications listed; `profiles.json`: `apps` with `program` (and `aumid` for Calculatrice) |
 | Store app in front **[on site]** | Open Calculator | Within ~1 s the tablet shows « Calc »; the editor's header: « Sur la tablette : Calc (Calculatrice) »; the profile menu's tablet mark on « Calc » |
 | Alt-tab **[on site]** | Click the desktop, Explorer, a browser | The tablet stays on « Calc » |
 | Close **[on site]** | Close Calculator | Within ~2 s the tablet is back on the profile shown before; the header chip goes; `profiles.json` `activeProfileId` unchanged throughout |

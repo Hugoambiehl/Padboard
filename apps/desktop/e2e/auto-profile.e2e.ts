@@ -39,8 +39,13 @@ describe("automatic profiles", () => {
     await app.session.click(await profileMenu());
     await app.session.click(await app.session.find("[data-profile-apps-open]"));
     await app.session.find("[data-profile-apps]");
-    // A running program…
+    // A running program, found by searching…
     await app.session.click(await app.session.find("[data-add-running]"));
+    await app.typeText(await app.session.find("[data-running-search]"), "truck");
+    await app.session.waitUntil(
+      async () => (await app.session.findAll("[data-running-program]")).length === 1,
+      "only the searched program",
+    );
     await app.session.click(
       await app.session.find(
         `//button[@data-running-program][normalize-space(.)='eurotrucks2.exe']`,

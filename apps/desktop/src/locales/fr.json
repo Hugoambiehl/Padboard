@@ -278,6 +278,8 @@
     "none": "Aucune application liée.",
     "installed": "Application installée…",
     "running": "Programme en cours…",
+    "searchRunning": "Rechercher un programme",
+    "noRunning": "Aucun programme",
     "typed": "Ou le nom du programme (un jeu lancé par Steam, par exemple)",
     "add": "Ajouter",
     "remove": "Retirer",

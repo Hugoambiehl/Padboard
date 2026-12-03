@@ -12,7 +12,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-use super::activate::{wanted, window_aumid, window_exe};
+use super::activate::{app_windows, wanted, window_aumid, window_exe};
 use super::audio::Com;
 use crate::foreground::{AppId, file_name};
 
@@ -62,6 +62,18 @@ pub fn running() -> BTreeSet<String> {
         let _ = CloseHandle(snapshot);
     }
     out
+}
+
+/// The programs of the taskbar's windows, lower case. Store applications
+/// show through `ApplicationFrameHost.exe`, their frame: left out (they
+/// are linked as installed applications, by their id).
+pub fn windowed() -> BTreeSet<String> {
+    app_windows()
+        .into_iter()
+        .filter_map(window_exe)
+        .map(|exe| file_name(&exe))
+        .filter(|program| program != "applicationframehost.exe")
+        .collect()
 }
 
 /// The program and application id of an `open` target.
