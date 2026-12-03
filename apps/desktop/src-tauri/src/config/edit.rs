@@ -1101,6 +1101,7 @@ mod tests {
             button_id: "copy".into(),
             action: Action::Open(OpenAction {
                 target: String::new(),
+                activate: false,
             }),
             replace_subtitle: None,
         })

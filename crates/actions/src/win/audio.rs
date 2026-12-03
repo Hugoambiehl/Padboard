@@ -15,12 +15,12 @@ use crate::{ActionError, MicrophoneCommand, VolumeAction, VolumeCommand};
 
 /// COM for the current thread, released on drop. Executors run on tokio's
 /// blocking threads, which COM may or may not have seen before.
-struct Com {
+pub(crate) struct Com {
     owned: bool,
 }
 
 impl Com {
-    fn init() -> Result<Self, ActionError> {
+    pub(crate) fn init() -> Result<Self, ActionError> {
         // SAFETY: plain COM initialization; S_FALSE (already initialized)
         // also counts as success and must be balanced too.
         let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };

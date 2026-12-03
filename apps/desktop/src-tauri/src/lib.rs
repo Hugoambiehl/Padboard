@@ -303,7 +303,10 @@ async fn open_help(topic: help::HelpTopic) -> Result<(), String> {
 #[tauri::command]
 async fn open_release_page(backend: tauri::State<'_, Backend>) -> Result<(), String> {
     let target = backend.updates.release_page();
-    let action = padboard_actions::Action::Open(padboard_actions::OpenAction { target });
+    let action = padboard_actions::Action::Open(padboard_actions::OpenAction {
+        target,
+        activate: false,
+    });
     match server::perform(&backend.server, action, None).await {
         ActionOutcome::Ok => Ok(()),
         outcome => Err(format!("{outcome:?}")),
@@ -1013,6 +1016,73 @@ fn approve_commands(
     Ok(backend.server.command_approvals.approve(&commands))
 }
 
+/// An installed application for the editor's picker (#47).
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppEntry {
+    name: String,
+    /// The `open` target that starts it.
+    target: String,
+    /// Its icon as a `data:` URL, shown in the picker only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    icon: Option<String>,
+}
+
+impl From<padboard_actions::apps::InstalledApp> for AppEntry {
+    fn from(app: padboard_actions::apps::InstalledApp) -> Self {
+        use base64::Engine as _;
+        let icon = app.icon.map(|icon| {
+            format!(
+                "data:{};base64,{}",
+                icon.mime,
+                base64::engine::general_purpose::STANDARD.encode(&icon.bytes)
+            )
+        });
+        Self {
+            name: app.name,
+            target: app.target,
+            icon,
+        }
+    }
+}
+
+/// The applications installed on this PC, sorted by name. Simulated test
+/// mode answers a fixed list (e2e never depends on the PC's apps).
+#[tauri::command]
+async fn installed_apps(backend: tauri::State<'_, Backend>) -> Result<Vec<AppEntry>, String> {
+    if backend.server.simulated {
+        let icon = Some(
+            "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxIDEiPjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4QjdDRkYiLz48L3N2Zz4="
+                .to_owned(),
+        );
+        return Ok(vec![
+            AppEntry {
+                name: "Firefox".into(),
+                target: "/test/applications/firefox.desktop".into(),
+                icon: icon.clone(),
+            },
+            AppEntry {
+                name: "OBS Studio".into(),
+                target: "/test/applications/com.obsproject.Studio.desktop".into(),
+                icon,
+            },
+            AppEntry {
+                name: "Spotify".into(),
+                target: "/test/applications/spotify.desktop".into(),
+                icon: None,
+            },
+        ]);
+    }
+    tokio::task::spawn_blocking(|| {
+        padboard_actions::apps::installed_apps()
+            .into_iter()
+            .map(AppEntry::from)
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The elevated Padboard (administrator prompt): installs or removes the
@@ -1115,6 +1185,7 @@ pub fn run() {
             store_secret,
             pending_commands,
             approve_commands,
+            installed_apps,
             get_obs,
             set_obs,
             get_updates,

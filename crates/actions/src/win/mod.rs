@@ -24,6 +24,8 @@ use crate::{
     WinKey, log_outcome, not_yet, run_hotkey,
 };
 
+pub mod activate;
+pub mod apps;
 pub mod audio;
 pub mod launch;
 pub mod media;
@@ -48,7 +50,7 @@ impl ActionExecutor for WindowsExecutor {
             Action::Media(m) => media_command(m.command),
             Action::Volume(v) => action.validate().and_then(|()| audio::volume(v)),
             Action::Microphone(m) => audio::microphone(m.command),
-            Action::Open(o) => action.validate().and_then(|()| launch::open(&o.target)),
+            Action::Open(o) => action.validate().and_then(|()| open(o)),
             Action::Lock => launch::lock(),
             other => not_yet(other),
         };
@@ -67,6 +69,19 @@ impl ActionExecutor for WindowsExecutor {
             .key_up(key)
             .inspect_err(|e| tracing::error!(%key, "key up: {e}"))
     }
+}
+
+/// Opens the target, or brings its running application forward when asked
+/// to (#47) and one of its windows is found.
+fn open(action: &crate::OpenAction) -> Result<(), ActionError> {
+    if action.activate {
+        match activate::bring_forward(&action.target) {
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(e) => tracing::warn!("{e}, starting it instead"),
+        }
+    }
+    launch::open(&action.target)
 }
 
 /// The system media session when there is one, else the media key.
