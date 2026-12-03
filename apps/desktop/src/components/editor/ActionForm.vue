@@ -5,6 +5,7 @@ import { open as pickPath } from "@tauri-apps/plugin-dialog";
 import { AppWindow, ChevronDown, ChevronUp, FileText, FolderOpen, Plus, X } from "lucide-vue-next";
 import HotkeyEditor from "./HotkeyEditor.vue";
 import DraftInput from "./DraftInput.vue";
+import ObsNamePicker from "./ObsNamePicker.vue";
 import { isWindows } from "../../editor/keys";
 import { useEditor } from "../../composables/useEditor";
 import { useObs } from "../../composables/useObs";
@@ -64,12 +65,30 @@ function params(patch: Record<string, unknown>, commit = true) {
 const pages = computed(() => editedProfile.value?.pages ?? []);
 const folders = computed(() => editedProfile.value?.folders ?? []);
 
+const OBS_COMMANDS = [
+  "set_scene",
+  "toggle_record",
+  "toggle_stream",
+  "toggle_input_mute",
+  "source_visibility",
+] as const;
+
 const obsLists = computed(() => {
   const i = obs.value;
   return i?.available && i.status.state === "connected"
-    ? { scenes: i.scenes, inputs: i.inputs }
+    ? { scenes: i.scenes, inputs: i.inputs, sources: i.sources }
     : null;
 });
+
+/** Another scene: a source picked from the list that it does not hold is
+ *  cleared (a typed one is kept). */
+function setObsScene(scene: string | undefined, commit: boolean) {
+  if (props.action.type !== "obs") return;
+  const lists = obsLists.value;
+  const target = props.action.params.target;
+  const keep = !lists || !target || (lists.sources[scene ?? ""] ?? []).includes(target);
+  params(keep ? { scene } : { scene, target: undefined }, commit);
+}
 
 async function browse(directory: boolean) {
   const path = await pickPath({
@@ -331,76 +350,90 @@ function delay(event: Event): number {
           :value="action.params.command"
           data-field="command"
           @change="
-            params({ command: ($event.target as HTMLSelectElement).value, target: undefined })
+            params({
+              command: ($event.target as HTMLSelectElement).value,
+              target: undefined,
+              scene: undefined,
+              mode: undefined,
+            })
           "
         >
-          <option
-            v-for="c in ['set_scene', 'toggle_record', 'toggle_stream', 'toggle_input_mute']"
-            :key="c"
-            :value="c"
-          >
+          <option v-for="c in OBS_COMMANDS" :key="c" :value="c">
             {{ t(`actions.form.obsCommands.${c}`) }}
           </option>
         </select>
       </label>
-      <template
-        v-if="
-          action.params.command === 'set_scene' || action.params.command === 'toggle_input_mute'
-        "
-      >
+      <template v-if="action.params.command === 'source_visibility'">
+        <ObsNamePicker
+          :label="t('actions.form.scene')"
+          field="scene"
+          :value="action.params.scene"
+          :options="obsLists?.scenes ?? null"
+          @change="setObsScene"
+        />
+        <ObsNamePicker
+          :label="t('actions.form.source')"
+          field="target"
+          :value="action.params.target"
+          :options="obsLists ? (obsLists.sources[action.params.scene ?? ''] ?? []) : null"
+          @change="(target, commit) => params({ target }, commit)"
+        />
         <label class="flex flex-col gap-1.5 text-xs text-muted">
-          {{
-            t(action.params.command === "set_scene" ? "actions.form.scene" : "actions.form.input")
-          }}
+          {{ t("actions.form.mode") }}
           <select
-            v-if="obsLists"
             class="control"
-            :value="action.params.target ?? ''"
-            data-field="target"
-            @change="params({ target: ($event.target as HTMLSelectElement).value || undefined })"
+            :value="action.params.mode ?? 'toggle'"
+            data-field="mode"
+            @change="params({ mode: ($event.target as HTMLSelectElement).value })"
           >
-            <option value="" disabled>{{ t("actions.form.choose") }}</option>
-            <option
-              v-for="name in action.params.command === 'set_scene'
-                ? obsLists.scenes
-                : obsLists.inputs"
-              :key="name"
-              :value="name"
-            >
-              {{ name }}
-            </option>
-            <option
-              v-if="
-                action.params.target &&
-                !(
-                  action.params.command === 'set_scene' ? obsLists.scenes : obsLists.inputs
-                ).includes(action.params.target)
-              "
-              :value="action.params.target"
-            >
-              {{ t("actions.form.missing", { name: action.params.target }) }}
+            <option v-for="m in ['toggle', 'show', 'hide']" :key="m" :value="m">
+              {{ t(`actions.form.obsModes.${m}`) }}
             </option>
           </select>
-          <DraftInput
-            v-else
-            class="control"
-            data-field="target"
-            :value="action.params.target ?? ''"
-            :maxlength="256"
-            @input="(target) => params({ target: target || undefined }, false)"
-          />
         </label>
-        <p v-if="!obsLists" class="text-xs leading-relaxed text-muted">
-          {{ t("actions.form.obsOffline") }}
-        </p>
-        <p
-          v-if="action.params.command === 'toggle_input_mute'"
-          class="text-xs leading-relaxed text-muted"
-          data-input-mute-hint
-        >
-          {{ t("actions.form.inputMuteHint") }}
-        </p>
       </template>
+      <ObsNamePicker
+        v-else-if="
+          action.params.command === 'set_scene' || action.params.command === 'toggle_input_mute'
+        "
+        :label="
+          t(action.params.command === 'set_scene' ? 'actions.form.scene' : 'actions.form.input')
+        "
+        field="target"
+        :value="action.params.target"
+        :options="
+          obsLists
+            ? action.params.command === 'set_scene'
+              ? obsLists.scenes
+              : obsLists.inputs
+            : null
+        "
+        @change="(target, commit) => params({ target }, commit)"
+      />
+      <p
+        v-if="
+          !obsLists &&
+          action.params.command !== 'toggle_record' &&
+          action.params.command !== 'toggle_stream'
+        "
+        class="text-xs leading-relaxed text-muted"
+      >
+        {{ t("actions.form.obsOffline") }}
+      </p>
+      <p
+        v-if="action.params.command === 'toggle_input_mute'"
+        class="text-xs leading-relaxed text-muted"
+        data-input-mute-hint
+      >
+        {{ t("actions.form.inputMuteHint") }}
+      </p>
+      <p
+        v-if="action.params.command === 'source_visibility'"
+        class="text-xs leading-relaxed text-muted"
+        data-source-visibility-hint
+      >
+        {{ t("actions.form.sourceVisibilityHint") }}
+      </p>
     </template>
 
     <div v-else-if="action.type === 'multi'" class="flex flex-col gap-2.5">

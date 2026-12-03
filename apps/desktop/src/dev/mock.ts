@@ -263,6 +263,11 @@ export function install() {
             status: { state: "connected", version: "5.7.3" },
             scenes: ["Caméra", "Jeu", "Pause"],
             inputs: ["Mic/Aux", "Desktop Audio"],
+            sources: {
+              Caméra: ["Caméra 1", "Caméra 2", "Mic/Aux"],
+              Jeu: ["Capture du jeu", "Caméra 1"],
+              Pause: ["Image de pause"],
+            },
           };
         case "set_obs":
           return null;

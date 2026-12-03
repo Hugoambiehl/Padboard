@@ -439,6 +439,10 @@
       "obsMute": {
         "label": "Son OBS",
         "desc": "Coupe ou rétablit le son d’une source"
+      },
+      "obsSource": {
+        "label": "Source OBS",
+        "desc": "Affiche ou masque une source"
       }
     },
     "screen": {
@@ -589,10 +593,19 @@
         "set_scene": "Changer de scène",
         "toggle_record": "Enregistrer (démarrer / arrêter)",
         "toggle_stream": "Live (démarrer / arrêter)",
-        "toggle_input_mute": "Couper / rétablir le son d’une source"
+        "toggle_input_mute": "Couper / rétablir le son d’une source",
+        "source_visibility": "Afficher / masquer une source"
       },
       "scene": "Scène",
       "input": "Source audio",
+      "source": "Source",
+      "mode": "Mode",
+      "obsModes": {
+        "toggle": "Basculer (afficher ↔ masquer)",
+        "show": "Afficher",
+        "hide": "Masquer"
+      },
+      "sourceVisibilityHint": "Affiche ou masque cette source dans la scène choisie, comme son œil dans OBS ; son son n’est pas touché.",
       "inputMuteHint": "Coupe ou rétablit le son de cette source dans OBS (comme son bouton haut-parleur) ; ne l’affiche pas et ne la masque pas.",
       "obsOffline": "OBS n’est pas connecté : saisis le nom exact tel qu’il apparaît dans OBS.",
       "steps": "Étapes",
