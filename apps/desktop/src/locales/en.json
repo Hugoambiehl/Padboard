@@ -72,7 +72,8 @@
       "unsupported": "Action not supported on this system",
       "unavailable": "System feature unavailable",
       "failed": "Action failed",
-      "newerVersion": "Action from a newer version of Padboard"
+      "newerVersion": "Action from a newer version of Padboard",
+      "notApproved": "Command not approved on the PC yet"
     },
     "gestures": {
       "longPress": "long press",
@@ -365,6 +366,16 @@
         "desc": "An https://… address",
         "button": "Website"
       },
+      "httpRequest": {
+        "label": "HTTP request",
+        "desc": "Home Assistant, webhook, local API",
+        "button": "Request"
+      },
+      "command": {
+        "label": "Command",
+        "desc": "A program with its arguments",
+        "button": "Command"
+      },
       "secondScreen": {
         "label": "Second screen",
         "desc": "Shows the PC on the tablet"
@@ -485,6 +496,11 @@
       "icon": "Icon",
       "auto": "Auto",
       "reset": "Back to the automatic look"
+    },
+    "commands": {
+      "pending": "No command to approve | A command of this button is not approved yet: it will not run. | {count} commands of this button are not approved yet: they will not run.",
+      "why": "A command starts a program on this PC: Padboard runs only the ones you approved here. Any change (program, arguments, folder) needs a new approval.",
+      "approve": "Approve | Approve the command | Approve the {count} commands"
     }
   },
   "gestures": {
@@ -554,14 +570,28 @@
       "multi": "Multi action",
       "obs": "OBS",
       "secondScreen": "Second screen",
-      "unsupported": "Not supported"
+      "unsupported": "Not supported",
+      "http": "HTTP request",
+      "command": "Command"
     },
     "badges": {
       "open": "Open"
     },
     "form": {
       "kind": "Action type",
-      "command": "Command",
+      "command": {
+        "program": "Program",
+        "programPlaceholder": "Path of the program, or its name",
+        "pickProgram": "Choose the program…",
+        "args": "Arguments (one per field)",
+        "addArg": "Add an argument",
+        "removeArg": "Remove this argument",
+        "cwd": "Working folder",
+        "cwdPlaceholder": "Your home folder",
+        "pickCwd": "Choose the folder…",
+        "hint": "Run without a shell: no quotes, variables or “;”, each argument is passed as it is. It runs only once approved on this PC; its output goes to Padboard’s log, never to the tablet. Padboard waits for its end up to the time limit (30 s by default); past it, it goes on without a result (an open program stays open).",
+        "timeout": "Time limit (s)"
+      },
       "mediaCommands": {
         "play_pause": "Play / pause",
         "next": "Next track",
@@ -635,7 +665,23 @@
       "delay": "Pause after (ms)",
       "moveUp": "Move step {n} up",
       "moveDown": "Move step {n} down",
-      "removeStep": "Remove step {n}"
+      "removeStep": "Remove step {n}",
+      "timeout": "Time limit (s)",
+      "http": {
+        "method": "Method",
+        "url": "Address",
+        "headers": "Headers",
+        "addHeader": "Add a header",
+        "removeHeader": "Remove this header",
+        "secret": "Secret value (token, key)",
+        "secretPlaceholder": "Secret value, kept on this PC",
+        "replace": "Replace",
+        "secretHint": "A secret value (the 🔑 key) is kept apart on this PC, in a file only you can read, and is never shown again. It is not in your profiles.",
+        "body": "Request body",
+        "hint": "Succeeds when the server answers 200 to 299; otherwise the tablet shows the error. Handy for Home Assistant, Voicemeeter’s API or a webhook.",
+        "secretSaved": "•••••• (saved)",
+        "valuePlaceholder": "Value"
+      }
     }
   },
   "folders": {

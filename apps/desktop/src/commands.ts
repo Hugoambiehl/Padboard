@@ -42,6 +42,14 @@ export const undo = () => invoke<boolean>("undo");
 export const redo = () => invoke<boolean>("redo");
 export const checkpoint = () => invoke<void>("checkpoint");
 export const listKeys = () => invoke<string[]>("list_keys");
+/** Keeps a secret header value on the PC (#37); returns its id, never the value again. */
+export const storeSecret = (value: string) => invoke<string>("store_secret", { value });
+/** How many commands of a button wait for the PC's approval (#37). */
+export const pendingCommands = (buttonId: string) =>
+  invoke<number>("pending_commands", { buttonId });
+/** Approves the commands of a button as they are now in the configuration. */
+export const approveCommands = (buttonId: string) =>
+  invoke<number>("approve_commands", { buttonId });
 /** Runs a button's action on this PC; `gesture`: its long press or double tap. */
 export const testButton = (buttonId: string, gesture?: SecondaryGesture) =>
   invoke<ActionOutcome>("test_button", { buttonId, gesture: gesture ?? null });

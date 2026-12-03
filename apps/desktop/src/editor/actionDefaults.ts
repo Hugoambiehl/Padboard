@@ -4,6 +4,7 @@
 import { hotkeyLabel } from "./keys";
 import type {
   Action,
+  HttpMethod,
   MediaCommand,
   MicrophoneCommand,
   NavigateTo,
@@ -21,6 +22,8 @@ export const ACTION_KINDS = [
   "navigate",
   "multi",
   "obs",
+  "http",
+  "command",
   "secondScreen",
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -47,6 +50,10 @@ export function defaultAction(kind: ActionKind): Action {
       return { type: "multi", params: { steps: [] } };
     case "obs":
       return { type: "obs", params: { command: "toggle_record" as ObsCommand } };
+    case "http":
+      return { type: "http", params: { method: "POST" as HttpMethod, url: "" } };
+    case "command":
+      return { type: "command", params: { program: "" } };
   }
 }
 

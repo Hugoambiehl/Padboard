@@ -4,7 +4,15 @@ import { ref, watch } from "vue";
 // A text field whose edits round-trip through the desktop. While focused it
 // keeps its own draft: a late echo of an earlier keystroke must not overwrite
 // what the user typed since. It follows the stored value again once left.
-const props = defineProps<{ value: string; maxlength?: number; placeholder?: string }>();
+const props = defineProps<{
+  value: string;
+  maxlength?: number;
+  placeholder?: string;
+  /** A text area (a request body). */
+  multiline?: boolean;
+  /** `password` for a secret being typed. */
+  type?: string;
+}>();
 const emit = defineEmits<{ input: [value: string]; commit: [] }>();
 
 const draft = ref(props.value);
@@ -29,7 +37,19 @@ function onBlur() {
 </script>
 
 <template>
+  <textarea
+    v-if="multiline"
+    :value="draft"
+    :maxlength="maxlength"
+    :placeholder="placeholder"
+    rows="3"
+    @focus="focused = true"
+    @input="onInput"
+    @blur="onBlur"
+  />
   <input
+    v-else
+    :type="type ?? 'text'"
     :value="draft"
     :maxlength="maxlength"
     :placeholder="placeholder"

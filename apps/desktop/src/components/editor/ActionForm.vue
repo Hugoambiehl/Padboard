@@ -6,6 +6,8 @@ import { AppWindow, ChevronDown, ChevronUp, FileText, FolderOpen, Plus, X } from
 import HotkeyEditor from "./HotkeyEditor.vue";
 import DraftInput from "./DraftInput.vue";
 import ObsNamePicker from "./ObsNamePicker.vue";
+import HttpForm from "./HttpForm.vue";
+import CommandForm from "./CommandForm.vue";
 import { isWindows } from "../../editor/keys";
 import { useEditor } from "../../composables/useEditor";
 import { useObs } from "../../composables/useObs";
@@ -280,6 +282,18 @@ function delay(event: Event): number {
         </button>
       </div>
     </template>
+
+    <HttpForm
+      v-else-if="action.type === 'http'"
+      :params="action.params"
+      @change="(p, commit) => change({ type: 'http', params: p }, commit)"
+    />
+
+    <CommandForm
+      v-else-if="action.type === 'command'"
+      :params="action.params"
+      @change="(p, commit) => change({ type: 'command', params: p }, commit)"
+    />
 
     <p
       v-else-if="action.type === 'unsupported'"
