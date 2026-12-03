@@ -75,6 +75,45 @@ is refused, and the USB card says which one.
 
 Update the PC first, then the tablet from the PC.
 {% endif %}\
+{% if version is starting_with("v0.6.0") %}
+**Button gestures.** A button can run another action when it is held \
+(half a second) or tapped twice. A keyboard shortcut can also stay down \
+for as long as the button is held: push to talk, a horn in a game.
+
+**HTTP requests and commands.** A button can send an HTTP request (Home \
+Assistant, a webhook…); a secret header (a token) is kept apart from the \
+profiles and never shown again. A button can also run a program with its \
+arguments, without a shell, only once it is approved on the PC; any change \
+asks again.
+
+**Applications.** *Lancer une application* lists the installed \
+applications by name, with their icons. On Windows, a button can bring an \
+application that already runs to the front instead of starting it again.
+
+**Profiles that follow the application in front.** Link applications to a \
+profile: the tablet shows it when one of them comes to the front, keeps it \
+while you switch to other windows, and goes back when the application \
+closes. A profile shown by hand stays until the application in front \
+changes. Windows and Linux on X11; on Wayland, where no application may \
+know which window is in front, the profile shows while its application \
+runs.
+
+**Packs.** Ready-made profiles and pages: Padboard comes with packs for \
+Euro Truck Simulator 2 / American Truck Simulator, Discord, OBS and \
+Project Aeternum, and any profile or page can be exported to a file and \
+imported on another PC. Before an import, Padboard lists every command, \
+web address and program the pack holds; the programs it starts wait for \
+approval on the PC, as commands do. A pack never holds a secret.
+
+**OBS.** A button can show or hide a source in a scene, and shows whether \
+it is visible.
+
+**Newer versions.** A button made by a newer version of Padboard (a \
+profile from another PC, or after going back to an older version) stays \
+greyed out on its own, instead of setting the whole configuration aside.
+
+Update the PC first, then the tablet from the PC.
+{% endif %}\
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
