@@ -137,8 +137,8 @@ impl RecordingExecutor {
         }
     }
 
-    fn append(path: &Path, action: &Action) -> std::io::Result<()> {
-        let mut line = serde_json::to_vec(action)?;
+    fn append(path: &Path, entry: &impl serde::Serialize) -> std::io::Result<()> {
+        let mut line = serde_json::to_vec(entry)?;
         line.push(b'\n');
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -157,6 +157,24 @@ impl ActionExecutor for RecordingExecutor {
         let path = self.file.lock().unwrap_or_else(PoisonError::into_inner);
         tracing::info!(?action, "test mode: action recorded, not executed");
         Self::append(&path, action).map_err(|e| ActionError::Failed(format!("cannot record: {e}")))
+    }
+
+    /// Recorded as `{"type": "keyDown", "params": {"key": "KeyH"}}`.
+    fn key_down(&self, key: padboard_actions::Key) -> Result<(), ActionError> {
+        self.record_key("keyDown", key)
+    }
+
+    fn key_up(&self, key: padboard_actions::Key) -> Result<(), ActionError> {
+        self.record_key("keyUp", key)
+    }
+}
+
+impl RecordingExecutor {
+    fn record_key(&self, kind: &str, key: padboard_actions::Key) -> Result<(), ActionError> {
+        let path = self.file.lock().unwrap_or_else(PoisonError::into_inner);
+        tracing::info!(kind, %key, "test mode: key recorded, not injected");
+        let entry = serde_json::json!({ "type": kind, "params": { "key": key } });
+        Self::append(&path, &entry).map_err(|e| ActionError::Failed(format!("cannot record: {e}")))
     }
 }
 
@@ -183,9 +201,7 @@ mod tests {
             .unwrap()
             .unwrap();
         let executor = mode.executor();
-        let action = Action::Hotkey(Hotkey {
-            keys: vec![Key::ControlLeft, Key::KeyC],
-        });
+        let action = Action::Hotkey(Hotkey::new([Key::ControlLeft, Key::KeyC]));
         executor.execute(&action).unwrap();
         executor.execute(&action).unwrap();
 
