@@ -537,6 +537,13 @@ export interface ObsAction {
  */
 export interface OpenAction {
 	target: string;
+	/**
+	 * When the application is already running, bring its window to the
+	 * front instead of starting it again (#47; Windows: its window is
+	 * looked for; Linux: applications do it themselves). Written only
+	 * when on.
+	 */
+	activate?: boolean;
 }
 
 export enum PairFailureReason {

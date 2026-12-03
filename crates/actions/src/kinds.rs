@@ -76,6 +76,12 @@ pub enum MicrophoneCommand {
 #[serde(rename_all = "camelCase")]
 pub struct OpenAction {
     pub target: String,
+    /// When the application is already running, bring its window to the
+    /// front instead of starting it again (#47; Windows: its window is
+    /// looked for; Linux: applications do it themselves). Written only
+    /// when on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub activate: bool,
 }
 
 /// Longest `open` target, in bytes.

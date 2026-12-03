@@ -50,8 +50,19 @@ fn every_kind_has_a_stable_json_shape() {
     round_trip(
         &Action::Open(OpenAction {
             target: "https://example.org".into(),
+            activate: false,
         }),
         json!({"type": "open", "params": {"target": "https://example.org"}}),
+    );
+    round_trip(
+        &Action::Open(OpenAction {
+            target: "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".into(),
+            activate: true,
+        }),
+        json!({"type": "open", "params": {
+            "target": "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "activate": true,
+        }}),
     );
     round_trip(&Action::Lock, json!({"type": "lock"}));
     round_trip(&Action::SecondScreen, json!({"type": "secondScreen"}));
@@ -126,9 +137,11 @@ fn volume_values_are_checked() {
 fn targets_and_names_are_required() {
     invalid(&Action::Open(OpenAction {
         target: "  ".into(),
+        activate: false,
     }));
     invalid(&Action::Open(OpenAction {
         target: "a\0b".into(),
+        activate: false,
     }));
     invalid(&Action::Navigate(NavigateAction {
         to: NavigateTo::Page,
@@ -236,6 +249,7 @@ fn drafts_accept_missing_values_but_not_out_of_bounds_ones() {
     invalid(&empty_hotkey);
     let open = Action::Open(OpenAction {
         target: String::new(),
+        activate: false,
     });
     assert!(open.validate_draft().is_ok());
     invalid(&open);
@@ -260,6 +274,7 @@ fn drafts_accept_missing_values_but_not_out_of_bounds_ones() {
     // Bounds hold in drafts too.
     let blank = Action::Open(OpenAction {
         target: "   ".into(),
+        activate: false,
     });
     assert!(blank.validate_draft().is_err());
     let loud = Action::Volume(VolumeAction {

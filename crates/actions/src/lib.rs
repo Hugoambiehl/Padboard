@@ -16,6 +16,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
 
+pub mod apps;
 pub mod audio;
 mod keys;
 mod kinds;

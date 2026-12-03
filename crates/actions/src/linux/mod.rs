@@ -25,6 +25,7 @@ use crate::{
     not_yet, run_hotkey,
 };
 
+pub mod apps;
 pub mod launch;
 pub mod mpris;
 pub mod pulse;

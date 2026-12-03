@@ -207,6 +207,7 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             // Chosen in the inspector ("Application…").
             Action::Open(OpenAction {
                 target: String::new(),
+                activate: false,
             }),
         ),
         with_action(
@@ -217,6 +218,7 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             // An example that works at once: the Documents folder.
             Action::Open(OpenAction {
                 target: documents_folder(),
+                activate: false,
             }),
         ),
         with_action(
@@ -227,6 +229,7 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             // Typed in the inspector.
             Action::Open(OpenAction {
                 target: String::new(),
+                activate: false,
             }),
         ),
         // Home Assistant, a webhook… (#37): set up in the inspector.
