@@ -3095,8 +3095,8 @@ A pack is a profile or a page as a file. The editor offers the packs
 shipped with Padboard (ETS2 / ATS, Discord, OBS, Project Aeternum) and
 imports any other from a file; profiles and pages are exported from the
 profile menu and the page menu. Same pass as 31 to 34, over USB. The
-Project Aeternum pack's bindings are placeholders in rc.1 (the real
-overlay list comes with rc.2): only check it imports.
+Project Aeternum pack's bindings are placeholders in rc.1: only check
+it imports there; its real shortcuts come with rc.2 (row *Aeternum*).
 
 | Check | Do | Expect |
 |---|---|---|
@@ -3108,6 +3108,7 @@ overlay list comes with rc.2): only check it imports.
 | Export | Page menu → *Exporter la page…*, save on the desktop; profile menu → *Exporter le profil…* | Two `.padboard.json` files, readable (indented JSON); no secret value inside even when a button has a secret header (#37, section 32) |
 | Program from a pack **[on site]** | Edit the exported page file: a button's action `{"type": "open", "params": {"target": "C:\\Windows\\System32\\notepad.exe"}}`; import it from *Depuis un fichier…* | Orange « À approuver sur ce PC » lists `notepad.exe`; after import, pressing it on the tablet shows an error and starts nothing; the inspector's orange card approves it; then it starts Notepad |
 | Site from a pack | Same file, another button opening `https://example.org` | Listed under « Adresses et dossiers ouverts », opens the browser without approval |
+| Aeternum (**rc.2**) **[on site]** | Import Project Aeternum, *Afficher sur la tablette*; in Aeternum's *General Settings*, for *Toggle All Overlays* (F13), *Sector – Current Car* (Ctrl + F13) and *ERS Battery Level* (Shift + F13): *Set*, press the tablet's button of the same name, *Save* | 4 pages, 35 buttons; Aeternum records each key with its modifier (if it refuses F13–F24 or a modifier, note which: the pack's keys change); each button then shows or hides its overlay in the game; *Pause Hotkeys* (F14) recorded the same way stops the others |
 | Not a pack | *Depuis un fichier…* on any other `.json` | « Ce fichier n’est pas un pack Padboard valide. », nothing changes |
 
 Afterwards: « ETS2 / ATS » and the imported pages deleted in 31.5,
