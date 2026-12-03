@@ -104,11 +104,10 @@ mod tests {
         let b = secrets.store("Bearer def".into());
         assert_ne!(a, b);
         assert_eq!(secrets.get(&a).as_deref(), Some("Bearer abc"));
+        // Never shown, even by a failed assertion.
         let printed = format!("{secrets:?}");
-        assert!(
-            !printed.contains("abc") && printed.contains(REDACTED),
-            "{printed}"
-        );
+        assert!(!printed.contains("abc"), "a value is printed");
+        assert!(printed.contains(REDACTED), "not redacted");
 
         // Read again from the file.
         let again = Secrets::load(ConfigDir::open(dir.path()).unwrap());
