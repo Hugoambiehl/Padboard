@@ -2903,8 +2903,6 @@ it again at the end.
 ```powershell
 $env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-gestures"
 $env:PADBOARD_TEST_SYSTEM = '1'
-$env:PADBOARD_BIND = 'lan'            # Wi-Fi, for 31.3
-$env:PADBOARD_WIFI_PORT = '47391'     # not the installed Padboard's
 & C:\PadboardTest\padboard-desktop.exe
 ```
 
@@ -2912,12 +2910,16 @@ $env:PADBOARD_WIFI_PORT = '47391'     # not the installed Padboard's
 mode kept). In system test mode the test app's adb sets the tablet's
 `47321` to its own port, so the tablet connects to it: never press
 anything there outside these steps (real keys), and give the port back
-at the end (31.5). **Over Wi-Fi** (31.3): the tablet's real app has one
-paired PC, the installed Padboard, and pairing it with the test app
-would replace it. Use the *Padboard (dev)* app instead (beside the real
-one, its own pairing, never device owner; APK from Claude), paired with
-the test app through *Associer un appareil*; the real app is not
-involved.
+at the end (31.5).
+
+**Wi-Fi waits for 0.6.0-rc.1** (decided by Hugo, 2026-12-03): the
+tablet's real app has one paired PC, the installed Padboard, and
+pairing it with the test app would replace it; no *Padboard (dev)* app
+either. So 31.3 and the Wi-Fi rows of 31.4 (*Wi-Fi off*, *Wi-Fi back*,
+*ETS2*) are run on the installed 0.6.0-rc.1, the tablet on rc.1 paired
+over Wi-Fi as usual, with the same buttons made in its editor (remove
+them afterwards); its log is `padboard.log`. With the branch build,
+run 31.1, 31.2, the USB rows of 31.4 and 31.5.
 
 Preparation in the test app's editor (page 1), **ETS2's default keys**
 (check yours in *Options → Commandes*):
@@ -2974,11 +2976,11 @@ each frame: this is the check that matters.
 | Double tap | Tap *Warnings*, then double tap it | Tap: hazard lights after ~0,3 s; double tap: parking brake, hazards unchanged |
 | Page swipe | Start a swipe on *Klaxon* towards the next page | Nothing sounds (a swipe sends no press), or a blast ending when the pager takes over |
 
-### 31.3 The same over Wi-Fi
+### 31.3 The same over Wi-Fi (on 0.6.0-rc.1)
 
-*Padboard (dev)* on the tablet, USB cable unplugged (or `& $adb reverse
---remove-all`), paired with the test app over Wi-Fi (*Associer un
-appareil*, fingerprint checked). Note the latency shown in the header.
+**Waits for rc.1.** The installed 0.6.0-rc.1 and the tablet on rc.1,
+paired over Wi-Fi; USB cable unplugged. Note the latency shown in the
+header.
 
 | Check | Do | Expect |
 |---|---|---|
@@ -2990,9 +2992,9 @@ appareil*, fingerprint checked). Note the latency shown in the header.
 | Check | Do | Expect |
 |---|---|---|
 | Cable (USB) | Notepad: hold *Klaxon*, pull the USB cable while holding, keep the finger down | The `h`s stop within 6 s (probably at once: adb closes the connection); `app.log`: *held keys released: the session ended* (or *: the tablet is silent*). Plug back: the tablet reconnects, nothing pressed |
-| Wi-Fi off | Over Wi-Fi (31.3): hold *Klaxon*, turn the tablet's Wi-Fi off from its quick settings with another finger | The `h`s stop **5 to 7 s** after the last ping, not 20 s; `app.log`: *held keys released: the tablet is silent* `silent_ms≈6000`, then 20 s later the session closed (*lost*) |
-| Wi-Fi back | Turn Wi-Fi on, lift the finger | Reconnects; nothing pressed, no key stuck (type in Notepad with the PC's keyboard: normal letters, no Shift / Ctrl stuck) |
-| ETS2 | *Wi-Fi off* again with *Klaxon* held in the truck | The horn stops within ~7 s |
+| Wi-Fi off (**rc.1**) | Over Wi-Fi (31.3): hold *Klaxon*, turn the tablet's Wi-Fi off from its quick settings with another finger | The `h`s stop **5 to 7 s** after the last ping, not 20 s; `app.log`: *held keys released: the tablet is silent* `silent_ms≈6000`, then 20 s later the session closed (*lost*) |
+| Wi-Fi back (**rc.1**) | Turn Wi-Fi on, lift the finger | Reconnects; nothing pressed, no key stuck (type in Notepad with the PC's keyboard: normal letters, no Shift / Ctrl stuck) |
+| ETS2 (**rc.1**) | *Wi-Fi off* again with *Klaxon* held in the truck | The horn stops within ~7 s |
 | Quit | Hold *Klaxon* (USB) and quit the test app with Ctrl+C in its PowerShell | The `h`s stop; `app.log`: *held keys released on exit* |
 | Edit | Hold *Klaxon* and, on the PC, change its key to `G` in the editor | The `h`s stop at once (the button changed) |
 
@@ -3000,9 +3002,9 @@ appareil*, fingerprint checked). Note the latency shown in the header.
 
 `& $adb reverse tcp:47321 tcp:47321` (the tablet back to the installed
 Padboard), quit the test app, start the installed Padboard: the tablet
-reconnects over USB in kiosk mode. *Padboard (dev)* uninstalled
-(`& $adb uninstall io.github.hugoambiehl.padboard.dev`), the test
-folder deleted. Send a table per subsection; any key that stayed down,
+reconnects over USB in kiosk mode; the test folder deleted. On rc.1,
+after 31.3 and the Wi-Fi rows of 31.4: the test buttons removed from
+its editor. Send a table per subsection; any key that stayed down,
 with the `app.log` lines around it.
 
 ## Known Windows limits
