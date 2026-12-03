@@ -2881,7 +2881,7 @@ the logs and captures.
 | Stop | `adb shell input keyevent --longpress KEYCODE_VOLUME_DOWN`: `stopped by the tablet reason=User`, `Windows capture stopped`; the tablet back to its grid |
 | End | LG at 143,98 Hz; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`; tablet 50099, `LOCKED`, device owner. Bitdefender: quarantine unchanged, `Atc\Feedback` unchanged (01/12); one new 1 859-byte file in `Desktop\ctc\ior` at 09:20:57 (the install, same size as the daily ones, three old ones pruned). Sound (Hugo): PRO X 100 %, Shure MV6 found at 88 % instead of 100 % (likely MOTIV Mix's automatic gain, not Padboard; put back to 100 %), nothing muted |
 
-## 31. Release candidate 0.6.0-rc.1 installed: long press, double tap and held keys (#36)
+## 31. Release candidate 0.6.0-rc.2 installed: long press, double tap and held keys (#36)
 
 A button may now hold its hotkey while the finger is down (*Maintenir les
 touches tant que le doigt est posé*), or have a second action on a long
@@ -2892,11 +2892,18 @@ lifts, when the session ends, and when the tablet has said nothing for
 ~6 s (it pings every 5 s), without waiting for the session to close
 (20 s).
 
-**One pass for sections 31 to 35**, on the installed 0.6.0-rc.1 and the
-tablet's real app on rc.1, over USB then Wi-Fi (no test mode, no branch
-build). Order: 31.0, then over USB 31.1, 31.2, 32, 33, 34, 35 and the
-USB rows of 31.4; then over Wi-Fi 31.3 (with the Wi-Fi rows of 31.4 and
-of 32 to 34); 31.5 last. About 1 h 30.
+**One pass for sections 31 to 35**, on the installed 0.6.0-rc.2 and the
+tablet's real app on rc.2, over USB then Wi-Fi (no test mode, no branch
+build). It starts with the update of the PC and the tablet from rc.1 to
+rc.2 (31.0). The rows without a mark were done on rc.1 from a remote
+session (*31–35 remote results*, below); those that rc.2 does not change
+are marked **[déjà vérifié en rc.1]** and are not done again. rc.2
+changes only the HTTP error text (32 *Error*), the *Programme en cours…*
+list (34 *Link a program*), the Project Aeternum pack (35 *Aeternum*) and
+the editor's page scroll (31.0 *Editor scroll*). Order: 31.0, then over
+USB 31.1, 31.2, 32, 33, 34, 35 and the USB rows of 31.4; then over
+Wi-Fi 31.3 (with the Wi-Fi rows of 31.4 and of 32 to 34); 31.5 last.
+About 1 h 15.
 
 Marks in the tables (a whole subsection when in its title):
 
@@ -2904,25 +2911,31 @@ Marks in the tables (a whole subsection when in its title):
   receiving the keys or showing the result (Notepad, Calculator…).
 - **[ETS2]**: Euro Truck Simulator 2 running too, in a truck. Group
   them: 31.2, 31.4 *ETS2*, 34 *Game*, 35 *Trucks pack in the game*.
+- **[déjà vérifié en rc.1]**: passed on rc.1 this afternoon, unchanged
+  in rc.2: skip it.
 
 Rows without a mark only need the editor, the files and `padboard.log`
 (`$log`, section 1): they can be done from a remote session.
 
 Everything is made in a profile **« Test 0.6 »** shown on the tablet,
-never in your own profiles; real keystrokes go to the window in front,
+never in your own profiles (made on rc.1 this afternoon with the buttons
+below, and « Calc », « ETS2 / ATS »: kept by the update, used as they
+are); real keystrokes go to the window in front,
 so keep Notepad (or the game) in front while pressing.
 
 ### 31.0 Setup
 
 | Check | Do | Expect |
 |---|---|---|
-| Install | The rc.1 installer from the draft (SHA-256 checked against `SHA256SUMS`), over 0.5.0, Bitdefender active (*Real update with an antivirus*, from 0.5.0) | Configuration kept, no Bitdefender alert; *À propos*: 0.6.0-rc.1 |
-| Tablet | USB card: update the tablet | rc.1 (`versionCode 60001`), kiosk mode kept, reconnects over USB |
-| Wi-Fi | *Connexions*: the tablet still listed as paired over Wi-Fi | Pairing kept from 0.5.0 (needed for 31.3) |
-| Test profile | Profile menu → *Nouveau profil* « Test 0.6 », *Afficher sur la tablette* | The tablet shows it |
+| Install | The rc.2 installer from the draft (SHA-256 checked against `SHA256SUMS`), over rc.1, Bitdefender active (*Real update with an antivirus*, from rc.1) | No directory page, no Bitdefender alert; configuration kept (« Test 0.6 », « Calc », « ETS2 / ATS », the approved commands); *À propos*: 0.6.0-rc.2 |
+| Tablet | USB card: *Mettre à jour vers 0.6.0-rc.2* | rc.2 (`versionCode 60002`), kiosk mode kept, reconnects over USB |
+| Wi-Fi | Pair the tablet over Wi-Fi (*Associer un appareil*; never done on this PC, see the rc.1 results) | Listed as paired over Wi-Fi (needed for 31.3) |
+| Test profile | « Test 0.6 », *Afficher sur la tablette* | The tablet shows it with its buttons (Page 1, Discord, Site) |
+| Editor scroll | « Feux » selected (its long press is a hotkey); scroll the inspector to its end with the wheel and on; then the same with *Combo* | Only the inspector scrolls: never the whole page (no blank strip at the bottom, no page scrollbar; rc.1 did) |
 
 Preparation in « Test 0.6 » (page 1), **ETS2's default keys**
-(check yours in *Options → Commandes*):
+(check yours in *Options → Commandes*) **[déjà vérifié en rc.1]**: the
+buttons are there.
 
 | Button | Action | Behaviour |
 |---|---|---|
@@ -2933,13 +2946,14 @@ Preparation in « Test 0.6 » (page 1), **ETS2's default keys**
 | Warnings | Raccourci clavier `F` | *Ajouter un double appui*: Raccourci clavier `Espace` (parking brake) |
 | Combo | Raccourci clavier `C` (cruise control) | Long press `K`, double tap `F` |
 
-Check in the editor first: a held button cannot get a long press or a
-double tap (both *Ajouter* greyed out, the reason under them); a button
-with one cannot be held (box greyed out, « Impossible avec un appui long
-ou un double appui… »); the replica shows a hand (held), a timer (long
-press) and « 2× » (double tap) after the label; the second action's
-*Type d'action* never offers *Second écran*. *Tester l'action* of each
-second action runs it on the PC (Notepad open, nothing else focused).
+Check in the editor first **[déjà vérifié en rc.1]**: a held button
+cannot get a long press or a double tap (both *Ajouter* greyed out, the
+reason under them); a button with one cannot be held (box greyed out,
+« Impossible avec un appui long ou un double appui… »); the replica
+shows a hand (held), a timer (long press) and « 2× » (double tap) after
+the label; the second action's *Type d'action* never offers *Second
+écran*. **[on site]**, still to do: *Tester l'action* of each second
+action runs it on the PC (Notepad open, nothing else focused).
 
 Copy `padboard.log` before quitting Padboard (it starts afresh at each
 launch); the activity card (*Connexions*)
@@ -3009,7 +3023,7 @@ at the next launch. The tablet back in kiosk mode on your profile, over
 USB. Send a table per subsection, with `padboard.log`; any key that
 stayed down, with the log lines around it.
 
-## 32. 0.6.0-rc.1 installed: HTTP requests and commands (#37)
+## 32. 0.6.0-rc.2 installed: HTTP requests and commands (#37)
 
 A button may send an HTTP request (a secret header kept apart, in
 `secrets.json`) or run a program with its arguments, without a shell,
@@ -3019,23 +3033,23 @@ where said.
 
 | Check | Do | Expect |
 |---|---|---|
-| Library | *Bibliothèque*: « Requête HTTP » and « Commande » | Both listed, with their icons |
-| GET | A button « Requête HTTP », method GET, address `https://example.org/`, *Tester l'action* | « Action exécutée »; `padboard.log`: *HTTP action sent* `status=200 OK`, `url=https://example.org/` |
+| Library **[déjà vérifié en rc.1]** | *Bibliothèque*: « Requête HTTP » and « Commande » | Both listed, with their icons |
+| GET **[déjà vérifié en rc.1]** | A button « Requête HTTP », method GET, address `https://example.org/`, *Tester l'action* | « Action exécutée »; `padboard.log`: *HTTP action sent* `status=200 OK`, `url=https://example.org/` |
 | Error | Address `https://example.org/nothing-here?token=abc`, *Tester* | « La requête a répondu 404 Not Found » on the button and in the activity card (rc.2; rc.1 said « Échec de l'action »), never the address; `abc` nowhere in `padboard.log` |
-| Unreachable | Address `http://127.0.0.1:9/`, *Tester* | « Fonction système indisponible » within ~1 s (`cannot reach`) |
-| Secret | Add a header `Authorization`, click the key, type `Bearer test-secret-123`, Tab | Field shows « •••••• (enregistrée) »; `profiles.json` (`%APPDATA%\io.github.hugoambiehl.padboard\`) has a `secretId`, not the value; `secrets.json` has it; `test-secret` nowhere in `padboard.log` |
-| Command, not approved | A button « Commande », program `notepad.exe`, one argument `C:\Windows\win.ini` | Orange card « Une commande de ce bouton n'est pas encore approuvée… »; *Tester*: « Commande pas encore approuvée sur le PC »; Notepad does not open |
-| Approve | *Approuver la commande*, then *Tester* | The card goes; Notepad opens `win.ini`. *Tester* waits up to 30 s (« Action exécutée » at once if you close Notepad before), then « Action exécutée » with Notepad **left open**; `padboard.log`: *command still running: left running*, then *command finished* when you close it |
-| Time limit | Same button, *Attente maximale (s)* `2`, *Tester* | « Action exécutée » after 2 s, Notepad still open |
-| Changed | Change the argument to `C:\Windows\system.ini` | The card is back: not approved any more |
-| No console | Program `cmd.exe`, arguments `/c`, `echo hello & exit 3`; approve, *Tester* | **No console window flashes**; « Échec de l'action » (`exited with code 3`); `padboard.log`: *command finished* with `code=3`, `stdout="hello"` |
-| No shell | Program `cmd.exe`, arguments `/c`, `echo`, `%USERPROFILE%` (three fields) | `stdout` shows `%USERPROFILE%` expanded by cmd itself, the argument reached it whole (Padboard adds no shell of its own) |
-| Folder | Program `cmd.exe`, arguments `/c`, `cd`; *Dossier de travail* empty, then `C:\Windows` | `stdout`: your user folder, then `C:\Windows` |
+| Unreachable **[déjà vérifié en rc.1]** | Address `http://127.0.0.1:9/`, *Tester* | « Fonction système indisponible » within ~1 s (`cannot reach`) |
+| Secret **[déjà vérifié en rc.1]** | Add a header `Authorization`, click the key, type `Bearer test-secret-123`, Tab | Field shows « •••••• (enregistrée) »; `profiles.json` (`%APPDATA%\io.github.hugoambiehl.padboard\`) has a `secretId`, not the value; `secrets.json` has it; `test-secret` nowhere in `padboard.log` |
+| Command, not approved **[déjà vérifié en rc.1]** | A button « Commande », program `notepad.exe`, one argument `C:\Windows\win.ini` | Orange card « Une commande de ce bouton n'est pas encore approuvée… »; *Tester*: « Commande pas encore approuvée sur le PC »; Notepad does not open |
+| Approve **[déjà vérifié en rc.1]** | *Approuver la commande*, then *Tester* | The card goes; Notepad opens `win.ini`. *Tester* waits up to 30 s (« Action exécutée » at once if you close Notepad before), then « Action exécutée » with Notepad **left open**; `padboard.log`: *command still running: left running*, then *command finished* when you close it |
+| Time limit **[déjà vérifié en rc.1]** | Same button, *Attente maximale (s)* `2`, *Tester* | « Action exécutée » after 2 s, Notepad still open |
+| Changed **[déjà vérifié en rc.1]** | Change the argument to `C:\Windows\system.ini` | The card is back: not approved any more |
+| No console **[déjà vérifié en rc.1]** | Program `cmd.exe`, arguments `/c`, `echo hello & exit 3`; approve, *Tester* | **No console window flashes**; « Échec de l'action » (`exited with code 3`); `padboard.log`: *command finished* with `code=3`, `stdout="hello"` |
+| No shell **[déjà vérifié en rc.1]** | Program `cmd.exe`, arguments `/c`, `echo`, `%USERPROFILE%` (three fields) | `stdout` shows `%USERPROFILE%` expanded by cmd itself, the argument reached it whole (Padboard adds no shell of its own) |
+| Folder **[déjà vérifié en rc.1]** | Program `cmd.exe`, arguments `/c`, `cd`; *Dossier de travail* empty, then `C:\Windows` | `stdout`: your user folder, then `C:\Windows` |
 | From the tablet **[on site]** | Press the approved Notepad button on the tablet over USB, and again over Wi-Fi in 31.3 | Notepad opens; the tablet keeps answering (other buttons work) while it is open |
 
 Afterwards: deleted with « Test 0.6 » in 31.5.
 
-## 33. 0.6.0-rc.1 installed: pick an installed application (#47)
+## 33. 0.6.0-rc.2 installed: pick an installed application (#47)
 
 « Application… » lists the Start menu's applications (desktop programs
 and Microsoft Store apps, from `shell:AppsFolder`) with their icons; the
@@ -3048,11 +3062,11 @@ entry (name, target, icon size) and how long the list took.
 
 | Check | Do | Expect |
 |---|---|---|
-| List | Drag *Lancer une application* onto an empty cell; **Application…** | A dialog with the Start menu's applications in alphabetical order, each with its own icon (sharp, transparent background, not a black square); no uninstallers, help files or web links; it opens within ~2 s (`--example apps` gave the time) |
-| Search | Type `calc`, then `edit` | Calculatrice only; then the text editors (accents ignored: `editeur` finds « Éditeur ») |
-| Store app | Pick **Calculatrice**, *Tester l'action* | The button is named « Calculatrice », icon *Calculator*; the field shows `shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`; Calculator opens |
-| Desktop program | Same with a program installed for all users (e.g. Notepad++, 7-Zip, VLC, OBS) | Named after it, starts; the field shows `shell:AppsFolder\{…}\…\x.exe` or an id |
-| Browse | **Application…** → *Parcourir…* | The old file dialog (Start menu's `Programs`, `.exe` / `.lnk`) |
+| List **[déjà vérifié en rc.1]** | Drag *Lancer une application* onto an empty cell; **Application…** | A dialog with the Start menu's applications in alphabetical order, each with its own icon (sharp, transparent background, not a black square); no uninstallers, help files or web links; it opens within ~2 s (`--example apps` gave the time) |
+| Search **[déjà vérifié en rc.1]** | Type `calc`, then `edit` | Calculatrice only; then the text editors (accents ignored: `editeur` finds « Éditeur ») |
+| Store app **[déjà vérifié en rc.1]** | Pick **Calculatrice**, *Tester l'action* | The button is named « Calculatrice », icon *Calculator*; the field shows `shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`; Calculator opens |
+| Desktop program **[déjà vérifié en rc.1]** | Same with a program installed for all users (e.g. Notepad++, 7-Zip, VLC, OBS) | Named after it, starts; the field shows `shell:AppsFolder\{…}\…\x.exe` or an id |
+| Browse **[déjà vérifié en rc.1]** | **Application…** → *Parcourir…* | The old file dialog (Start menu's `Programs`, `.exe` / `.lnk`) |
 | Front, Store app **[on site]** | Calculatrice button: tick « Si elle est déjà ouverte, l'afficher au premier plan »; Calculator open behind another window, then minimized; press **from the tablet** each time | Calculator comes to the front (restored when minimized), no second Calculator; `padboard.log`: *brought the running application forward* `done=true` |
 | Front, program **[on site]** | Same with Notepad++ (or the program of the previous row), from the tablet | Its window comes forward, no second instance |
 | Front, closed **[on site]** | Close it, press again | It starts (nothing found, opened as usual) |
@@ -3062,7 +3076,7 @@ entry (name, target, icon size) and how long the list took.
 
 Afterwards: deleted with « Test 0.6 » in 31.5.
 
-## 34. 0.6.0-rc.1 installed: profiles that follow the application in front (#39)
+## 34. 0.6.0-rc.2 installed: profiles that follow the application in front (#39)
 
 A profile may list applications; when one comes to the front, the
 tablet shows that profile, keeps it when another window comes forward,
@@ -3074,8 +3088,8 @@ over Wi-Fi in 31.3); `padboard.log` logs every switch
 
 | Check | Do | Expect |
 |---|---|---|
-| Link | Create a profile « Calc »; profile menu → *Applications liées…* → *Application installée…* → Calculatrice | Listed as « Calculatrice » with its id (`Microsoft.WindowsCalculator_…!App`) or `calculatorapp.exe` |
-| Link a program | Same profile: *Programme en cours…* (Notepad open): search `note` → `notepad.exe`; then type `mspaint.exe`, *Ajouter* | The list holds only programs with a taskbar window (rc.2; rc.1 listed every process), by name, without those already linked nor `applicationframehost.exe`; three applications listed; `profiles.json`: `apps` with `program` (and `aumid` for Calculatrice) |
+| Link **[déjà vérifié en rc.1]** | Create a profile « Calc »; profile menu → *Applications liées…* → *Application installée…* → Calculatrice | Listed as « Calculatrice » with its id (`Microsoft.WindowsCalculator_…!App`) or `calculatorapp.exe` |
+| Link a program | « Calc »: remove `notepad.exe` and `mspaint.exe` (linked on rc.1), then *Programme en cours…* (Notepad open): search `note` → `notepad.exe`; then type `mspaint.exe`, *Ajouter* | The list holds only programs with a taskbar window (rc.2; rc.1 listed every process), by name, without those already linked nor `applicationframehost.exe`; three applications listed; `profiles.json`: `apps` with `program` (and `aumid` for Calculatrice) |
 | Store app in front **[on site]** | Open Calculator | Within ~1 s the tablet shows « Calc »; the editor's header: « Sur la tablette : Calc (Calculatrice) »; the profile menu's tablet mark on « Calc » |
 | Alt-tab **[on site]** | Click the desktop, Explorer, a browser | The tablet stays on « Calc » |
 | Close **[on site]** | Close Calculator | Within ~2 s the tablet is back on the profile shown before; the header chip goes; `profiles.json` `activeProfileId` unchanged throughout |
@@ -3085,31 +3099,31 @@ over Wi-Fi in 31.3); `padboard.log` logs every switch
 | Elevated **[on site]** | Run Notepad as administrator, bring it to the front | Note whether it switches (Padboard reads the program of an elevated window with limited rights: expected to work) |
 | Game **[on site] [ETS2]** | Done with 35's trucks pack (its profile is linked to `eurotrucks2.exe`): start ETS2 from Steam, full screen | « ETS2 / ATS » shows; back when the game quits |
 | Over Wi-Fi **[on site]** | In 31.3: Calculator opened, then closed | The tablet follows over Wi-Fi too |
-| CPU | Task Manager while nothing is linked, then with links | Padboard's CPU unchanged at rest (the list is read every 0.5 s only while a profile has applications) |
+| CPU **[déjà vérifié en rc.1]** | Task Manager while nothing is linked, then with links | Padboard's CPU unchanged at rest (the list is read every 0.5 s only while a profile has applications) |
 
 Afterwards: « Calc » and the other test profiles deleted in 31.5.
 
-## 35. 0.6.0-rc.1 installed: packs (#38)
+## 35. 0.6.0-rc.2 installed: packs (#38)
 
 A pack is a profile or a page as a file. The editor offers the packs
 shipped with Padboard (ETS2 / ATS, Discord, OBS, Project Aeternum) and
 imports any other from a file; profiles and pages are exported from the
-profile menu and the page menu. Same pass as 31 to 34, over USB. The
-Project Aeternum pack's bindings are placeholders in rc.1: only check
-it imports there; its real shortcuts come with rc.2 (row *Aeternum*).
+profile menu and the page menu. Same pass as 31 to 34, over USB. rc.2
+gives the Project Aeternum pack its real shortcuts (row *Aeternum*: 35
+buttons on four pages, F13–F24 alone, with Ctrl, with Shift).
 
 | Check | Do | Expect |
 |---|---|---|
-| List | Profile menu → *Importer un pack…* | The four built-in packs, in French, each with its description |
-| Profile pack | Pick ETS2 / ATS | Summary: 1 page, 15 buttons, the setup text, *Afficher ce profil quand…* ticked with `eurotrucks2.exe, amtrucks.exe…`; *Importer comme nouveau profil* opens « ETS2 / ATS » in the editor |
+| List **[déjà vérifié en rc.1]** | Profile menu → *Importer un pack…* | The four built-in packs, in French, each with its description |
+| Profile pack **[déjà vérifié en rc.1]** | Pick ETS2 / ATS | Summary: 1 page, 15 buttons, the setup text, *Afficher ce profil quand…* ticked with `eurotrucks2.exe, amtrucks.exe…`; *Importer comme nouveau profil* opens « ETS2 / ATS » in the editor |
 | Its keys **[on site]** | *Afficher sur la tablette*; Notepad in front; press *Carte*, hold *Klaxon* 1 s | `m` typed once; `h` while held, as *Held key* in 31.1 |
 | Trucks pack in the game **[on site] [ETS2]** | ETS2 in a truck (34 *Game*: the profile comes by itself); press *Clignotant gauche*, *Feux*, *Warnings*, *Frein de parking*, hold *Klaxon* | Each does what it says with ETS2's default keys (a changed binding: note it, the setup text tells to fix it in Padboard) |
-| Page pack | Open « Test 0.6 », import Discord | A « Discord » page is added to the open profile and shown |
-| Export | Page menu → *Exporter la page…*, save on the desktop; profile menu → *Exporter le profil…* | Two `.padboard.json` files, readable (indented JSON); no secret value inside even when a button has a secret header (#37, section 32) |
+| Page pack **[déjà vérifié en rc.1]** | Open « Test 0.6 », import Discord | A « Discord » page is added to the open profile and shown |
+| Export **[déjà vérifié en rc.1]** | Page menu → *Exporter la page…*, save on the desktop; profile menu → *Exporter le profil…* | Two `.padboard.json` files, readable (indented JSON); no secret value inside even when a button has a secret header (#37, section 32) |
 | Program from a pack **[on site]** | Edit the exported page file: a button's action `{"type": "open", "params": {"target": "C:\\Windows\\System32\\notepad.exe"}}`; import it from *Depuis un fichier…* | Orange « À approuver sur ce PC » lists `notepad.exe`; after import, pressing it on the tablet shows an error and starts nothing; the inspector's orange card approves it; then it starts Notepad |
-| Site from a pack | Same file, another button opening `https://example.org` | Listed under « Adresses et dossiers ouverts », opens the browser without approval |
-| Aeternum (**rc.2**) **[on site]** | Import Project Aeternum, *Afficher sur la tablette*; in Aeternum's *General Settings*, for *Toggle All Overlays* (F13), *Sector – Current Car* (Ctrl + F13) and *ERS Battery Level* (Shift + F13): *Set*, press the tablet's button of the same name, *Save* | 4 pages, 35 buttons; Aeternum records each key with its modifier (if it refuses F13–F24 or a modifier, note which: the pack's keys change); each button then shows or hides its overlay in the game; *Pause Hotkeys* (F14) recorded the same way stops the others |
-| Not a pack | *Depuis un fichier…* on any other `.json` | « Ce fichier n’est pas un pack Padboard valide. », nothing changes |
+| Site from a pack **[déjà vérifié en rc.1]** | Same file, another button opening `https://example.org` | Listed under « Adresses et dossiers ouverts », opens the browser without approval |
+| Aeternum **[on site]** | Import Project Aeternum, *Afficher sur la tablette*; in Aeternum's *General Settings*, for *Toggle All Overlays* (F13), *Sector – Current Car* (Ctrl + F13) and *ERS Battery Level* (Shift + F13): *Set*, press the tablet's button of the same name, *Save* | 4 pages, 35 buttons; Aeternum records each key with its modifier (if it refuses F13–F24 or a modifier, note which: the pack's keys change); each button then shows or hides its overlay in the game; *Pause Hotkeys* (F14) recorded the same way stops the others |
+| Not a pack **[déjà vérifié en rc.1]** | *Depuis un fichier…* on any other `.json` | « Ce fichier n’est pas un pack Padboard valide. », nothing changes |
 
 Afterwards: « ETS2 / ATS » and the imported pages deleted in 31.5,
 the exported files too.
