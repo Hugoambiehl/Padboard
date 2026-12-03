@@ -5,7 +5,7 @@
 use padboard_actions::{
     Action, ActionError, Hotkey, Key, MAX_MULTI_STEPS, MediaAction, MediaCommand, MicrophoneAction,
     MicrophoneCommand, MultiAction, MultiStep, NavigateAction, NavigateTo, ObsAction, ObsCommand,
-    OpenAction, VolumeAction, VolumeCommand,
+    ObsSourceMode, OpenAction, VolumeAction, VolumeCommand,
 };
 use serde_json::json;
 
@@ -75,6 +75,8 @@ fn every_kind_has_a_stable_json_shape() {
         &Action::Obs(ObsAction {
             command: ObsCommand::SetScene,
             target: Some("Jeu".into()),
+            scene: None,
+            mode: None,
         }),
         json!({"type": "obs", "params": {"command": "set_scene", "target": "Jeu"}}),
     );
@@ -100,7 +102,9 @@ fn system_kinds_are_the_ones_executors_run() {
     assert!(
         !Action::Obs(ObsAction {
             command: ObsCommand::ToggleRecord,
-            target: None
+            target: None,
+            scene: None,
+            mode: None,
         })
         .is_system()
     );
@@ -141,15 +145,57 @@ fn targets_and_names_are_required() {
     invalid(&Action::Obs(ObsAction {
         command: ObsCommand::ToggleInputMute,
         target: None,
+        scene: None,
+        mode: None,
     }));
     assert!(
         Action::Obs(ObsAction {
             command: ObsCommand::ToggleStream,
-            target: None
+            target: None,
+            scene: None,
+            mode: None,
         })
         .validate()
         .is_ok()
     );
+}
+
+#[test]
+fn obs_source_visibility_needs_a_scene_and_a_source() {
+    let action = |scene: Option<&str>, target: Option<&str>, mode| {
+        Action::Obs(ObsAction {
+            command: ObsCommand::SourceVisibility,
+            target: target.map(Into::into),
+            scene: scene.map(Into::into),
+            mode,
+        })
+    };
+    round_trip(
+        &action(Some("Partie"), Some("Caméra 1"), Some(ObsSourceMode::Show)),
+        json!({"type": "obs", "params": {"command": "source_visibility",
+            "target": "Caméra 1", "scene": "Partie", "mode": "show"}}),
+    );
+    assert!(
+        action(Some("Partie"), Some("Caméra 1"), None)
+            .validate()
+            .is_ok()
+    );
+    invalid(&action(None, Some("Caméra 1"), None));
+    invalid(&action(Some("Partie"), None, None));
+    invalid(&action(Some(" "), Some("Caméra 1"), None));
+    // A draft: nothing picked yet.
+    assert!(action(None, None, None).validate_draft().is_ok());
+    // Other commands take neither.
+    let mut record = ObsAction {
+        command: ObsCommand::ToggleRecord,
+        target: None,
+        scene: Some("Partie".into()),
+        mode: None,
+    };
+    invalid(&Action::Obs(record.clone()));
+    record.scene = None;
+    record.mode = Some(ObsSourceMode::Hide);
+    assert!(Action::Obs(record).validate_draft().is_err());
 }
 
 #[test]
@@ -196,6 +242,8 @@ fn drafts_accept_missing_values_but_not_out_of_bounds_ones() {
     let scene = Action::Obs(ObsAction {
         command: ObsCommand::SetScene,
         target: None,
+        scene: None,
+        mode: None,
     });
     assert!(scene.validate_draft().is_ok());
     let multi = Action::Multi(MultiAction {

@@ -10,7 +10,7 @@ const future = {
 };
 const futureObs = {
   type: "obs",
-  params: { command: "source_visibility", target: "Caméra 1", scene: "Partie", mode: "show" },
+  params: { command: "set_transition", target: "Fondu", durationMs: 300 },
 };
 const button = (id: string, col: number, label: string, action: unknown) => ({
   id,

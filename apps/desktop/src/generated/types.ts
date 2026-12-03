@@ -430,13 +430,29 @@ export enum ObsCommand {
 	ToggleRecord = "toggle_record",
 	ToggleStream = "toggle_stream",
 	ToggleInputMute = "toggle_input_mute",
+	/** Shows or hides a source in a scene (`SetSceneItemEnabled`, #77). */
+	SourceVisibility = "source_visibility",
+}
+
+/** What a `source_visibility` press does. */
+export enum ObsSourceMode {
+	Show = "show",
+	Hide = "hide",
+	Toggle = "toggle",
 }
 
 /** OBS Studio, through obs-websocket v5 (desktop app). */
 export interface ObsAction {
 	command: ObsCommand;
-	/** Scene name for `set_scene`, input (source) name for `toggle_input_mute`. */
+	/**
+	 * Scene name for `set_scene`, input (source) name for
+	 * `toggle_input_mute` and `source_visibility`.
+	 */
 	target?: string;
+	/** `source_visibility` only: the scene holding the source. */
+	scene?: string;
+	/** `source_visibility` only: what a press does (none = toggle). */
+	mode?: ObsSourceMode;
 }
 
 /**

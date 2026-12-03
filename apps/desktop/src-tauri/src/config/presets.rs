@@ -140,6 +140,8 @@ fn obs(id: &str, color: Category, icon: &str, command: ObsCommand) -> Preset {
         Action::Obs(ObsAction {
             command,
             target: None,
+            scene: None,
+            mode: None,
         }),
     )
 }
@@ -315,6 +317,12 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             "Mic",
             ObsCommand::ToggleInputMute,
         ),
+        obs(
+            "obsSource",
+            Category::Blue,
+            "Eye",
+            ObsCommand::SourceVisibility,
+        ),
     ]);
     list
 }
@@ -374,6 +382,7 @@ mod tests {
                 "multi",
                 "obsScene",
                 "obsMute",
+                "obsSource",
                 "launchApp",
                 "website",
             ]

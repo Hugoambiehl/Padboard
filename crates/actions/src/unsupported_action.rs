@@ -128,8 +128,11 @@ mod tests {
     fn a_future_command_or_field_or_value_is_kept_whole() {
         for raw in [
             // Unknown OBS command.
+            json!({"type": "obs", "params": {"command": "set_transition",
+                "target": "Fondu", "durationMs": 300}}),
+            // Known command, unknown value.
             json!({"type": "obs", "params": {"command": "source_visibility",
-                "target": "Caméra", "scene": "Partie", "mode": "show"}}),
+                "target": "Caméra", "scene": "Partie", "mode": "blink"}}),
             // Known command, unknown field: serde alone would drop it.
             json!({"type": "obs", "params": {"command": "toggle_record", "split": true}}),
             // A bound a newer version may have widened.
