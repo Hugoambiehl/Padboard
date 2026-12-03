@@ -91,6 +91,8 @@ fn switched_off(button: &mut ButtonView, paths: &[&str], subtitle: &str) {
 fn apply(button: &mut ButtonView, action: &Action, state: &SystemState) {
     let text = crate::locale::texts();
     match (action, state.audio) {
+        // Written by a newer Padboard: cannot run here.
+        (Action::Unsupported(_), _) => button.unavailable = true,
         (Action::Microphone(_), Observed::Unavailable) => button.unavailable = true,
         (Action::Microphone(_), Observed::Known(audio)) => match audio.input_muted {
             None => button.unavailable = true,

@@ -20,6 +20,7 @@ pub mod audio;
 mod keys;
 mod kinds;
 pub mod state;
+mod unsupported_action;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -30,6 +31,7 @@ mod win;
 
 pub use keys::{Key, WinKey};
 pub use kinds::*;
+pub use unsupported_action::{UnsupportedAction, read_lenient};
 
 /// Maximum number of keys in a single hotkey.
 pub const MAX_HOTKEY_KEYS: usize = 6;
@@ -63,6 +65,9 @@ pub enum Action {
     /// Show the PC on the tablet that pressed it (second screen, #20). Run
     /// by the desktop app; never a step of a multi action.
     SecondScreen,
+    /// An action this version cannot read (written by a newer Padboard),
+    /// kept whole: see [`read_lenient`]. Never run, never a step.
+    Unsupported(UnsupportedAction),
 }
 
 impl Action {
@@ -80,6 +85,7 @@ impl Action {
             Self::Multi(_) => "multi",
             Self::Obs(_) => "obs",
             Self::SecondScreen => "secondScreen",
+            Self::Unsupported(_) => "unsupported",
         }
     }
 
@@ -172,6 +178,9 @@ impl Action {
                     if matches!(step.action, Self::SecondScreen) {
                         return invalid(format!("step {} is the second screen", i + 1));
                     }
+                    if matches!(step.action, Self::Unsupported(_)) {
+                        return invalid(format!("step {} is not supported", i + 1));
+                    }
                     if step.delay_ms > MAX_MULTI_DELAY_MS {
                         return invalid(format!(
                             "step {} waits more than {MAX_MULTI_DELAY_MS} ms",
@@ -191,6 +200,9 @@ impl Action {
                     Ok(())
                 }
             }
+            // Kept in the configuration (a draft), refused when pressed.
+            Self::Unsupported(_) if draft => Ok(()),
+            Self::Unsupported(u) => Err(ActionError::NotSupportedByThisVersion(u.kind.clone())),
         }
     }
 }
@@ -263,6 +275,9 @@ pub enum ActionError {
     /// The action was attempted but the system call failed.
     #[error("action failed: {0}")]
     Failed(String),
+    /// Written by a newer Padboard ([`Action::Unsupported`]): its kind.
+    #[error("action `{0}` is not supported by this version of Padboard")]
+    NotSupportedByThisVersion(String),
 }
 
 /// Opens a web page in the default browser, outside any [`ActionExecutor`]:

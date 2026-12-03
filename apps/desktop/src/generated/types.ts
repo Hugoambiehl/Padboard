@@ -57,7 +57,12 @@ export type Action =
 	 * Show the PC on the tablet that pressed it (second screen, #20). Run
 	 * by the desktop app; never a step of a multi action.
 	 */
-	| { type: "secondScreen", params?: undefined };
+	| { type: "secondScreen", params?: undefined }
+	/**
+	 * An action this version cannot read (written by a newer Padboard),
+	 * kept whole: see [`read_lenient`]. Never run, never a step.
+	 */
+	| { type: "unsupported", params: UnsupportedAction };
 
 export interface ButtonConfig {
 	/** Unique across the whole configuration (sent in `button:press`). */
@@ -68,6 +73,11 @@ export interface ButtonConfig {
 	subtitle?: string;
 	icon?: IconConfig;
 	color: Category;
+	/**
+	 * Read leniently: an action written by a newer Padboard becomes
+	 * [`Action::Unsupported`] for this button only, never a reason to move
+	 * the whole configuration aside.
+	 */
 	action: Action;
 	/**
 	 * Look while the button's state is active (microphone muted, recording,
@@ -604,6 +614,19 @@ export interface TabletStatusPayload {
 	 * older tablets never send it, older PCs ignore it).
 	 */
 	kioskLeft?: KioskLeft;
+}
+
+/**
+ * An action this version cannot read. Stored as
+ * `{ "type": "unsupported", "params": { "kind": …, "raw": … } }`: every
+ * version that writes this form also reads it, and gets `raw` back as
+ * soon as it understands it ([`read_lenient`]).
+ */
+export interface UnsupportedAction {
+	/** The `type` it was written with (empty if none), for the editor. */
+	kind: string;
+	/** The action exactly as it was read. */
+	raw: unknown;
 }
 
 export interface UpdateOfferPayload {

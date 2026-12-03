@@ -485,6 +485,7 @@ impl ActionOutcome {
             ActionError::Invalid(_) => "invalid",
             ActionError::Unsupported { .. } => "unsupported",
             ActionError::Unavailable(_) => "unavailable",
+            ActionError::NotSupportedByThisVersion(_) => "newerVersion",
             _ => "failed",
         };
         Self::Error {
@@ -1681,6 +1682,11 @@ async fn perform_step(
         Action::SecondScreen => ActionOutcome::from_error(&ActionError::Invalid(
             "the second screen starts from its own button on the tablet".into(),
         )),
+        // Written by a newer Padboard: refused by its validation.
+        Action::Unsupported(_) => match action.validate() {
+            Err(e) => ActionOutcome::from_error(&e),
+            Ok(()) => unreachable!("an unsupported action never validates"),
+        },
         Action::Obs(obs) => {
             if let Err(e) = Action::Obs(obs.clone()).validate() {
                 return ActionOutcome::from_error(&e);
