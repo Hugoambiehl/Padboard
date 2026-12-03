@@ -63,6 +63,14 @@ impl LinuxExecutor {
     }
 
     fn hotkey(&self, hotkey: &crate::Hotkey) -> Result<(), ActionError> {
+        self.with_keyboard(|keyboard| run_hotkey(keyboard, hotkey, HOTKEY_HOLD))
+    }
+
+    /// Runs `f` on the virtual keyboard, created first if needed.
+    fn with_keyboard(
+        &self,
+        f: impl FnOnce(&mut Uinput<'_>) -> Result<(), ActionError>,
+    ) -> Result<(), ActionError> {
         let mut guard = self.keyboard.lock().unwrap_or_else(PoisonError::into_inner);
         if guard.is_none() {
             *guard = Some(create_keyboard()?);
@@ -71,7 +79,7 @@ impl LinuxExecutor {
         let Some(device) = guard.as_mut() else {
             unreachable!("keyboard was just created");
         };
-        run_hotkey(&mut Uinput(device), hotkey, HOTKEY_HOLD)
+        f(&mut Uinput(device))
     }
 }
 
@@ -162,6 +170,16 @@ impl ActionExecutor for LinuxExecutor {
         };
         log_outcome(action, &result);
         result
+    }
+
+    fn key_down(&self, key: Key) -> Result<(), ActionError> {
+        self.with_keyboard(|keyboard| keyboard.key_down(key))
+            .inspect_err(|e| tracing::error!(%key, "key down: {e}"))
+    }
+
+    fn key_up(&self, key: Key) -> Result<(), ActionError> {
+        self.with_keyboard(|keyboard| keyboard.key_up(key))
+            .inspect_err(|e| tracing::error!(%key, "key up: {e}"))
     }
 }
 

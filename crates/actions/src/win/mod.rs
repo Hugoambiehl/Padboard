@@ -55,6 +55,18 @@ impl ActionExecutor for WindowsExecutor {
         log_outcome(action, &result);
         result
     }
+
+    fn key_down(&self, key: Key) -> Result<(), ActionError> {
+        SendInputInjector
+            .key_down(key)
+            .inspect_err(|e| tracing::error!(%key, "key down: {e}"))
+    }
+
+    fn key_up(&self, key: Key) -> Result<(), ActionError> {
+        SendInputInjector
+            .key_up(key)
+            .inspect_err(|e| tracing::error!(%key, "key up: {e}"))
+    }
 }
 
 /// The system media session when there is one, else the media key.

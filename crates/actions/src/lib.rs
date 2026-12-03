@@ -89,6 +89,12 @@ impl Action {
         }
     }
 
+    /// A hotkey in hold mode (keys down while the button is pressed).
+    #[must_use]
+    pub const fn is_held_hotkey(&self) -> bool {
+        matches!(self, Self::Hotkey(Hotkey { hold: true, .. }))
+    }
+
     /// Run by an [`ActionExecutor`] (blocking, on this PC).
     #[must_use]
     pub const fn is_system(&self) -> bool {
@@ -181,6 +187,9 @@ impl Action {
                     if matches!(step.action, Self::Unsupported(_)) {
                         return invalid(format!("step {} is not supported", i + 1));
                     }
+                    if step.action.is_held_hotkey() {
+                        return invalid(format!("step {} holds its keys", i + 1));
+                    }
                     if step.delay_ms > MAX_MULTI_DELAY_MS {
                         return invalid(format!(
                             "step {} waits more than {MAX_MULTI_DELAY_MS} ms",
@@ -221,12 +230,21 @@ pub struct Hotkey {
     /// typeshare cannot see: the editor gets the list of valid names at runtime.
     #[typeshare(serialized_as = "Vec<String>")]
     pub keys: Vec<Key>,
+    /// Hold mode (#36): the keys go down when the button is pressed and up
+    /// when it is released. Only on a button's own action, never a multi
+    /// action step nor a long press or double tap. Elsewhere (the editor's
+    /// test) it is pressed like any hotkey.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hold: bool,
 }
 
 impl Hotkey {
     #[must_use]
     pub fn new(keys: impl Into<Vec<Key>>) -> Self {
-        Self { keys: keys.into() }
+        Self {
+            keys: keys.into(),
+            hold: false,
+        }
     }
 
     /// # Errors
@@ -314,6 +332,29 @@ pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
     /// # Errors
     /// See [`ActionError`]. The executor has already logged the error.
     fn execute(&self, action: &Action) -> Result<(), ActionError>;
+
+    /// Presses one key and leaves it down (hotkeys in hold mode, #36: the
+    /// desktop app counts who holds which key). Blocking.
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn key_down(&self, _key: Key) -> Result<(), ActionError> {
+        Err(ActionError::Unsupported {
+            action: "hold",
+            platform: std::env::consts::OS,
+        })
+    }
+
+    /// Releases a key pressed by [`key_down`](Self::key_down). Blocking.
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn key_up(&self, _key: Key) -> Result<(), ActionError> {
+        Err(ActionError::Unsupported {
+            action: "hold",
+            platform: std::env::consts::OS,
+        })
+    }
 }
 
 /// The executor for the platform this binary was compiled for.
@@ -469,6 +510,33 @@ mod tests {
                 "up AltLeft",
                 "up ControlLeft"
             ]
+        );
+    }
+
+    #[test]
+    fn hold_mode_is_written_only_when_on_and_never_a_step() {
+        let plain = Action::Hotkey(Hotkey::new([Key::KeyW]));
+        let json = serde_json::to_value(&plain).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"type": "hotkey", "params": {"keys": ["KeyW"]}})
+        );
+        let held = Action::Hotkey(Hotkey {
+            keys: vec![Key::KeyW],
+            hold: true,
+        });
+        let json = serde_json::to_value(&held).unwrap();
+        assert_eq!(json["params"]["hold"], true);
+        assert_eq!(serde_json::from_value::<Action>(json).unwrap(), held);
+        assert!(held.is_held_hotkey() && !plain.is_held_hotkey());
+        let multi = Action::Multi(MultiAction {
+            steps: vec![MultiStep {
+                action: held,
+                delay_ms: 0,
+            }],
+        });
+        assert!(
+            matches!(multi.validate_draft(), Err(ActionError::Invalid(m)) if m.contains("holds"))
         );
     }
 
