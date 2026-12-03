@@ -529,6 +529,22 @@ SM-T580, always measure in release builds.
   A touch that moves first belongs to the pager and sends nothing.
   `button:release` follows on lift or when the pager takes over, in a
   `finally`, so a cancelled gesture never leaves a key held.
+- **Button gestures** (#36, `gestures.rs`; no protocol or APK change):
+  each session runs a `Gestures` machine on `button:press` /
+  `button:release`. A button with neither second action runs on press,
+  as before. `longPress` (500 ms after the press) and `doubleTap` (second
+  press within 300 ms of the release; the single tap then waits that
+  long) are optional `ButtonConfig` actions, read leniently, edited with
+  `SetGestureAction`, tested with `test_button`'s `gesture`. A hotkey
+  with `hold: true` (written only when on) goes down on press and up on
+  release (`Holds`, shared: a count per key, at least `HOLD_MIN` 20 ms
+  down, reverse order); never a multi step nor a second action, and
+  never with second actions; the second screen is never a second
+  action. Held keys go up on release, session end (supersede, close),
+  their button changed by an edit, app exit, and when the session has
+  been silent `Limits.hold_silence` (6 s; pings every 5 s), long before
+  `idle` closes it. `ButtonPressed.gesture` shows in the activity card.
+  `fake-tablet`: `hold ID MS`, `double ID`; e2e: `e2e/gestures`.
 - **Multi actions** (`server::perform`): steps run in order, a failed step
   stops the sequence ("step N: …" to the tablet), pauses up to 10 s, steps
   cannot be multi actions. A press starts its own task (the session keeps
