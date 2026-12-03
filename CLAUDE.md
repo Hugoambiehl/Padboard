@@ -563,6 +563,20 @@ SM-T580, always measure in release builds.
   else code `notApproved`. Simulated test mode records both
   (`ServerContext.simulated`), never sends or runs them; e2e:
   `e2e/http-command`.
+- **Installed applications** (#47, `padboard_actions::apps`): the
+  editor's « Application… » lists them (`installed_apps`, icons as
+  `data:` URLs for the picker only); Windows: `shell:AppsFolder`
+  (`win/apps.rs`, own STA thread, 32 px icons from
+  `IShellItemImageFactory` through a tiny stored-deflate PNG encoder),
+  target `shell:AppsFolder\<id>`, uninstallers and documents left out;
+  Linux: `.desktop` entries of the XDG data dirs (`linux/apps.rs`,
+  `NoDisplay` / `OnlyShowIn` / `TryExec` honoured, `Name[lang]`, icons
+  from `hicolor` then Adwaita then `pixmaps`). `OpenAction.activate`
+  (written only when on, Windows only in the UI): the target's window is
+  looked for by AUMID or program file (`win/activate.rs`), restored and
+  brought forward after a zero mouse move (an Alt tap opened menus), else
+  started. Linux: applications raise themselves. Simulated test mode
+  lists three fixed apps (`e2e/apps`); `--example apps` prints the list.
 - **Multi actions** (`server::perform`): steps run in order, a failed step
   stops the sequence ("step N: …" to the tablet), pauses up to 10 s, steps
   cannot be multi actions. A press starts its own task (the session keeps
