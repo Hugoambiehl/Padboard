@@ -1,7 +1,7 @@
 // Typed wrappers of the Tauri commands (apps/desktop/src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { ActionOutcome, PairingView } from "./types/status";
-import type { Edit, EditOutcome, EditorState } from "./generated/types";
+import type { Edit, EditOutcome, EditorState, SecondaryGesture } from "./generated/types";
 import type { UpdatePreferences, UpdatesView } from "./types/updates";
 import type { PlatformToolsInfo } from "./types/platformTools";
 import type { ScreenSide, VddInfo } from "./types/vdd";
@@ -42,7 +42,9 @@ export const undo = () => invoke<boolean>("undo");
 export const redo = () => invoke<boolean>("redo");
 export const checkpoint = () => invoke<void>("checkpoint");
 export const listKeys = () => invoke<string[]>("list_keys");
-export const testButton = (buttonId: string) => invoke<ActionOutcome>("test_button", { buttonId });
+/** Runs a button's action on this PC; `gesture`: its long press or double tap. */
+export const testButton = (buttonId: string, gesture?: SecondaryGesture) =>
+  invoke<ActionOutcome>("test_button", { buttonId, gesture: gesture ?? null });
 
 export type ObsStatus =
   | { state: "disabled" }

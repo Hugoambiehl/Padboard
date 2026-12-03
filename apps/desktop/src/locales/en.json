@@ -73,6 +73,11 @@
       "unavailable": "System feature unavailable",
       "failed": "Action failed",
       "newerVersion": "Action from a newer version of Padboard"
+    },
+    "gestures": {
+      "longPress": "long press",
+      "doubleTap": "double tap",
+      "hold": "held"
     }
   },
   "pairing": {
@@ -482,6 +487,21 @@
       "reset": "Back to the automatic look"
     }
   },
+  "gestures": {
+    "title": "Behavior",
+    "hold": "Hold the keys while the finger is down",
+    "holdHint": "For games: horn, engine brake… The keys are released when the finger lifts, or if the tablet stops answering for a few seconds.",
+    "holdExcluded": "Not possible with a long press or a double tap: remove them first.",
+    "secondExcluded": "A held button cannot have a long press or a double tap.",
+    "longPress": "Long press",
+    "doubleTap": "Double tap",
+    "add": {
+      "longPress": "Add a long press",
+      "doubleTap": "Add a double tap"
+    },
+    "remove": "Remove: {gesture}",
+    "doubleTapWait": "With a double tap, the single tap’s action waits up to 0.3 s before running."
+  },
   "hotkey": {
     "record": "Record",
     "cancel": "Cancel recording",
@@ -600,7 +620,11 @@
       "input": "Audio input",
       "source": "Source",
       "mode": "Mode",
-      "obsModes": { "toggle": "Toggle (show ↔ hide)", "show": "Show", "hide": "Hide" },
+      "obsModes": {
+        "toggle": "Toggle (show ↔ hide)",
+        "show": "Show",
+        "hide": "Hide"
+      },
       "sourceVisibilityHint": "Shows or hides this source in the chosen scene, like its eye in OBS; its sound is left alone.",
       "inputMuteHint": "Mutes or unmutes this input’s sound in OBS (like its speaker button); it does not show or hide it.",
       "obsOffline": "OBS is not connected: type the exact name shown in OBS.",

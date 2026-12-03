@@ -73,6 +73,11 @@
       "unavailable": "Fonction système indisponible",
       "failed": "Échec de l’action",
       "newerVersion": "Action d’une version plus récente de Padboard"
+    },
+    "gestures": {
+      "longPress": "appui long",
+      "doubleTap": "double appui",
+      "hold": "maintenu"
     }
   },
   "pairing": {
@@ -481,6 +486,21 @@
       "auto": "Auto",
       "reset": "Revenir à l’apparence automatique"
     }
+  },
+  "gestures": {
+    "title": "Comportement",
+    "hold": "Maintenir les touches tant que le doigt est posé",
+    "holdHint": "Pour un jeu : klaxon, frein moteur… Les touches sont relâchées au lever du doigt, ou si la tablette ne répond plus depuis quelques secondes.",
+    "holdExcluded": "Impossible avec un appui long ou un double appui : retire-les d’abord.",
+    "secondExcluded": "Un bouton maintenu ne peut pas avoir d’appui long ni de double appui.",
+    "longPress": "Appui long",
+    "doubleTap": "Double appui",
+    "add": {
+      "longPress": "Ajouter un appui long",
+      "doubleTap": "Ajouter un double appui"
+    },
+    "remove": "Retirer : {gesture}",
+    "doubleTapWait": "Avec un double appui, l’action simple attend jusqu’à 0,3 s avant de s’exécuter."
   },
   "hotkey": {
     "record": "Enregistrer",
