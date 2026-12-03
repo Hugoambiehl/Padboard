@@ -61,6 +61,22 @@ pub struct ButtonConfig {
     /// the whole configuration aside.
     #[serde(deserialize_with = "lenient_action")]
     pub action: Action,
+    /// Run when the button is held 500 ms (#36, `gestures.rs`). Never
+    /// with a hotkey in hold mode, never the second screen.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient_secondary"
+    )]
+    pub long_press: Option<Action>,
+    /// Run on a second tap within 300 ms; the single tap then waits that
+    /// long. Same rules as `long_press`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient_secondary"
+    )]
+    pub double_tap: Option<Action>,
     /// Look while the button's state is active (microphone muted, recording,
     /// current scene…). Absent fields keep the automatic look.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -69,6 +85,19 @@ pub struct ButtonConfig {
 
 fn lenient_action<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Action, D::Error> {
     serde_json::Value::deserialize(d).map(padboard_actions::read_lenient)
+}
+
+fn lenient_secondary<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Action>, D::Error> {
+    Option::<serde_json::Value>::deserialize(d).map(|v| v.map(padboard_actions::read_lenient))
+}
+
+/// A button's second actions (#36).
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SecondaryGesture {
+    LongPress,
+    DoubleTap,
 }
 
 /// Overrides of the automatic "active" look (`appearance.rs`).

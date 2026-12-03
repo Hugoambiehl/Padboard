@@ -16,7 +16,7 @@ use padboard_protocol::{ButtonIcon, ButtonView, Folder, Layout, Page, ProfileInf
 
 use crate::storage::{ConfigDir, Document};
 
-pub use model::{ActiveLook, Config, PageConfig, ProfileConfig};
+pub use model::{ActiveLook, Config, PageConfig, ProfileConfig, SecondaryGesture};
 pub use validate::EditError;
 
 impl Document for Config {
@@ -93,6 +93,9 @@ fn log_unsupported(config: &Config) {
 pub struct ActiveLayout {
     pub layout: Layout,
     pub actions: HashMap<String, Action>,
+    /// Second actions (#36), by button.
+    pub long_presses: HashMap<String, Action>,
+    pub double_taps: HashMap<String, Action>,
     /// Custom looks while active, by button.
     pub looks: HashMap<String, ActiveLook>,
 }
@@ -121,6 +124,8 @@ impl Config {
                     folders: Vec::new(),
                 },
                 actions: HashMap::new(),
+                long_presses: HashMap::new(),
+                double_taps: HashMap::new(),
                 looks: HashMap::new(),
             };
         };
@@ -178,6 +183,20 @@ impl Config {
                 .chain(&profile.folders)
                 .flat_map(|p| &p.buttons)
                 .map(|b| (b.id.clone(), b.action.clone()))
+                .collect(),
+            long_presses: profile
+                .pages
+                .iter()
+                .chain(&profile.folders)
+                .flat_map(|p| &p.buttons)
+                .filter_map(|b| b.long_press.clone().map(|a| (b.id.clone(), a)))
+                .collect(),
+            double_taps: profile
+                .pages
+                .iter()
+                .chain(&profile.folders)
+                .flat_map(|p| &p.buttons)
+                .filter_map(|b| b.double_tap.clone().map(|a| (b.id.clone(), a)))
                 .collect(),
             looks: profile
                 .pages
@@ -382,6 +401,36 @@ mod tests {
         assert_eq!(page.buttons[1].action.kind(), "unsupported");
 
         // Saved by this version, read again: still there, unchanged.
+        storage.save(&config).unwrap();
+        assert_eq!(load(&storage), config);
+    }
+
+    #[test]
+    fn second_actions_from_a_newer_version_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut file = serde_json::to_value(seed::config()).unwrap();
+        file["version"] = Config::VERSION.into();
+        let future = serde_json::json!({"type": "httpRequest", "params": {"url": "x"}});
+        let button = &mut file["profiles"][0]["pages"][0]["buttons"][0];
+        button["longPress"] = future.clone();
+        button["doubleTap"] = serde_json::json!({"type": "lock"});
+        std::fs::write(
+            dir.path().join(Config::FILE),
+            serde_json::to_vec(&file).unwrap(),
+        )
+        .unwrap();
+        let storage = ConfigDir::open(dir.path()).unwrap();
+        let config = load(&storage);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        let button = &config.profiles[0].pages[0].buttons[0];
+        match &button.long_press {
+            Some(Action::Unsupported(u)) => assert_eq!(u.raw, future),
+            other => panic!("expected unsupported, got {other:?}"),
+        }
+        assert_eq!(button.double_tap, Some(Action::Lock));
+        let layout = config.active_layout();
+        assert!(layout.long_presses.contains_key(&button.id));
+        assert!(layout.double_taps.contains_key(&button.id));
         storage.save(&config).unwrap();
         assert_eq!(load(&storage), config);
     }
