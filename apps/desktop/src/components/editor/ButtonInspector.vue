@@ -15,7 +15,7 @@ import { iconConfig, loadIcons } from "../../icons/catalog";
 import { APP_ICON } from "../../editor/appSuggestion";
 import { iconToPaths } from "../../icons/paths";
 import { addPreset } from "../../editor/actions";
-import { testButton } from "../../commands";
+import { approveCommands, pendingCommands, testButton } from "../../commands";
 import { isSystemAction } from "../../editor/actionText";
 import { hasActiveState, subtitleAfterChange } from "../../editor/actionDefaults";
 import type { Action, ActiveLook, Category, IconConfig } from "../../generated/types";
@@ -150,6 +150,24 @@ async function runTest() {
     testError.value = String(e);
   }
   testTimer = setTimeout(() => (test.value = "idle"), 2000);
+}
+
+// Commands (#37) run only once approved on this PC: how many of this
+// button's wait, read again whenever the button changes.
+const pending = ref(0);
+watch(
+  () => (button.value ? JSON.stringify(button.value) : ""),
+  async () => {
+    const id = button.value?.id;
+    pending.value = id ? await pendingCommands(id).catch(() => 0) : 0;
+  },
+  { immediate: true },
+);
+async function approve() {
+  const id = button.value?.id;
+  if (!id) return;
+  await approveCommands(id);
+  pending.value = await pendingCommands(id).catch(() => 0);
 }
 
 async function addShortcut() {
@@ -339,6 +357,25 @@ async function addShortcut() {
           @click="showPage(folderTarget.id)"
         >
           {{ t("folders.open") }}
+        </button>
+      </div>
+
+      <div
+        v-if="pending > 0"
+        class="flex flex-col gap-2.5 rounded-[14px] border border-cat-orange/40 bg-cat-orange/10 p-4"
+        data-pending-commands
+      >
+        <span class="text-sm leading-relaxed text-[#FFD2B0]">
+          {{ t("inspector.commands.pending", pending) }}
+        </span>
+        <span class="text-xs leading-relaxed text-muted-2">{{ t("inspector.commands.why") }}</span>
+        <button
+          type="button"
+          class="self-start rounded-[10px] bg-cat-orange/25 px-3 py-2 text-sm font-semibold text-[#FFD2B0] hover:bg-cat-orange/35"
+          data-approve
+          @click="approve"
+        >
+          {{ t("inspector.commands.approve", pending) }}
         </button>
       </div>
 

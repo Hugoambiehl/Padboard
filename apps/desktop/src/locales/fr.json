@@ -72,7 +72,8 @@
       "unsupported": "Action non prise en charge sur ce système",
       "unavailable": "Fonction système indisponible",
       "failed": "Échec de l’action",
-      "newerVersion": "Action d’une version plus récente de Padboard"
+      "newerVersion": "Action d’une version plus récente de Padboard",
+      "notApproved": "Commande pas encore approuvée sur le PC"
     },
     "gestures": {
       "longPress": "appui long",
@@ -365,6 +366,16 @@
         "desc": "Une adresse https://…",
         "button": "Site web"
       },
+      "httpRequest": {
+        "label": "Requête HTTP",
+        "desc": "Home Assistant, webhook, API locale",
+        "button": "Requête"
+      },
+      "command": {
+        "label": "Commande",
+        "desc": "Un programme avec ses arguments",
+        "button": "Commande"
+      },
       "secondScreen": {
         "label": "Second écran",
         "desc": "Affiche le PC sur la tablette"
@@ -485,6 +496,11 @@
       "icon": "Icône",
       "auto": "Auto",
       "reset": "Revenir à l’apparence automatique"
+    },
+    "commands": {
+      "pending": "Aucune commande à approuver | Une commande de ce bouton n’est pas encore approuvée : elle ne s’exécutera pas. | {count} commandes de ce bouton ne sont pas encore approuvées : elles ne s’exécuteront pas.",
+      "why": "Une commande lance un programme sur ce PC : Padboard n’exécute que celles que tu as approuvées ici. Toute modification (programme, arguments, dossier) demande une nouvelle approbation.",
+      "approve": "Approuver | Approuver la commande | Approuver les {count} commandes"
     }
   },
   "gestures": {
@@ -554,14 +570,28 @@
       "multi": "Multi-action",
       "obs": "OBS",
       "secondScreen": "Second écran",
-      "unsupported": "Non prise en charge"
+      "unsupported": "Non prise en charge",
+      "http": "Requête HTTP",
+      "command": "Commande"
     },
     "badges": {
       "open": "Ouvrir"
     },
     "form": {
       "kind": "Type d’action",
-      "command": "Commande",
+      "command": {
+        "program": "Programme",
+        "programPlaceholder": "Chemin du programme, ou son nom",
+        "pickProgram": "Choisir le programme…",
+        "args": "Arguments (un par champ)",
+        "addArg": "Ajouter un argument",
+        "removeArg": "Retirer cet argument",
+        "cwd": "Dossier de travail",
+        "cwdPlaceholder": "Ton dossier personnel",
+        "pickCwd": "Choisir le dossier…",
+        "hint": "Lancée sans shell : pas de guillemets, de variables ni de « ; », chaque argument est passé tel quel. Elle ne s’exécute qu’une fois approuvée sur ce PC ; sa sortie va dans le journal de Padboard, jamais sur la tablette. Padboard attend sa fin jusqu’à l’attente maximale (30 s par défaut) ; au-delà, elle continue sans résultat (un programme ouvert reste ouvert).",
+        "timeout": "Attente maximale (s)"
+      },
       "mediaCommands": {
         "play_pause": "Lecture / pause",
         "next": "Piste suivante",
@@ -635,7 +665,23 @@
       "delay": "Pause après (ms)",
       "moveUp": "Monter l’étape {n}",
       "moveDown": "Descendre l’étape {n}",
-      "removeStep": "Retirer l’étape {n}"
+      "removeStep": "Retirer l’étape {n}",
+      "timeout": "Délai maximal (s)",
+      "http": {
+        "method": "Méthode",
+        "url": "Adresse",
+        "headers": "En-têtes",
+        "addHeader": "Ajouter un en-tête",
+        "removeHeader": "Retirer cet en-tête",
+        "secret": "Valeur secrète (jeton, clé)",
+        "secretPlaceholder": "Valeur secrète, gardée sur ce PC",
+        "replace": "Remplacer",
+        "secretHint": "Une valeur secrète (la clé 🔑) est gardée à part sur ce PC, dans un fichier lisible par toi seul, et ne s’affiche plus jamais. Elle n’est pas dans tes profils.",
+        "body": "Corps de la requête",
+        "hint": "Réussie si le serveur répond 200 à 299 ; sinon la tablette affiche l’erreur. Pratique pour Home Assistant, l’API de Voicemeeter ou un webhook.",
+        "secretSaved": "•••••• (enregistrée)",
+        "valuePlaceholder": "Valeur"
+      }
     }
   },
   "folders": {
