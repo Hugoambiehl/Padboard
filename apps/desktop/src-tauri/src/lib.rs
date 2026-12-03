@@ -11,10 +11,12 @@ mod adb;
 mod appearance;
 mod auth;
 mod autostart;
+mod command_action;
 mod config;
 mod editor_service;
 mod gestures;
 mod help;
+mod http_action;
 mod identity;
 mod locale;
 mod netif;
@@ -26,6 +28,7 @@ pub mod pinning;
 mod platform_tools;
 mod preferences;
 mod screen;
+mod secrets;
 mod server;
 mod settings;
 mod state;
@@ -946,6 +949,70 @@ async fn test_button(
     Ok(server::perform(&backend.server, action, None).await)
 }
 
+/// Keeps a secret header value (#37) apart from the profiles; its id goes
+/// in the action. Never given back to the page.
+#[tauri::command]
+fn store_secret(backend: tauri::State<'_, Backend>, value: String) -> Result<String, String> {
+    if value.len() > padboard_actions::MAX_HTTP_HEADER || value.contains(['\r', '\n', '\0']) {
+        return Err("invalid header value".into());
+    }
+    Ok(backend.server.secrets.store(value))
+}
+
+/// The commands of a button (#37): its own action, second actions and
+/// multi action steps.
+fn button_commands(
+    config: &config::Config,
+    button_id: &str,
+) -> Result<Vec<padboard_actions::CommandAction>, String> {
+    let button = config
+        .profiles
+        .iter()
+        .flat_map(|p| p.pages.iter().chain(&p.folders))
+        .flat_map(|p| &p.buttons)
+        .find(|b| b.id == button_id)
+        .ok_or_else(|| format!("no button {button_id:?}"))?;
+    let mut commands = Vec::new();
+    for action in std::iter::once(&button.action)
+        .chain(&button.long_press)
+        .chain(&button.double_tap)
+    {
+        let steps: Vec<&padboard_actions::Action> = match action {
+            padboard_actions::Action::Multi(m) => m.steps.iter().map(|s| &s.action).collect(),
+            other => vec![other],
+        };
+        commands.extend(steps.into_iter().filter_map(|a| match a {
+            padboard_actions::Action::Command(c) if !c.program.trim().is_empty() => Some(c.clone()),
+            _ => None,
+        }));
+    }
+    Ok(commands)
+}
+
+/// How many commands of a button wait for the PC's approval.
+#[tauri::command]
+fn pending_commands(
+    backend: tauri::State<'_, Backend>,
+    button_id: String,
+) -> Result<usize, String> {
+    let commands = button_commands(&backend.editor.config(), &button_id)?;
+    Ok(commands
+        .iter()
+        .filter(|c| !backend.server.command_approvals.is_approved(c))
+        .count())
+}
+
+/// Approves every command of a button as it is now in the configuration
+/// (never what the page sends).
+#[tauri::command]
+fn approve_commands(
+    backend: tauri::State<'_, Backend>,
+    button_id: String,
+) -> Result<usize, String> {
+    let commands = button_commands(&backend.editor.config(), &button_id)?;
+    Ok(backend.server.command_approvals.approve(&commands))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The elevated Padboard (administrator prompt): installs or removes the
@@ -1045,6 +1112,9 @@ pub fn run() {
             list_keys,
             library,
             test_button,
+            store_secret,
+            pending_commands,
+            approve_commands,
             get_obs,
             set_obs,
             get_updates,
@@ -1090,6 +1160,7 @@ pub fn run() {
             };
             let profiles = config::load(&config);
             let profile = profiles.active_layout();
+            let secret_ids = profiles.secret_ids();
             let server_name = server_name();
             let interfaces = netif::scan();
 
@@ -1180,6 +1251,14 @@ pub fn run() {
                     observe::start_from_file(mode.state_file(), &state_tx, mode.obs());
                 }
             }
+            let secrets = secrets::Secrets::load(config.clone());
+            let dropped = secrets.keep_only(&secret_ids);
+            if dropped > 0 {
+                tracing::info!(
+                    dropped,
+                    "secret values no button refers to any more dropped"
+                );
+            }
             let ctx = Arc::new(ServerContext {
                 server_name,
                 server_id: identity.server_id,
@@ -1195,6 +1274,9 @@ pub fn run() {
                 pairing: AtomicUsize::new(0),
                 running: Mutex::default(),
                 holds: Arc::default(),
+                secrets: Arc::new(secrets),
+                command_approvals: Arc::new(command_action::Approvals::load(config.clone())),
+                simulated: test_mode.as_ref().is_some_and(|m| !m.system()),
                 obs: OnceLock::new(),
                 sessions: Mutex::default(),
                 // Only the adb server may open USB connections (SECURITY.md),

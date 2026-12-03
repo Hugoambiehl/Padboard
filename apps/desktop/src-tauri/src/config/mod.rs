@@ -101,6 +101,39 @@ pub struct ActiveLayout {
 }
 
 impl Config {
+    /// Every action of every button: its own, its second actions, and the
+    /// steps of the multi actions among them.
+    pub fn all_actions(&self) -> impl Iterator<Item = &Action> {
+        self.profiles
+            .iter()
+            .flat_map(|p| p.pages.iter().chain(&p.folders))
+            .flat_map(|p| &p.buttons)
+            .flat_map(|b| {
+                std::iter::once(&b.action)
+                    .chain(&b.long_press)
+                    .chain(&b.double_tap)
+            })
+            .flat_map(|a| {
+                let steps: Vec<&Action> = match a {
+                    Action::Multi(m) => m.steps.iter().map(|s| &s.action).collect(),
+                    _ => Vec::new(),
+                };
+                std::iter::once(a).chain(steps)
+            })
+    }
+
+    /// The secret values the HTTP actions refer to (#37).
+    #[must_use]
+    pub fn secret_ids(&self) -> std::collections::HashSet<String> {
+        self.all_actions()
+            .filter_map(|a| match a {
+                Action::Http(h) => Some(h.headers.iter().filter_map(|h| h.secret_id.clone())),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
     #[must_use]
     pub fn active_profile(&self) -> Option<&ProfileConfig> {
         self.profiles

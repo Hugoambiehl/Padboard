@@ -229,6 +229,33 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
                 target: String::new(),
             }),
         ),
+        // Home Assistant, a webhook… (#37): set up in the inspector.
+        with_action(
+            "httpRequest",
+            System,
+            Teal,
+            "Webhook",
+            Action::Http(padboard_actions::HttpAction {
+                method: padboard_actions::HttpMethod::Post,
+                url: String::new(),
+                headers: Vec::new(),
+                body: None,
+                timeout_ms: None,
+            }),
+        ),
+        // A program with its arguments (#37), approved in the inspector.
+        with_action(
+            "command",
+            System,
+            Grey,
+            "SquareTerminal",
+            Action::Command(padboard_actions::CommandAction {
+                program: String::new(),
+                args: Vec::new(),
+                cwd: None,
+                timeout_ms: None,
+            }),
+        ),
         // Steps added in the inspector.
         with_action(
             "multi",
@@ -385,6 +412,8 @@ mod tests {
                 "obsSource",
                 "launchApp",
                 "website",
+                "httpRequest",
+                "command",
             ]
             .contains(&p.id.as_str())
             {

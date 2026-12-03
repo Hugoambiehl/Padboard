@@ -140,6 +140,13 @@ pub struct ServerContext {
     pub running: std::sync::Mutex<std::collections::HashSet<String>>,
     /// Hotkeys held from the tablets (#36).
     pub holds: Arc<crate::gestures::Holds>,
+    /// Secret values of HTTP headers (#37).
+    pub secrets: Arc<crate::secrets::Secrets>,
+    /// Commands the PC's user approved (#37).
+    pub command_approvals: Arc<crate::command_action::Approvals>,
+    /// Simulated test mode: requests and commands are recorded by the
+    /// executor like the other actions, never sent or run.
+    pub simulated: bool,
     /// Set once started (`lib.rs`); absent in tests and simulated test mode.
     pub obs: OnceLock<crate::obs::Obs>,
     /// The authenticated sessions, by connection id: how the UI sends an
@@ -1602,9 +1609,13 @@ where
         });
         return Ok(());
     }
-    if matches!(action, Action::Multi(_)) {
-        // Steps and pauses can take seconds: in their own task, so the
-        // session keeps answering pings and other buttons.
+    if matches!(
+        action,
+        Action::Multi(_) | Action::Http(_) | Action::Command(_)
+    ) {
+        // Steps, pauses, a request or a program can take seconds: in their
+        // own task, so the session keeps answering pings and other buttons.
+        // A second press while it runs is ignored.
         let running = gesture.running_key(&button_id);
         let fresh = ctx
             .running
@@ -1857,6 +1868,38 @@ async fn perform_step(
             Err(e) => ActionOutcome::from_error(&e),
             Ok(()) => unreachable!("an unsupported action never validates"),
         },
+        Action::Http(http) => {
+            if let Err(e) = Action::Http(http.clone()).validate() {
+                return ActionOutcome::from_error(&e);
+            }
+            if ctx.simulated {
+                return execute(ctx, Action::Http(http)).await;
+            }
+            match crate::http_action::send(&http, &ctx.secrets).await {
+                Ok(()) => ActionOutcome::Ok,
+                Err(e) => ActionOutcome::from_error(&e),
+            }
+        }
+        Action::Command(command) => {
+            if let Err(e) = Action::Command(command.clone()).validate() {
+                return ActionOutcome::from_error(&e);
+            }
+            if !ctx.command_approvals.is_approved(&command) {
+                tracing::warn!(program = %command.program, "command not approved on the PC, not run");
+                return ActionOutcome::Error {
+                    code: "notApproved".to_owned(),
+                    detail: "this command has not been approved on the PC yet".to_owned(),
+                    reason: None,
+                };
+            }
+            if ctx.simulated {
+                return execute(ctx, Action::Command(command)).await;
+            }
+            match crate::command_action::run(&command).await {
+                Ok(()) => ActionOutcome::Ok,
+                Err(e) => ActionOutcome::from_error(&e),
+            }
+        }
         Action::Obs(obs) => {
             if let Err(e) = Action::Obs(obs.clone()).validate() {
                 return ActionOutcome::from_error(&e);
@@ -2139,6 +2182,9 @@ mod tests {
             pairing: AtomicUsize::new(0),
             running: std::sync::Mutex::default(),
             holds: Arc::default(),
+            secrets: Arc::default(),
+            command_approvals: Arc::default(),
+            simulated: false,
             obs: OnceLock::new(),
             sessions: std::sync::Mutex::default(),
             usb_peers,
@@ -3688,6 +3734,41 @@ mod tests {
             *h.executor.executed.lock().unwrap(),
             [key(Key::KeyD), key(Key::KeyA)]
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_command_runs_only_once_approved_on_the_pc() {
+        let mut h = start(Transport::Usb, false).await;
+        let mut client = connected(&h).await;
+        let dir = tempfile::tempdir().unwrap();
+        let mark = dir.path().join("ran");
+        let command = padboard_actions::CommandAction {
+            program: "touch".into(),
+            args: vec![mark.display().to_string()],
+            cwd: None,
+            timeout_ms: None,
+        };
+        with_copy_bound_to(&h, Action::Command(command.clone()));
+        until_layout(&mut client).await;
+        send_msg(&mut client, &press("copy")).await;
+        let (_, _, outcome) = next_press(&mut h).await;
+        assert!(
+            matches!(&outcome, ActionOutcome::Error { code, .. } if code == "notApproved"),
+            "{outcome:?}"
+        );
+        let Message::Error(e) = recv_msg(&mut client).await else {
+            panic!("expected an error");
+        };
+        assert_eq!(e.code, ErrorCode::ActionFailed);
+        assert!(!mark.exists());
+
+        h.ctx.command_approvals.approve([&command]);
+        send_msg(&mut client, &press("copy")).await;
+        assert_eq!(next_press(&mut h).await.2, ActionOutcome::Ok);
+        assert!(mark.exists());
+        // Run by the desktop, never the executor.
+        assert!(h.executor.executed.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
