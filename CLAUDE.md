@@ -402,6 +402,16 @@ SM-T580, always measure in release builds.
   migrations, atomic writes, owner-only secrets, unreadable files moved aside)
   in Tauri's app config dir. The TLS private key is stored alone
   (`tls-key.pem`); the certificate is rebuilt from it at each launch.
+  **Actions from a newer version** (`padboard_actions::read_lenient`):
+  a button whose action this version cannot read whole (unknown kind,
+  command, field, or a value outside its bounds) becomes
+  `Action::Unsupported` for that button only, never a reason to move
+  `profiles.json` aside; it is stored wrapped (`{type: "unsupported",
+  params: {kind, raw}}`) and unwrapped by any version that reads `raw`
+  whole. Greyed out on the tablet, refused when pressed (code
+  `newerVersion`), never a multi action step; `e2e/compat`. This holds
+  only while the document `VERSION` is unchanged: new actions or
+  commands never bump it.
 - **Unauthenticated Wi-Fi clients are bounded**: connections before `hello`
   and connections in the pairing phase have separate caps and timeouts, so
   pairing attempts can never lock a paired tablet out.
