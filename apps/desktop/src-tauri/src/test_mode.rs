@@ -102,6 +102,12 @@ impl TestMode {
         self.dir.join("state.json")
     }
 
+    /// The application in front and the running programs (#39).
+    #[must_use]
+    pub fn foreground_file(&self) -> PathBuf {
+        self.dir.join("foreground.json")
+    }
+
     #[must_use]
     pub fn log_file(&self) -> PathBuf {
         self.dir.join("app.log")

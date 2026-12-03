@@ -420,6 +420,9 @@ pub enum ServerEvent {
     },
     /// A connection to the USB port was refused (`usb_peer`).
     UsbRefused(crate::usb_peer::UsbRefusal),
+    /// A profile shown because its application is in front (#39), or
+    /// `None`: back to the active profile.
+    AutoProfile(Option<crate::auto_profile::AutoProfileView>),
     /// A second screen stream started for this tablet's session.
     ScreenStarted {
         client_id: u64,

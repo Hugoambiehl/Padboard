@@ -16,7 +16,7 @@ use padboard_protocol::{ButtonIcon, ButtonView, Folder, Layout, Page, ProfileInf
 
 use crate::storage::{ConfigDir, Document};
 
-pub use model::{ActiveLook, Config, PageConfig, ProfileConfig, SecondaryGesture};
+pub use model::{ActiveLook, Config, PageConfig, ProfileApp, ProfileConfig, SecondaryGesture};
 pub use validate::EditError;
 
 impl Document for Config {
@@ -145,7 +145,18 @@ impl Config {
     /// invariants, there is none).
     #[must_use]
     pub fn active_layout(&self) -> ActiveLayout {
-        let Some(profile) = self.active_profile().or_else(|| self.profiles.first()) else {
+        self.layout_for(None)
+    }
+
+    /// The layout of `profile_id` when it exists (a profile brought
+    /// forward by its application, #39), else of the active profile.
+    #[must_use]
+    pub fn layout_for(&self, profile_id: Option<&str>) -> ActiveLayout {
+        let chosen = profile_id.and_then(|id| self.profiles.iter().find(|p| p.id == id));
+        let Some(profile) = chosen
+            .or_else(|| self.active_profile())
+            .or_else(|| self.profiles.first())
+        else {
             return ActiveLayout {
                 layout: Layout {
                     profile: ProfileInfo {
