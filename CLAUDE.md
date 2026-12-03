@@ -577,6 +577,23 @@ SM-T580, always measure in release builds.
   brought forward after a zero mouse move (an Alt tap opened menus), else
   started. Linux: applications raise themselves. Simulated test mode
   lists three fixed apps (`e2e/apps`); `--example apps` prints the list.
+- **Profiles following the application in front** (#39,
+  `auto_profile.rs`, decided by Hugo): `ProfileConfig.apps`
+  (`ProfileApp`: name, program file name, optional AUMID; written only
+  when set; `SetProfileApps`). A linked app coming to the front shows its
+  profile as an override (`EditorService::set_auto_profile`: never saved,
+  never undone, `Config::layout_for`); it stays when another window comes
+  forward, goes back when the app **closes** (running programs read every
+  2 s); a manual « Afficher sur la tablette » (`manual_choices`) wins until
+  the front changes. `padboard_actions::foreground`: Windows
+  `GetForegroundWindow` + AUMID + program, ToolHelp for running programs;
+  Linux X11 `_NET_ACTIVE_WINDOW` / `_NET_WM_PID` through `x11rb` (Xlib's
+  error handler is process-wide, GTK's); Wayland (GNOME) cannot know the
+  front: a profile shows while its program runs (`Tracking::Running`, the
+  last started wins), said in the dialog. Polled every 500 ms only while
+  some profile has apps. `Snapshot.auto_profile` (header chip « Sur la
+  tablette : … », the menu's tablet mark). Simulated test mode reads
+  `foreground.json` (`e2e/auto-profile`). Windows test plan section 34.
 - **Multi actions** (`server::perform`): steps run in order, a failed step
   stops the sequence ("step N: …" to the tablet), pauses up to 10 s, steps
   cannot be multi actions. A press starts its own task (the session keeps

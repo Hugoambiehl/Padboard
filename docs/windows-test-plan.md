@@ -3063,6 +3063,33 @@ long the list took.
 Afterwards: these buttons are in the test folder only, deleted with it
 in 31.5.
 
+## 34. 0.6: profiles that follow the application in front (#39)
+
+A profile may list applications; when one comes to the front, the
+tablet shows that profile, keeps it when another window comes forward,
+and goes back to the profile shown before when the application
+**closes**. A manual « Afficher sur la tablette » wins until the
+application in front changes. Same session as 31 to 33 (branch build in
+**system** test mode, tablet over USB); `app.log` logs every switch
+(*auto profile: …*).
+
+| Check | Do | Expect |
+|---|---|---|
+| Link | Create a profile « Calc »; profile menu → *Applications liées…* → *Application installée…* → Calculatrice | Listed as « Calculatrice » with its id (`Microsoft.WindowsCalculator_…!App`) or `calculatorapp.exe` |
+| Link a program | Same profile: *Programme en cours…* (Notepad open) → `notepad.exe`; then type `mspaint.exe`, *Ajouter* | Three applications listed; `profiles.json`: `apps` with `program` (and `aumid` for Calculatrice) |
+| Store app in front | Open Calculator | Within ~1 s the tablet shows « Calc »; the editor's header: « Sur la tablette : Calc (Calculatrice) »; the profile menu's tablet mark on « Calc » |
+| Alt-tab | Click the desktop, Explorer, a browser | The tablet stays on « Calc » |
+| Close | Close Calculator | Within ~2 s the tablet is back on the profile shown before; the header chip goes; `profiles.json` `activeProfileId` unchanged throughout |
+| Program in front | Notepad in front, then closed | Same: « Calc », then back |
+| Manual | Notepad in front (« Calc » shown); in the editor open the other profile, *Afficher sur la tablette* | The tablet shows it and keeps it while Notepad stays in front; click another window then Notepad again: « Calc » again |
+| Two apps | Link Paint to another profile; Notepad in front (« Calc »), then Paint | The tablet follows Paint's profile; closing Notepad changes nothing; closing Paint goes back to the profile shown before Notepad |
+| Elevated | Run Notepad as administrator, bring it to the front | Note whether it switches (Padboard reads the program of an elevated window with limited rights: expected to work) |
+| Game | If a game is installed: link its `.exe` (typed, e.g. `eurotrucks2.exe`), start it from Steam, full screen | Its profile shows; back when the game quits |
+| CPU | Task Manager while nothing is linked, then with links | Padboard's CPU unchanged at rest (the list is read every 0.5 s only while a profile has applications) |
+
+Afterwards: these profiles are in the test folder only, deleted with it
+in 31.5.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.

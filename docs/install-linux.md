@@ -135,6 +135,12 @@ command, which cuts the USB connection (and the other tools' devices).
 - **Volume and microphone** go through PulseAudio or PipeWire
   (`pipewire-pulse`, the default on recent Ubuntu and Debian).
 - **Lock** uses `loginctl lock-session`.
+- **Profiles that follow an application** (profile menu → *Applications
+  liées…*): on an X11 session the tablet follows the window in front. On
+  Wayland (GNOME's default) no application may know which window is in
+  front: the profile shows while its program runs, and goes back when
+  it closes. A Flatpak application runs inside its sandbox: type its
+  program's name, as `ps` shows it.
 - **OBS Studio**: *Tools* → *WebSocket Server Settings* → *Enable WebSocket
   server*, then copy the port and password into *Connections* → *OBS Studio*.
 - The configuration and the log of the last launch (`padboard.log`, the
