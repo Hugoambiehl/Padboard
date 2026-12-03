@@ -73,7 +73,8 @@
       "unavailable": "Fonction système indisponible",
       "failed": "Échec de l’action",
       "newerVersion": "Action d’une version plus récente de Padboard",
-      "notApproved": "Commande pas encore approuvée sur le PC"
+      "notApproved": "Commande pas encore approuvée sur le PC",
+      "httpStatus": "La requête a répondu {status}"
     },
     "gestures": {
       "longPress": "appui long",

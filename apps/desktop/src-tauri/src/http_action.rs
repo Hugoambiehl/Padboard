@@ -75,7 +75,7 @@ pub async fn send(action: &HttpAction, secrets: &Secrets) -> Result<(), ActionEr
     if status.is_success() {
         Ok(())
     } else {
-        Err(ActionError::Failed(format!("{shown} answered {status}")))
+        Err(ActionError::HttpStatus(status.to_string()))
     }
 }
 
@@ -179,10 +179,13 @@ mod tests {
             timeout_ms: None,
         };
         let err = send(&action, &secrets).await.unwrap_err();
-        assert!(err.to_string().contains("401"), "{err}");
         assert!(
-            !err.to_string().contains("abc"),
-            "the query is not shown: {err}"
+            matches!(&err, ActionError::HttpStatus(s) if s == "401 Unauthorized"),
+            "{err}"
+        );
+        assert!(
+            !err.to_string().contains("127.0.0.1") && !err.to_string().contains("abc"),
+            "the address is not shown: {err}"
         );
 
         let missing = HttpAction {

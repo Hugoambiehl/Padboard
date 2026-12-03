@@ -73,7 +73,8 @@
       "unavailable": "System feature unavailable",
       "failed": "Action failed",
       "newerVersion": "Action from a newer version of Padboard",
-      "notApproved": "Command not approved on the PC yet"
+      "notApproved": "Command not approved on the PC yet",
+      "httpStatus": "The request answered {status}"
     },
     "gestures": {
       "longPress": "long press",

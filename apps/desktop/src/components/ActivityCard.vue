@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import { outcomeError } from "../editor/outcomeText";
 import { Activity, CircleCheck, CircleX } from "lucide-vue-next";
 import BaseCard from "./BaseCard.vue";
 import type { ActivityEntry } from "../types/status";
@@ -38,7 +39,7 @@ const { t, d } = useI18n();
           :title="a.outcome.detail"
         >
           <CircleX :size="15" aria-hidden="true" />
-          {{ t(`activity.errors.${a.outcome.code}`) }}
+          {{ outcomeError(t, a.outcome) }}
         </span>
       </li>
     </ol>

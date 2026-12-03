@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { outcomeError } from "../../editor/outcomeText";
 import { Play, Plus, X } from "lucide-vue-next";
 import ActionForm from "./ActionForm.vue";
 import { useEditor } from "../../composables/useEditor";
@@ -63,7 +64,7 @@ async function runTest(gesture: SecondaryGesture) {
       tests.value[gesture] = "ok";
     } else {
       tests.value[gesture] = "error";
-      testErrors.value[gesture] = t(`activity.errors.${outcome.code}`);
+      testErrors.value[gesture] = outcomeError(t, outcome);
     }
   } catch (e) {
     tests.value[gesture] = "error";
