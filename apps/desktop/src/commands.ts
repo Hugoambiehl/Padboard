@@ -50,6 +50,16 @@ export const pendingCommands = (buttonId: string) =>
 /** Approves the commands of a button as they are now in the configuration. */
 export const approveCommands = (buttonId: string) =>
   invoke<number>("approve_commands", { buttonId });
+
+/** An installed application (#47): its `open` target and its icon. */
+export interface InstalledApp {
+  name: string;
+  target: string;
+  /** A `data:` URL, for the picker only. */
+  icon?: string;
+}
+/** The PC's installed applications, sorted by name. */
+export const installedApps = () => invoke<InstalledApp[]>("installed_apps");
 /** Runs a button's action on this PC; `gesture`: its long press or double tap. */
 export const testButton = (buttonId: string, gesture?: SecondaryGesture) =>
   invoke<ActionOutcome>("test_button", { buttonId, gesture: gesture ?? null });

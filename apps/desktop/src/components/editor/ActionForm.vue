@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { open as pickPath } from "@tauri-apps/plugin-dialog";
 import { AppWindow, ChevronDown, ChevronUp, FileText, FolderOpen, Plus, X } from "lucide-vue-next";
@@ -8,13 +8,15 @@ import DraftInput from "./DraftInput.vue";
 import ObsNamePicker from "./ObsNamePicker.vue";
 import HttpForm from "./HttpForm.vue";
 import CommandForm from "./CommandForm.vue";
+import AppPicker from "./AppPicker.vue";
 import { isWindows } from "../../editor/keys";
 import { useEditor } from "../../composables/useEditor";
 import { useObs } from "../../composables/useObs";
 import { useLibrary } from "../../composables/useLibrary";
 import { screenNote } from "../../editor/screenSupport";
 import { defaultAction, ACTION_KINDS, type ActionKind } from "../../editor/actionDefaults";
-import { appSuggestion } from "../../editor/appSuggestion";
+import { appIcon, appSuggestion } from "../../editor/appSuggestion";
+import type { InstalledApp } from "../../commands";
 import type { Action, MultiStep } from "../../generated/types";
 
 // Edits one action; recursive for the steps of a multi action (which cannot
@@ -109,9 +111,19 @@ async function browse(directory: boolean) {
   if (typeof path === "string") params({ target: path });
 }
 
-/** "Application…": programs only (Windows: .exe and shortcuts; Linux:
- *  .desktop entries, or any file for a program without one). */
+/** "Application…": the installed applications (#47). */
+const pickingApp = ref(false);
+function pickApp(app: InstalledApp) {
+  pickingApp.value = false;
+  params({ target: app.target });
+  emit("suggest", { label: app.name, icon: appIcon(app.name) });
+}
+
+/** "Parcourir…" in the picker: programs only (Windows: .exe and
+ *  shortcuts; Linux: .desktop entries, or any file for a program without
+ *  one). */
 async function browseApp() {
+  pickingApp.value = false;
   const path = await pickPath({
     title: t("actions.form.pickAppTitle"),
     multiple: false,
@@ -271,7 +283,7 @@ function delay(event: Event): number {
       </label>
       <p class="text-xs text-muted-2" data-open-hint>{{ t("actions.form.openHint") }}</p>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="small" data-pick-app @click="browseApp">
+        <button type="button" class="small" data-pick-app @click="pickingApp = true">
           <AppWindow :size="14" aria-hidden="true" />{{ t("actions.form.pickApp") }}
         </button>
         <button type="button" class="small" @click="browse(false)">
@@ -281,6 +293,25 @@ function delay(event: Event): number {
           <FolderOpen :size="14" aria-hidden="true" />{{ t("actions.form.pickFolder") }}
         </button>
       </div>
+      <label v-if="isWindows" class="flex items-start gap-2 text-sm text-fg">
+        <input
+          type="checkbox"
+          class="mt-0.5 accent-accent"
+          data-field="activate"
+          :checked="action.params.activate ?? false"
+          @change="params({ activate: ($event.target as HTMLInputElement).checked || undefined })"
+        />
+        <span class="flex flex-col gap-0.5">
+          {{ t("actions.form.activate") }}
+          <span class="text-xs text-muted-2">{{ t("actions.form.activateHint") }}</span>
+        </span>
+      </label>
+      <AppPicker
+        v-if="pickingApp"
+        @pick="pickApp"
+        @browse="browseApp"
+        @close="pickingApp = false"
+      />
     </template>
 
     <HttpForm

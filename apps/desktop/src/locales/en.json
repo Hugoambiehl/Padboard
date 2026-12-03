@@ -624,6 +624,16 @@
       "appFilter": "Programs and shortcuts",
       "appFilterLinux": "Applications",
       "allFiles": "All files",
+      "apps": {
+        "title": "Choose an application",
+        "search": "Search for an application",
+        "none": "No application found.",
+        "failed": "Cannot read this PC’s applications. “Browse…” lets you pick the program.",
+        "notListed": "Not in the list?",
+        "browse": "Browse…"
+      },
+      "activate": "If it is already open, bring it to the front",
+      "activateHint": "Instead of opening a second one. If its window is not found, it is started as usual.",
       "navTo": {
         "page": "Go to a page",
         "folder": "Open a folder",

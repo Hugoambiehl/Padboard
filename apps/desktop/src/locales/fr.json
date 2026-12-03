@@ -624,6 +624,16 @@
       "appFilter": "Programmes et raccourcis",
       "appFilterLinux": "Applications",
       "allFiles": "Tous les fichiers",
+      "apps": {
+        "title": "Choisir une application",
+        "search": "Rechercher une application",
+        "none": "Aucune application trouvée.",
+        "failed": "Impossible de lire la liste des applications de ce PC. « Parcourir… » permet de choisir le programme.",
+        "notListed": "Pas dans la liste ?",
+        "browse": "Parcourir…"
+      },
+      "activate": "Si elle est déjà ouverte, l’afficher au premier plan",
+      "activateHint": "Au lieu d’en ouvrir une deuxième. Si sa fenêtre n’est pas trouvée, elle est lancée normalement.",
       "navTo": {
         "page": "Aller à une page",
         "folder": "Ouvrir un dossier",
