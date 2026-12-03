@@ -3,7 +3,7 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.6.0-rc.1 (2026-12-03)
+## 0.6.0-rc.2 (2026-12-03)
 
 **Button gestures.** A button can run another action when it is held (half a second) or tapped twice. A keyboard shortcut can also stay down for as long as the button is held: push to talk, a horn in a game.
 
@@ -43,10 +43,14 @@ Update the PC first, then the tablet from the PC.
 - **packs**: Hold programs opened by a pack until approved on the PC
 - **packs**: Export and import profiles and pages as pack files
 - **editor**: Import and export packs
+- **packs**: Give the Project Aeternum pack its real shortcuts
 
 ### Fixes
 
 - **editor**: Say the OBS mute action mutes an input's sound
+- **http**: Show the status a failed request answered
+- **profiles**: List only programs with a window, with a search
+- **editor**: Keep the page from scrolling as a whole
 
 ## 0.5.0 (2026-12-02)
 
