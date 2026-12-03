@@ -76,6 +76,24 @@ to the tablet
   uses that channel (it attaches and detaches the screen through Windows'
   display settings) and can remove the driver.
 
+**Commands and HTTP requests (from Padboard 0.6).** A button may run a
+program with its arguments, or send an HTTP request:
+
+- A command starts **without a shell** (no quoting, variables or `;`:
+  each argument is passed as it is) and runs **only once approved on the
+  PC**: the editor shows the commands of a button that are not approved
+  yet, and the user approves them there. What is approved is a
+  fingerprint of the program, its arguments and its folder, kept in an
+  owner-only file; any change needs a new approval, so a command written
+  into the configuration by another program, or brought by an imported
+  profile, runs nothing until approved. A tablet can only press the
+  buttons the PC configured. A command's output goes to Padboard's log,
+  never to the tablet.
+- Secret header values (a token) are kept apart from the profiles, in
+  an owner-only file, sent once by the editor and never shown again;
+  they are not logged, and the log shows a request's address without its
+  query string.
+
 **Wi-Fi connection** (off until the user turns it on).
 
 - TLS on port 47322, with a self-signed certificate. The tablet pins the
@@ -95,7 +113,7 @@ to the tablet
 a web page open on the PC cannot drive Padboard.
 
 **On the PC.** The configuration files that hold secrets (TLS key, tokens,
-OBS password) are readable by their owner only. On Linux, keyboard
+OBS password, HTTP header secrets, approved commands) are readable by their owner only. On Linux, keyboard
 shortcuts go through `/dev/uinput`. The documented udev rule gives access to
 the user of the active local session only, but then any program in that
 session can create a virtual keyboard, as on X11
