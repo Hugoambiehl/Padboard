@@ -1,375 +1,940 @@
 {
   "padboardPack": 1,
   "name": "Project Aeternum",
-  "description": "Les overlays F1 de Project Aeternum, pilotés par des touches F13 à F24 qui ne sont sur aucun clavier : un bouton par overlay, tout masquer, tout afficher, les profils et les pages du classement.",
-  "setup": "Dans Aeternum, associe ces raccourcis (clique sur le champ du raccourci, puis appuie sur le bouton de la tablette) :\n• Overlays 1 à 8 : F13 à F20\n• Tout masquer : F21 · Tout afficher : F22\n• Classement, page précédente : F23 · page suivante : F24\n• Profils 1 à 3 : Ctrl + F13 à Ctrl + F15\nRenomme ensuite les boutons comme tes overlays. Aeternum n'a pas d'API : les boutons ne montrent pas si un overlay est affiché.",
+  "description": "Les 35 raccourcis des overlays F1 de Project Aeternum, rangés en quatre pages : classement et essentiels, écarts et secteurs, voiture et pilote, piste et météo. Ils utilisent F13 à F24, seules ou avec Ctrl ou Maj : des touches qui ne sont sur aucun clavier.",
+  "setup": "Aeternum n'a aucun raccourci par défaut (« Not set ») : enregistre-les une fois dans ses General Settings. Pour chaque raccourci : clique sur « Set », appuie sur le bouton du même nom sur la tablette, puis clique sur « Save ».\n« Pause Hotkeys » désactive les autres raccourcis d'Aeternum : si les boutons ne font plus rien, vérifie dans Aeternum qu'ils ne sont pas en pause.\nAeternum n'a pas d'API : les boutons ne montrent pas si un overlay est affiché.\n\nTouches de chaque raccourci :\n• F13 : Toggle All Overlays\n• F14 : Pause Hotkeys\n• F15 : Leaderboard – Initials\n• F16 : Leaderboard – Full Names\n• F17 : Gap Ahead/Behind\n• F18 : Delta\n• F19 : Fastest Lap\n• F20 : Driver Information\n• F21 : Tyre Life\n• F22 : Track Map – Sectors\n• F23 : Weather\n• F24 : Race Director\n• Ctrl + F13 : Sector – Current Car\n• Ctrl + F14 : Sector – Multi (2-4 Cars)\n• Ctrl + F15 : Fastest Sectors\n• Ctrl + F16 : Fastest Sector Notification\n• Ctrl + F17 : Laptime Graph\n• Ctrl + F18 : Race Winner\n• Ctrl + F19 : Radio\n• Ctrl + F20 : Driver Incident\n• Ctrl + F21 : Halo\n• Ctrl + F22 : Live Speed\n• Ctrl + F23 : Teammate\n• Ctrl + F24 : Pit Lane\n• Maj + F13 : ERS Battery Level\n• Maj + F14 : Car Status\n• Maj + F15 : Vertical Weather\n• Maj + F16 : Commentator\n• Maj + F17 : Eliminated Drivers (Qualifying)\n• Maj + F18 : Proximity Radar\n• Maj + F19 : Turns\n• Maj + F20 : Reaction Time\n• Maj + F21 : Timer\n• Maj + F22 : Track Map – Marshals\n• Maj + F23 : Driver Inputs",
   "author": "Padboard",
-  "kind": "page",
-  "grid": {
-    "cols": 5,
-    "rows": 3
-  },
-  "page": {
-    "id": "aeternum-page",
-    "name": "Aeternum",
-    "buttons": [
+  "kind": "profile",
+  "profile": {
+    "id": "aeternum",
+    "name": "Project Aeternum",
+    "grid": {
+      "cols": 5,
+      "rows": 3
+    },
+    "pages": [
       {
-        "id": "aeternum-overlay-1",
-        "row": 0,
-        "col": 0,
-        "label": "Overlay 1",
-        "subtitle": "F13",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F13"
-            ]
+        "id": "aeternum-essentials",
+        "name": "Classement et essentiels",
+        "buttons": [
+          {
+            "id": "aeternum-toggle-all-overlays",
+            "row": 0,
+            "col": 0,
+            "label": "Toggle All Overlays",
+            "subtitle": "F13",
+            "icon": {
+              "name": "Layers",
+              "paths": [
+                "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+                "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+                "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F13"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-pause-hotkeys",
+            "row": 0,
+            "col": 1,
+            "label": "Pause Hotkeys",
+            "subtitle": "F14 · coupe les autres raccourcis",
+            "icon": {
+              "name": "KeyboardOff",
+              "paths": [
+                "M 20 4 A2 2 0 0 1 22 6",
+                "M 22 6 L 22 16.41",
+                "M 7 16 L 16 16",
+                "M 9.69 4 L 20 4",
+                "M14 8h.01",
+                "M18 8h.01",
+                "m2 2 20 20",
+                "M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2",
+                "M6 8h.01",
+                "M8 12h.01"
+              ]
+            },
+            "color": "red",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F14"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-leaderboard-initials",
+            "row": 0,
+            "col": 2,
+            "label": "Leaderboard – Initials",
+            "subtitle": "F15",
+            "icon": {
+              "name": "ListOrdered",
+              "paths": [
+                "M11 5h10",
+                "M11 12h10",
+                "M11 19h10",
+                "M4 4h1v5",
+                "M4 9h2",
+                "M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F15"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-leaderboard-full-names",
+            "row": 0,
+            "col": 3,
+            "label": "Leaderboard – Full Names",
+            "subtitle": "F16",
+            "icon": {
+              "name": "List",
+              "paths": [
+                "M3 5h.01",
+                "M3 12h.01",
+                "M3 19h.01",
+                "M8 5h13",
+                "M8 12h13",
+                "M8 19h13"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F16"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-fastest-lap",
+            "row": 0,
+            "col": 4,
+            "label": "Fastest Lap",
+            "subtitle": "F19",
+            "icon": {
+              "name": "Timer",
+              "paths": [
+                "M10 2L14 2",
+                "M12 14L15 11",
+                "M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F19"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-race-winner",
+            "row": 1,
+            "col": 0,
+            "label": "Race Winner",
+            "subtitle": "Ctrl + F18",
+            "icon": {
+              "name": "Trophy",
+              "paths": [
+                "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2",
+                "M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2",
+                "M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3",
+                "M4 22h16",
+                "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
+                "M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F18"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-race-director",
+            "row": 1,
+            "col": 1,
+            "label": "Race Director",
+            "subtitle": "F24",
+            "icon": {
+              "name": "Flag",
+              "paths": [
+                "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F24"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-radio",
+            "row": 1,
+            "col": 2,
+            "label": "Radio",
+            "subtitle": "Ctrl + F19",
+            "icon": {
+              "name": "Radio",
+              "paths": [
+                "M16.247 7.761a6 6 0 0 1 0 8.478",
+                "M19.075 4.933a10 10 0 0 1 0 14.134",
+                "M4.925 19.067a10 10 0 0 1 0-14.134",
+                "M7.753 16.239a6 6 0 0 1 0-8.478",
+                "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F19"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-driver-incident",
+            "row": 1,
+            "col": 3,
+            "label": "Driver Incident",
+            "subtitle": "Ctrl + F20",
+            "icon": {
+              "name": "TriangleAlert",
+              "paths": [
+                "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+                "M12 9v4",
+                "M12 17h.01"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F20"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-eliminated-drivers-qualifying",
+            "row": 1,
+            "col": 4,
+            "label": "Eliminated Drivers (Qualifying)",
+            "subtitle": "Maj + F17",
+            "icon": {
+              "name": "UserX",
+              "paths": [
+                "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+                "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+                "M17 8L22 13",
+                "M22 8L17 13"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F17"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-commentator",
+            "row": 2,
+            "col": 0,
+            "label": "Commentator",
+            "subtitle": "Maj + F16",
+            "icon": {
+              "name": "Mic",
+              "paths": [
+                "M12 19v3",
+                "M19 10v2a7 7 0 0 1-14 0v-2",
+                "M12 2H12A3 3 0 0 1 15 5V12A3 3 0 0 1 12 15H12A3 3 0 0 1 9 12V5A3 3 0 0 1 12 2z"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F16"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-timer",
+            "row": 2,
+            "col": 1,
+            "label": "Timer",
+            "subtitle": "Maj + F21",
+            "icon": {
+              "name": "Hourglass",
+              "paths": [
+                "M5 22h14",
+                "M5 2h14",
+                "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22",
+                "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F21"
+                ]
+              }
+            }
           }
-        }
+        ]
       },
       {
-        "id": "aeternum-overlay-2",
-        "row": 0,
-        "col": 1,
-        "label": "Overlay 2",
-        "subtitle": "F14",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F14"
-            ]
+        "id": "aeternum-gaps",
+        "name": "Écarts et secteurs",
+        "buttons": [
+          {
+            "id": "aeternum-gap-ahead-behind",
+            "row": 0,
+            "col": 0,
+            "label": "Gap Ahead/Behind",
+            "subtitle": "F17",
+            "icon": {
+              "name": "ArrowUpDown",
+              "paths": [
+                "m21 16-4 4-4-4",
+                "M17 20V4",
+                "m3 8 4-4 4 4",
+                "M7 4v16"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F17"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-delta",
+            "row": 0,
+            "col": 1,
+            "label": "Delta",
+            "subtitle": "F18",
+            "icon": {
+              "name": "Triangle",
+              "paths": [
+                "M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F18"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-teammate",
+            "row": 0,
+            "col": 2,
+            "label": "Teammate",
+            "subtitle": "Ctrl + F23",
+            "icon": {
+              "name": "Users",
+              "paths": [
+                "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+                "M16 3.128a4 4 0 0 1 0 7.744",
+                "M22 21v-2a4 4 0 0 0-3-3.87",
+                "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F23"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-laptime-graph",
+            "row": 0,
+            "col": 3,
+            "label": "Laptime Graph",
+            "subtitle": "Ctrl + F17",
+            "icon": {
+              "name": "ChartLine",
+              "paths": [
+                "M3 3v16a2 2 0 0 0 2 2h16",
+                "m19 9-5 5-4-4-3 3"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F17"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-reaction-time",
+            "row": 0,
+            "col": 4,
+            "label": "Reaction Time",
+            "subtitle": "Maj + F20",
+            "icon": {
+              "name": "TimerReset",
+              "paths": [
+                "M10 2h4",
+                "M12 14v-4",
+                "M4 13a8 8 0 0 1 8-7 8 8 0 1 1-5.3 14L4 17.6",
+                "M9 17H4v5"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F20"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-sector-current-car",
+            "row": 1,
+            "col": 0,
+            "label": "Sector – Current Car",
+            "subtitle": "Ctrl + F13",
+            "icon": {
+              "name": "CarFront",
+              "paths": [
+                "m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8",
+                "M7 14h.01",
+                "M17 14h.01",
+                "M5 10H19A2 2 0 0 1 21 12V16A2 2 0 0 1 19 18H5A2 2 0 0 1 3 16V12A2 2 0 0 1 5 10z",
+                "M5 18v2",
+                "M19 18v2"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F13"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-sector-multi-2-4-cars",
+            "row": 1,
+            "col": 1,
+            "label": "Sector – Multi (2-4 Cars)",
+            "subtitle": "Ctrl + F14",
+            "icon": {
+              "name": "Columns3",
+              "paths": [
+                "M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3z",
+                "M9 3v18",
+                "M15 3v18"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F14"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-fastest-sectors",
+            "row": 1,
+            "col": 2,
+            "label": "Fastest Sectors",
+            "subtitle": "Ctrl + F15",
+            "icon": {
+              "name": "Zap",
+              "paths": [
+                "M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F15"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-fastest-sector-notification",
+            "row": 1,
+            "col": 3,
+            "label": "Fastest Sector Notification",
+            "subtitle": "Ctrl + F16",
+            "icon": {
+              "name": "BellRing",
+              "paths": [
+                "M10.268 21a2 2 0 0 0 3.464 0",
+                "M22 8c0-2.3-.8-4.3-2-6",
+                "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+                "M4 2C2.8 3.7 2 5.7 2 8"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F16"
+                ]
+              }
+            }
           }
-        }
+        ]
       },
       {
-        "id": "aeternum-overlay-3",
-        "row": 0,
-        "col": 2,
-        "label": "Overlay 3",
-        "subtitle": "F15",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F15"
-            ]
+        "id": "aeternum-car",
+        "name": "Voiture et pilote",
+        "buttons": [
+          {
+            "id": "aeternum-driver-information",
+            "row": 0,
+            "col": 0,
+            "label": "Driver Information",
+            "subtitle": "F20",
+            "icon": {
+              "name": "IdCard",
+              "paths": [
+                "M13 19a4 4 0 00-8 0",
+                "M16 10h2",
+                "M16 14h2",
+                "M6 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+                "M4 5H20A2 2 0 0 1 22 7V17A2 2 0 0 1 20 19H4A2 2 0 0 1 2 17V7A2 2 0 0 1 4 5z"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F20"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-driver-inputs",
+            "row": 0,
+            "col": 1,
+            "label": "Driver Inputs",
+            "subtitle": "Maj + F23",
+            "icon": {
+              "name": "Gamepad2",
+              "paths": [
+                "M6 11L10 11",
+                "M8 9L8 13",
+                "M15 12L15.01 12",
+                "M18 10L18.01 10",
+                "M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F23"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-live-speed",
+            "row": 0,
+            "col": 2,
+            "label": "Live Speed",
+            "subtitle": "Ctrl + F22",
+            "icon": {
+              "name": "Gauge",
+              "paths": [
+                "m12 14 4-4",
+                "M3.34 19a10 10 0 1 1 17.32 0"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F22"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-halo",
+            "row": 0,
+            "col": 3,
+            "label": "Halo",
+            "subtitle": "Ctrl + F21",
+            "icon": {
+              "name": "Video",
+              "paths": [
+                "m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5",
+                "M4 6H14A2 2 0 0 1 16 8V16A2 2 0 0 1 14 18H4A2 2 0 0 1 2 16V8A2 2 0 0 1 4 6z"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F21"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-proximity-radar",
+            "row": 0,
+            "col": 4,
+            "label": "Proximity Radar",
+            "subtitle": "Maj + F18",
+            "icon": {
+              "name": "Radar",
+              "paths": [
+                "M19.07 4.93A10 10 0 0 0 6.99 3.34",
+                "M4 6h.01",
+                "M2.29 9.62A10 10 0 1 0 21.31 8.35",
+                "M16.24 7.76A6 6 0 1 0 8.23 16.67",
+                "M12 18h.01",
+                "M17.99 11.66A6 6 0 0 1 15.77 16.67",
+                "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z",
+                "m13.41 10.59 5.66-5.66"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F18"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-tyre-life",
+            "row": 1,
+            "col": 0,
+            "label": "Tyre Life",
+            "subtitle": "F21",
+            "icon": {
+              "name": "LifeBuoy",
+              "paths": [
+                "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z",
+                "m4.93 4.93 4.24 4.24",
+                "m14.83 9.17 4.24-4.24",
+                "m14.83 14.83 4.24 4.24",
+                "m9.17 14.83-4.24 4.24",
+                "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F21"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-ers-battery-level",
+            "row": 1,
+            "col": 1,
+            "label": "ERS Battery Level",
+            "subtitle": "Maj + F13",
+            "icon": {
+              "name": "BatteryCharging",
+              "paths": [
+                "m11 7-3 5h4l-3 5",
+                "M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935",
+                "M22 14v-4",
+                "M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F13"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-car-status",
+            "row": 1,
+            "col": 2,
+            "label": "Car Status",
+            "subtitle": "Maj + F14",
+            "icon": {
+              "name": "Wrench",
+              "paths": [
+                "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F14"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-pit-lane",
+            "row": 1,
+            "col": 3,
+            "label": "Pit Lane",
+            "subtitle": "Ctrl + F24",
+            "icon": {
+              "name": "Fuel",
+              "paths": [
+                "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5",
+                "M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16",
+                "M2 21h13",
+                "M3 9h11"
+              ]
+            },
+            "color": "teal",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ControlLeft",
+                  "F24"
+                ]
+              }
+            }
           }
-        }
+        ]
       },
       {
-        "id": "aeternum-overlay-4",
-        "row": 0,
-        "col": 3,
-        "label": "Overlay 4",
-        "subtitle": "F16",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F16"
-            ]
+        "id": "aeternum-track",
+        "name": "Piste et météo",
+        "buttons": [
+          {
+            "id": "aeternum-track-map-sectors",
+            "row": 0,
+            "col": 0,
+            "label": "Track Map – Sectors",
+            "subtitle": "F22",
+            "icon": {
+              "name": "Map",
+              "paths": [
+                "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z",
+                "M15 5.764v15",
+                "M9 3.236v15"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F22"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-track-map-marshals",
+            "row": 0,
+            "col": 1,
+            "label": "Track Map – Marshals",
+            "subtitle": "Maj + F22",
+            "icon": {
+              "name": "MapPinned",
+              "paths": [
+                "M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 01-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0112 0",
+                "M4.474 15h-.197a1 1 0 00-.969.753l-1.097 4.35a1.5 1.5 0 001.444 1.898L20.344 22a1.5 1.5 0 001.446-1.897l-1.098-4.35a1 1 0 00-.969-.753h-.197",
+                "M10 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F22"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-turns",
+            "row": 0,
+            "col": 2,
+            "label": "Turns",
+            "subtitle": "Maj + F19",
+            "icon": {
+              "name": "Route",
+              "paths": [
+                "M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15",
+                "M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+                "M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F19"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-weather",
+            "row": 1,
+            "col": 0,
+            "label": "Weather",
+            "subtitle": "F23",
+            "icon": {
+              "name": "CloudSun",
+              "paths": [
+                "M12 2v2",
+                "m4.93 4.93 1.41 1.41",
+                "M20 12h2",
+                "m19.07 4.93-1.41 1.41",
+                "M15.947 12.65a4 4 0 0 0-5.925-4.128",
+                "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "F23"
+                ]
+              }
+            }
+          },
+          {
+            "id": "aeternum-vertical-weather",
+            "row": 1,
+            "col": 1,
+            "label": "Vertical Weather",
+            "subtitle": "Maj + F15",
+            "icon": {
+              "name": "CloudRainWind",
+              "paths": [
+                "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+                "m9.2 22 3-7",
+                "m9 13-3 7",
+                "m17 13-3 7"
+              ]
+            },
+            "color": "blue",
+            "action": {
+              "type": "hotkey",
+              "params": {
+                "keys": [
+                  "ShiftLeft",
+                  "F15"
+                ]
+              }
+            }
           }
-        }
-      },
-      {
-        "id": "aeternum-hide",
-        "row": 0,
-        "col": 4,
-        "label": "Tout masquer",
-        "subtitle": "F21",
-        "icon": {
-          "name": "EyeOff",
-          "paths": [
-            "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
-            "M14.084 14.158a3 3 0 0 1-4.242-4.242",
-            "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
-            "m2 2 20 20"
-          ]
-        },
-        "color": "grey",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F21"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-overlay-5",
-        "row": 1,
-        "col": 0,
-        "label": "Overlay 5",
-        "subtitle": "F17",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F17"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-overlay-6",
-        "row": 1,
-        "col": 1,
-        "label": "Overlay 6",
-        "subtitle": "F18",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F18"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-overlay-7",
-        "row": 1,
-        "col": 2,
-        "label": "Overlay 7",
-        "subtitle": "F19",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F19"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-overlay-8",
-        "row": 1,
-        "col": 3,
-        "label": "Overlay 8",
-        "subtitle": "F20",
-        "icon": {
-          "name": "Layers",
-          "paths": [
-            "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-            "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-            "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
-          ]
-        },
-        "color": "violet",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F20"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-show",
-        "row": 1,
-        "col": 4,
-        "label": "Tout afficher",
-        "subtitle": "F22",
-        "icon": {
-          "name": "Eye",
-          "paths": [
-            "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
-            "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"
-          ]
-        },
-        "color": "teal",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F22"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-profile-1",
-        "row": 2,
-        "col": 0,
-        "label": "Profil 1",
-        "subtitle": "Ctrl + F13",
-        "icon": {
-          "name": "User",
-          "paths": [
-            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
-            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
-          ]
-        },
-        "color": "blue",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "ControlLeft",
-              "F13"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-profile-2",
-        "row": 2,
-        "col": 1,
-        "label": "Profil 2",
-        "subtitle": "Ctrl + F14",
-        "icon": {
-          "name": "User",
-          "paths": [
-            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
-            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
-          ]
-        },
-        "color": "blue",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "ControlLeft",
-              "F14"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-profile-3",
-        "row": 2,
-        "col": 2,
-        "label": "Profil 3",
-        "subtitle": "Ctrl + F15",
-        "icon": {
-          "name": "User",
-          "paths": [
-            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
-            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
-          ]
-        },
-        "color": "blue",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "ControlLeft",
-              "F15"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-board-prev",
-        "row": 2,
-        "col": 3,
-        "label": "Classement ‹",
-        "subtitle": "F23",
-        "icon": {
-          "name": "ChevronLeft",
-          "paths": [
-            "m15 18-6-6 6-6"
-          ]
-        },
-        "color": "orange",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F23"
-            ]
-          }
-        }
-      },
-      {
-        "id": "aeternum-board-next",
-        "row": 2,
-        "col": 4,
-        "label": "Classement ›",
-        "subtitle": "F24",
-        "icon": {
-          "name": "ChevronRight",
-          "paths": [
-            "m9 18 6-6-6-6"
-          ]
-        },
-        "color": "orange",
-        "action": {
-          "type": "hotkey",
-          "params": {
-            "keys": [
-              "F24"
-            ]
-          }
-        }
+        ]
       }
-    ]
-  },
-  "folders": []
+    ],
+    "folders": []
+  }
 }
