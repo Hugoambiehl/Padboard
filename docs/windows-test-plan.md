@@ -3298,6 +3298,38 @@ Afterwards: « Calc » and the test profiles deleted as in 31.5,
 « Project Aeternum » kept if wanted; the tablet back on your profile
 over USB.
 
+### 36 results, 0.6.0-rc.3 (2026-12-04, remote)
+
+Run by Claude alone from 13:13 to 13:22, one LG, Bitdefender active.
+The installer was downloaded with `gh release download v0.6.0-rc.3`
+into `D:\padboard-063` and checked with `sha256sum -c SHA256SUMS`
+(`3e5cdde3…`). The wizard was driven with Windows-MCP, Calculator was
+closed with `WM_CLOSE` on its window (as its ×), and the tablet was
+checked by `adb exec-out screencap`. Evidence: `D:\padboard-063`.
+Deviation: « Calc » and two « Project Aeternum » copies were created in
+Hugo's real configuration (deleted afterwards, `profiles.json` back to
+its profiles); tests must use test mode only, the Windows session now
+stops and asks instead.
+Result: **OK**, three small remarks, no regression.
+
+| Check | Result |
+|---|---|
+| Install | **OK**. No directory page; « Déjà installé » with the default « Désinstaller avant d'installer »; « Padboard est en cours d'exécution » → OK closed rc.2; no alert, Bitdefender's folders unchanged. `profiles.json` same SHA-256 before and after, `Run` value unchanged (`--hidden`), *À propos* 0.6.0-rc.3, start with the session still on. *Mettre à jour vers 0.6.0-rc.3*: `versionCode=60003` within 5 s, « Version 0.6.0-rc.3 installée. », kiosk mode and device owner kept, the tablet back on Hugrill over USB. Launch log: *secret values no button refers to any more dropped* `dropped=1` (the HTTP test's secret of section 32, its profile deleted: expected) |
+| Close (34) | **OK**. « Calc » linked to Calculatrice (`Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`). Calculator in front → *shown for the application in front* `profile=Calc` 0.26 s later, tablet on « Calc »; closed → *the application closed* `program=calculatorapp.exe` then *back to the active profile* 0.79 s after the close, tablet on Hugrill, no header chip |
+| Close, Settings open | **OK**. Settings (`SystemSettings`, same frame process) open the whole time: second round back 0.44 s after the close, Settings still running. Settings brought to the front afterwards: no log line, the tablet stays on Hugrill |
+| Running programs | **OK**. With Notepad, Settings and Realtek Audio Console open: `claude.exe`, `notepad.exe`, `rtkuwp.exe`, `systemsettings.exe`, `windowsterminal.exe`; none of `padboard-desktop`, `textinputhost`, `applicationframehost`, `shellexperiencehost`, `searchhost`, `startmenuexperiencehost` (the Store app Realtek Audio Console is listed by its own program, not its frame) |
+| Tabs | **OK, one remark**. The four tabs, « ⋯ », « + » and *Grille 5 × 3* on one line (« Classement et … », « Écarts et … », « Voiture … », « Piste et… »); hover: full name in a tooltip (« Écarts et secteurs »). Window narrowed to 1000 px: the tabs scroll sideways (wheel), « + » and *Grille* stay visible; back to 1376 px. *Remark*: the last tab clicked is fully visible but its name stays shortened (« Piste et… », the tooltip gives « Piste et météo »); if « shown whole » meant the full name, that part is not met. At 1000 px the header's tablet chip and *Associer un appareil* go to a second line |
+| Aeternum pack | **OK, one remark**. Imported beside the existing « Project Aeternum » rather than after deleting it (Hugo's profile kept; same check). Summary: 4 pages, 35 buttons; the setup text explains *Pause Hotkeys* as a toggle and how to link the game later (*Applications liées…*); *Afficher ce profil quand…* **unticked** with `F1_25.exe`. Imported: *Applications liées…* empty. *Remark*: on the tablet the subtitle is cut, « F14 · bascule : 2ᵉ appui réact… » (tile too narrow for the whole « réactive ») |
+| Aeternum, ticked | **OK**. The third « Project Aeternum » lists « F1 25 » (`F1_25.exe`) and has the linked-app mark in the profile menu; deleted, as the unticked copy and « Calc ». *Remark*: three profiles with the same name « Project Aeternum » were side by side, told apart only by their position and mark; an import could add « (2) » |
+| 31.1 Two held at once **[on site]** | **To do on site** (two real fingers) |
+| 31.4 Cable **[on site]** | **To do on site** (real cable pull) |
+
+End state: profiles Hugrill (on the tablet), ETS2 / ATS, Project
+Aeternum, as before; tablet 60003 in kiosk mode over USB, its Wi-Fi on,
+`adb reverse tcp:47321` in place; no key down; the Notepad opened for
+the test closed; no sound setting touched (the taskbar showed the
+PRO X at 100 %).
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
