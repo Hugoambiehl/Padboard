@@ -7,14 +7,21 @@ use std::collections::BTreeSet;
 use std::mem::size_of;
 
 use windows::Win32::Foundation::CloseHandle;
+use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetForegroundWindow};
+use windows::core::{PCWSTR, w};
 
 use super::activate::{app_windows, wanted, window_aumid, window_exe};
 use super::audio::Com;
 use crate::foreground::{AppId, file_name};
+
+/// The frame Windows draws around Store applications. One process hosts
+/// the frames of all of them (Settings too) and outlives each: an
+/// application closing is only seen through its own process.
+const FRAME_HOST: &str = "applicationframehost.exe";
 
 /// The foreground window's application (`None`: the desktop, the lock
 /// screen, a window being switched).
@@ -26,11 +33,34 @@ pub fn current() -> Option<AppId> {
     if window.is_invalid() {
         return None;
     }
-    let program = file_name(&window_exe(window)?);
-    Some(AppId {
-        program,
-        aumid: window_aumid(window),
-    })
+    let mut program = file_name(&window_exe(window)?);
+    let mut aumid = window_aumid(window);
+    if program == FRAME_HOST {
+        // A Store application (Calculator): its own window, a CoreWindow
+        // inside the frame, belongs to its process (`CalculatorApp.exe`),
+        // the one whose end closes it (Windows test plan 34, « Close »).
+        // Not attached yet (starting, restored): asked again next tick.
+        let core = core_window(window)?;
+        program = file_name(&window_exe(core)?);
+        if aumid.is_none() {
+            aumid = window_aumid(core);
+        }
+    }
+    Some(AppId { program, aumid })
+}
+
+/// The Store application's window inside a frame.
+fn core_window(frame: HWND) -> Option<HWND> {
+    // SAFETY: a lookup among the frame's child windows, constant strings.
+    unsafe {
+        FindWindowExW(
+            Some(frame),
+            None,
+            w!("Windows.UI.Core.CoreWindow"),
+            PCWSTR::null(),
+        )
+    }
+    .ok()
 }
 
 /// The running programs' file names, lower case.
@@ -72,7 +102,7 @@ pub fn windowed() -> BTreeSet<String> {
         .into_iter()
         .filter_map(window_exe)
         .map(|exe| file_name(&exe))
-        .filter(|program| program != "applicationframehost.exe")
+        .filter(|program| program != FRAME_HOST)
         .collect()
 }
 

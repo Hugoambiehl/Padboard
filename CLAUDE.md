@@ -586,7 +586,9 @@ SM-T580, always measure in release builds.
   forward, goes back when the app **closes** (running programs read every
   2 s); a manual « Afficher sur la tablette » (`manual_choices`) wins until
   the front changes. `padboard_actions::foreground`: Windows
-  `GetForegroundWindow` + AUMID + program, ToolHelp for running programs;
+  `GetForegroundWindow` + AUMID + program (a Store app's frame,
+  `ApplicationFrameHost.exe`, shared and never closing: the process of
+  its `Windows.UI.Core.CoreWindow` child instead), ToolHelp for running programs;
   Linux X11 `_NET_ACTIVE_WINDOW` / `_NET_WM_PID` through `x11rb` (Xlib's
   error handler is process-wide, GTK's); Wayland (GNOME) cannot know the
   front: a profile shows while its program runs (`Tracking::Running`, the
