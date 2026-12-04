@@ -4,6 +4,11 @@ Manual checks of a Windows build before a release: install it, connect the
 tablet over USB and Wi-Fi, and try every action. The user guide is
 [install-windows.md](install-windows.md).
 
+**Test area**: keys and text sent by the tablet go to a new, untitled
+Notepad (« Sans titre »), closed without saving. Never use a system
+file (`win.ini`, `system.ini`, anything under `C:\Windows`) as the test
+area, even one a check opened: a stray key would change it.
+
 ## 1. Get the app
 
 ### A. Installer of a release (or release candidate)
@@ -2955,6 +2960,20 @@ the label; the second action's *Type d'action* never offers *Second
 écran*. **[on site]**, still to do: *Tester l'action* of each second
 action runs it on the PC (Notepad open, nothing else focused).
 
+A key injected by Padboard is **not repeated** by Windows while held
+(the auto-repeat comes from the keyboard driver): Notepad shows one
+letter whatever the hold. The hold itself is seen in a game (ETS2) or
+with the key's state, read every 5 ms in PowerShell (`0x48` = H, `0x42`
+= B; Ctrl+C to stop):
+
+```powershell
+Add-Type -Name K -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);'
+$keys = 0x48, 0x42; $was = @{}
+while ($true) { foreach ($k in $keys) { $d = [W.K]::GetAsyncKeyState($k) -lt 0
+  if ($d -ne [bool]$was[$k]) { '{0:HH:mm:ss.fff} {1:X2} {2}' -f (Get-Date), $k, $(if ($d) {'down'} else {'up'}); $was[$k] = $d } }
+  Start-Sleep -Milliseconds 5 }
+```
+
 Copy `padboard.log` before quitting Padboard (it starts afresh at each
 launch); the activity card (*Connexions*)
 names each press: nothing, « appui long », « double appui » or
@@ -2962,13 +2981,14 @@ names each press: nothing, « appui long », « double appui » or
 
 ### 31.1 Notepad first (USB) **[on site]**
 
-Notepad in front, the tablet over USB.
+An untitled Notepad in front, the key-state script above running
+beside it, the tablet over USB.
 
 | Check | Do | Expect |
 |---|---|---|
-| Held key | Hold *Klaxon* 2 s | `h` repeated in Notepad from ~0,6 s on (Windows' own key repeat: the key is really down), stops at the lift; activity « maintenu » |
+| Held key | Hold *Klaxon* 2 s | One `h` in Notepad (an injected key is not repeated); the script shows H down at the touch (+0,12 s) and up at the lift, ~2 s later; activity « maintenu » |
 | Short tap on a held button | Tap *Klaxon* | One `h` (the key stays down at least 20 ms) |
-| Two held at once | Hold *Klaxon*, then *Frein moteur* with another finger, lift *Klaxon*, then *Frein moteur* | `h…` then `b…` repeated, each stopping at its lift |
+| Two held at once | Hold *Klaxon*, then *Frein moteur* with another finger, lift *Klaxon*, then *Frein moteur* | One `h` then one `b` in Notepad; the script: H down, B down, H up at the first lift, B up at the second (both down in between) |
 | Long press | Hold *Feux* ~1 s | One `k` at ~0,6 s after the touch (0,12 s for the tablet, then 0,5 s), none at the lift; activity « appui long » |
 | Tap with a long press | Tap *Feux* | One `l`, at the lift |
 | Double tap | Tap *Warnings* twice quickly | One ` ` (space), no `f`; activity « double appui » |
@@ -3005,12 +3025,12 @@ Wi-Fi by itself (header: Wi-Fi, its latency; note it).
 
 | Check | Do | Expect |
 |---|---|---|
-| Cable (USB) | Notepad: hold *Klaxon*, pull the USB cable while holding, keep the finger down | The `h`s stop within 6 s (probably at once: adb closes the connection); `padboard.log`: *held keys released: the session ended* (or *: the tablet is silent*). Plug back: the tablet reconnects, nothing pressed |
-| Wi-Fi off | Over Wi-Fi (31.3): hold *Klaxon*, turn the tablet's Wi-Fi off from its quick settings with another finger | The `h`s stop **5 to 7 s** after the last ping, not 20 s; `padboard.log`: *held keys released: the tablet is silent* `silent_ms≈6000`, then 20 s later the session closed (*lost*) |
+| Cable (USB) | Notepad: hold *Klaxon*, pull the USB cable while holding, keep the finger down | The script shows H up within 6 s (probably at once: adb closes the connection); `padboard.log`: *held keys released: the session ended* (or *: the tablet is silent*). Plug back: the tablet reconnects, nothing pressed |
+| Wi-Fi off | Over Wi-Fi (31.3): hold *Klaxon*, turn the tablet's Wi-Fi off from its quick settings with another finger | H up **5 to 7 s** after the last ping, not 20 s; `padboard.log`: *held keys released: the tablet is silent* `silent_ms≈6000`, then 20 s later the session closed (*lost*) |
 | Wi-Fi back | Turn Wi-Fi on, lift the finger | Reconnects; nothing pressed, no key stuck (type in Notepad with the PC's keyboard: normal letters, no Shift / Ctrl stuck) |
 | ETS2 **[ETS2]** | *Wi-Fi off* again with *Klaxon* held in the truck | The horn stops within ~7 s |
-| Quit | Hold *Klaxon* (USB) and click *Quitter Padboard* in the tray menu with the mouse | The `h`s stop; `padboard.log` (copy it before starting Padboard again): *held keys released on exit*. Start Padboard again |
-| Edit | Hold *Klaxon* and, on the PC, change its key to `G` in the editor | The `h`s stop at once (the button changed) |
+| Quit | Hold *Klaxon* (USB) and click *Quitter Padboard* in the tray menu with the mouse | H up; `padboard.log` (copy it before starting Padboard again): *held keys released on exit*. Start Padboard again |
+| Edit | Hold *Klaxon* and, on the PC, change its key to `G` in the editor | H up at once (the button changed) |
 
 ### 31.5 Afterwards
 
@@ -3039,7 +3059,7 @@ where said.
 | Unreachable **[déjà vérifié en rc.1]** | Address `http://127.0.0.1:9/`, *Tester* | « Fonction système indisponible » within ~1 s (`cannot reach`) |
 | Secret **[déjà vérifié en rc.1]** | Add a header `Authorization`, click the key, type `Bearer test-secret-123`, Tab | Field shows « •••••• (enregistrée) »; `profiles.json` (`%APPDATA%\io.github.hugoambiehl.padboard\`) has a `secretId`, not the value; `secrets.json` has it; `test-secret` nowhere in `padboard.log` |
 | Command, not approved **[déjà vérifié en rc.1]** | A button « Commande », program `notepad.exe`, one argument `C:\Windows\win.ini` | Orange card « Une commande de ce bouton n'est pas encore approuvée… »; *Tester*: « Commande pas encore approuvée sur le PC »; Notepad does not open |
-| Approve **[déjà vérifié en rc.1]** | *Approuver la commande*, then *Tester* | The card goes; Notepad opens `win.ini`. *Tester* waits up to 30 s (« Action exécutée » at once if you close Notepad before), then « Action exécutée » with Notepad **left open**; `padboard.log`: *command still running: left running*, then *command finished* when you close it |
+| Approve **[déjà vérifié en rc.1]** | *Approuver la commande*, then *Tester* | The card goes; Notepad opens `win.ini` (close it without typing in it: never a test area). *Tester* waits up to 30 s (« Action exécutée » at once if you close Notepad before), then « Action exécutée » with Notepad **left open**; `padboard.log`: *command still running: left running*, then *command finished* when you close it |
 | Time limit **[déjà vérifié en rc.1]** | Same button, *Attente maximale (s)* `2`, *Tester* | « Action exécutée » after 2 s, Notepad still open |
 | Changed **[déjà vérifié en rc.1]** | Change the argument to `C:\Windows\system.ini` | The card is back: not approved any more |
 | No console **[déjà vérifié en rc.1]** | Program `cmd.exe`, arguments `/c`, `echo hello & exit 3`; approve, *Tester* | **No console window flashes**; « Échec de l'action » (`exited with code 3`); `padboard.log`: *command finished* with `code=3`, `stdout="hello"` |
@@ -3116,7 +3136,7 @@ buttons on four pages, F13–F24 alone, with Ctrl, with Shift).
 |---|---|---|
 | List **[déjà vérifié en rc.1]** | Profile menu → *Importer un pack…* | The four built-in packs, in French, each with its description |
 | Profile pack **[déjà vérifié en rc.1]** | Pick ETS2 / ATS | Summary: 1 page, 15 buttons, the setup text, *Afficher ce profil quand…* ticked with `eurotrucks2.exe, amtrucks.exe…`; *Importer comme nouveau profil* opens « ETS2 / ATS » in the editor |
-| Its keys **[on site]** | *Afficher sur la tablette*; Notepad in front; press *Carte*, hold *Klaxon* 1 s | `m` typed once; `h` while held, as *Held key* in 31.1 |
+| Its keys **[on site]** | *Afficher sur la tablette*; Notepad in front; press *Carte*, hold *Klaxon* 1 s | *Carte* types the character of the key at M's place on a QWERTY keyboard: `,` in AZERTY, `m` in QWERTY (the pack stores physical keys, `KeyM`; ETS2 reads positions too); *Klaxon*: one `h`, held as in 31.1 *Held key* |
 | Trucks pack in the game **[on site] [ETS2]** | ETS2 in a truck (34 *Game*: the profile comes by itself); press *Clignotant gauche*, *Feux*, *Warnings*, *Frein de parking*, hold *Klaxon* | Each does what it says with ETS2's default keys (a changed binding: note it, the setup text tells to fix it in Padboard) |
 | Page pack **[déjà vérifié en rc.1]** | Open « Test 0.6 », import Discord | A « Discord » page is added to the open profile and shown |
 | Export **[déjà vérifié en rc.1]** | Page menu → *Exporter la page…*, save on the desktop; profile menu → *Exporter le profil…* | Two `.padboard.json` files, readable (indented JSON); no secret value inside even when a button has a secret header (#37, section 32) |
@@ -3253,6 +3273,30 @@ Incidents: Claude's terminal took the foreground twice during a
 recording (one Aeternum key and two Notepad rows redone with the
 window forced in front); the ETS2 view turned once between two presses
 (Hugo recentred it).
+
+## 36. 0.6.0-rc.3 installed: the fixes after rc.2
+
+rc.3 = rc.2 plus the fixes of its pass: a Store app seen closing (34
+*Close*), the page tabs on one line, the Aeternum pack (F1 25 offered
+unticked, *Pause Hotkeys* told as a toggle), Padboard and Windows'
+interface processes left out of *Programme en cours…*. Remote except
+where said; keys go to an untitled Notepad (see the top of this plan).
+
+| Check | Do | Expect |
+|---|---|---|
+| Install | The rc.3 installer from the draft (SHA-256 checked), over rc.2, Bitdefender active; then the USB card's *Mettre à jour vers 0.6.0-rc.3* | No directory page, no alert, configuration kept; *À propos* 0.6.0-rc.3; tablet `versionCode 60003`, kiosk mode kept |
+| Close (34) | Profile « Calc » linked to Calculatrice (34 *Link*); open Calculator, then close it | « Calc » within ~1 s; back on the profile shown before within ~2 s of the close, header chip gone; `padboard.log`: *auto profile: the application closed* `program=calculatorapp.exe` (rc.2: never back) |
+| Close, Settings open | Settings open behind (same frame process), Calculator opened then closed | Back as above: Settings still running changes nothing; Settings in front never shows « Calc » |
+| Running programs | « Calc »: *Applications liées…* → *Programme en cours…*, with Notepad open | Notepad and other windowed programs; **no** `padboard-desktop.exe`, `textinputhost.exe`, `applicationframehost.exe`, `shellexperiencehost.exe`, `searchhost.exe`, `startmenuexperiencehost.exe` |
+| Tabs | Open « Project Aeternum » (rc.2's) in the editor, window at its usual size | The four page tabs, « ⋯ », « + » and *Grille* on **one** line; long names shortened with « … », full name on hover; click the last tab: shown whole. Narrow the window: the tabs scroll sideways, « + » and *Grille* stay visible |
+| Aeternum pack | Delete rc.2's « Project Aeternum »; profile menu → *Importer un pack…* → Project Aeternum | Summary: *Afficher ce profil quand…* **unticked**, listing `F1_25.exe`; the setup text explains *Pause Hotkeys* as a toggle and how to link the profile to the game later. *Importer*: no linked application (*Applications liées…* empty); *Pause Hotkeys* subtitle « F14 · bascule : 2ᵉ appui réactive » on the tablet |
+| Aeternum, ticked | Import it again, box ticked | The second « Project Aeternum » lists « F1 25 » (`F1_25.exe`) in *Applications liées…*; then delete it |
+| 31.1 Two held at once **[on site]** | As in 31.1, with the key-state script | H down, B down, H up at the first lift, B up at the second; one `h` and one `b` in Notepad |
+| 31.4 Cable **[on site]** | As in 31.4: *Klaxon* held, pull the real USB cable | H up within 6 s (rc.2 with `adb reconnect`: 93 ms); `padboard.log`: *held keys released*; plugged back: reconnects over USB, nothing pressed |
+
+Afterwards: « Calc » and the test profiles deleted as in 31.5,
+« Project Aeternum » kept if wanted; the tablet back on your profile
+over USB.
 
 ## Known Windows limits
 
