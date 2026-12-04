@@ -175,6 +175,8 @@ export interface PackSummary {
   folders: number;
   buttons: number;
   apps: ProfileApp[];
+  /** Offer `apps` unticked (a suggestion, like a game). */
+  appsOptional: boolean;
   sensitive: PackSensitive[];
   /** HTTP headers whose secret value is to be entered again. */
   emptySecrets: number;

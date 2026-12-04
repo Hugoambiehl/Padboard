@@ -2,8 +2,9 @@
   "padboardPack": 1,
   "name": "Project Aeternum",
   "description": "Les 35 raccourcis des overlays F1 de Project Aeternum, rangés en quatre pages : classement et essentiels, écarts et secteurs, voiture et pilote, piste et météo. Ils utilisent F13 à F24, seules ou avec Ctrl ou Maj : des touches qui ne sont sur aucun clavier.",
-  "setup": "Aeternum n'a aucun raccourci par défaut (« Not set ») : enregistre-les une fois dans ses General Settings. Pour chaque raccourci : clique sur « Set », appuie sur le bouton du même nom sur la tablette, puis clique sur « Save ».\n« Pause Hotkeys » désactive les autres raccourcis d'Aeternum : si les boutons ne font plus rien, vérifie dans Aeternum qu'ils ne sont pas en pause.\nAeternum n'a pas d'API : les boutons ne montrent pas si un overlay est affiché.\n\nTouches de chaque raccourci :\n• F13 : Toggle All Overlays\n• F14 : Pause Hotkeys\n• F15 : Leaderboard – Initials\n• F16 : Leaderboard – Full Names\n• F17 : Gap Ahead/Behind\n• F18 : Delta\n• F19 : Fastest Lap\n• F20 : Driver Information\n• F21 : Tyre Life\n• F22 : Track Map – Sectors\n• F23 : Weather\n• F24 : Race Director\n• Ctrl + F13 : Sector – Current Car\n• Ctrl + F14 : Sector – Multi (2-4 Cars)\n• Ctrl + F15 : Fastest Sectors\n• Ctrl + F16 : Fastest Sector Notification\n• Ctrl + F17 : Laptime Graph\n• Ctrl + F18 : Race Winner\n• Ctrl + F19 : Radio\n• Ctrl + F20 : Driver Incident\n• Ctrl + F21 : Halo\n• Ctrl + F22 : Live Speed\n• Ctrl + F23 : Teammate\n• Ctrl + F24 : Pit Lane\n• Maj + F13 : ERS Battery Level\n• Maj + F14 : Car Status\n• Maj + F15 : Vertical Weather\n• Maj + F16 : Commentator\n• Maj + F17 : Eliminated Drivers (Qualifying)\n• Maj + F18 : Proximity Radar\n• Maj + F19 : Turns\n• Maj + F20 : Reaction Time\n• Maj + F21 : Timer\n• Maj + F22 : Track Map – Marshals\n• Maj + F23 : Driver Inputs",
+  "setup": "Aeternum n'a aucun raccourci par défaut (« Not set ») : enregistre-les une fois dans ses General Settings. Pour chaque raccourci : clique sur « Set », appuie sur le bouton du même nom sur la tablette, puis clique sur « Save ».\n« Pause Hotkeys » est une bascule : un appui met en pause les autres raccourcis d'Aeternum, un second appui les réactive. Si les boutons ne font plus rien, appuie une fois sur « Pause Hotkeys ».\nAeternum n'a pas d'API : les boutons ne montrent pas si un overlay est affiché.\nProfil lié au jeu (facultatif) : coche « Afficher ce profil quand ces applications sont au premier plan » à l'import pour que la tablette affiche ce profil quand F1 25 (F1_25.exe) passe au premier plan. Plus tard, ou pour un autre jeu F1 : menu du profil → « Applications liées… », puis choisis le jeu parmi les programmes en cours ou tape le nom de son programme.\n\nTouches de chaque raccourci :\n• F13 : Toggle All Overlays\n• F14 : Pause Hotkeys\n• F15 : Leaderboard – Initials\n• F16 : Leaderboard – Full Names\n• F17 : Gap Ahead/Behind\n• F18 : Delta\n• F19 : Fastest Lap\n• F20 : Driver Information\n• F21 : Tyre Life\n• F22 : Track Map – Sectors\n• F23 : Weather\n• F24 : Race Director\n• Ctrl + F13 : Sector – Current Car\n• Ctrl + F14 : Sector – Multi (2-4 Cars)\n• Ctrl + F15 : Fastest Sectors\n• Ctrl + F16 : Fastest Sector Notification\n• Ctrl + F17 : Laptime Graph\n• Ctrl + F18 : Race Winner\n• Ctrl + F19 : Radio\n• Ctrl + F20 : Driver Incident\n• Ctrl + F21 : Halo\n• Ctrl + F22 : Live Speed\n• Ctrl + F23 : Teammate\n• Ctrl + F24 : Pit Lane\n• Maj + F13 : ERS Battery Level\n• Maj + F14 : Car Status\n• Maj + F15 : Vertical Weather\n• Maj + F16 : Commentator\n• Maj + F17 : Eliminated Drivers (Qualifying)\n• Maj + F18 : Proximity Radar\n• Maj + F19 : Turns\n• Maj + F20 : Reaction Time\n• Maj + F21 : Timer\n• Maj + F22 : Track Map – Marshals\n• Maj + F23 : Driver Inputs",
   "author": "Padboard",
+  "appsOptional": true,
   "kind": "profile",
   "profile": {
     "id": "aeternum",
@@ -46,7 +47,7 @@
             "row": 0,
             "col": 1,
             "label": "Pause Hotkeys",
-            "subtitle": "F14 · coupe les autres raccourcis",
+            "subtitle": "F14 · bascule : 2ᵉ appui réactive",
             "icon": {
               "name": "KeyboardOff",
               "paths": [
@@ -933,6 +934,12 @@
             }
           }
         ]
+      }
+    ],
+    "apps": [
+      {
+        "name": "F1 25",
+        "program": "F1_25.exe"
       }
     ],
     "folders": []

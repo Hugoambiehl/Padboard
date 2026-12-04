@@ -49,6 +49,15 @@ describe("packs", () => {
     await app.session.click(await app.session.find("[data-pack-open]"));
     await app.session.find("[data-pack-dialog]");
     await app.shot("packs-01-list");
+    // Aeternum's linked game is a suggestion: offered unticked.
+    await app.session.click(await app.session.find("[data-builtin-pack=aeternum]"));
+    await app.session.find("[data-pack-apps] input:not(:checked)");
+    await app.session.click(
+      await app.session.find(`[data-pack-dialog] [aria-label="${t("common.close")}"]`),
+    );
+    await app.session.gone("[data-pack-dialog]");
+    await app.session.click(await profileMenu());
+    await app.session.click(await app.session.find("[data-pack-open]"));
     await app.session.click(await app.session.find("[data-builtin-pack=trucks]"));
     await app.session.find("[data-pack-summary]");
     expect(await app.session.text(await app.session.find("[data-pack-setup]"))).toContain(

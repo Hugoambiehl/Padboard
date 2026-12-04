@@ -42,6 +42,11 @@ pub struct Pack {
     /// The Padboard version that wrote it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_version: Option<String>,
+    /// The profile's linked applications are a suggestion: the import
+    /// offers them unticked (a game the user may not play). Older
+    /// versions ignore it and offer them ticked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub apps_optional: bool,
     #[serde(flatten)]
     pub content: PackContent,
 }
@@ -209,6 +214,7 @@ pub fn export(config: &Config, profile_id: &str, page_id: Option<&str>) -> Resul
         setup: None,
         author: None,
         app_version: Some(env!("CARGO_PKG_VERSION").to_owned()),
+        apps_optional: false,
         content,
     })
 }
@@ -313,6 +319,8 @@ pub struct PackSummary {
     pub folders: u32,
     pub buttons: u32,
     pub apps: Vec<ProfileApp>,
+    /// Offer `apps` unticked.
+    pub apps_optional: bool,
     pub sensitive: Vec<PackSensitive>,
     /// HTTP headers whose secret value is to be entered again.
     pub empty_secrets: u32,
@@ -411,6 +419,7 @@ pub fn summary(pack: &Pack) -> PackSummary {
         folders: count(folders.len()),
         buttons,
         apps,
+        apps_optional: pack.apps_optional,
         sensitive,
         empty_secrets,
         unsupported,
@@ -726,6 +735,18 @@ mod tests {
     }
 
     #[test]
+    fn optional_apps_are_read_and_written_only_when_set() {
+        let mut pack = builtin("aeternum").expect("aeternum");
+        assert!(pack.apps_optional && summary(&pack).apps_optional);
+        let text = serde_json::to_string(&pack).unwrap();
+        assert!(text.contains("\"appsOptional\":true"));
+        pack.apps_optional = false;
+        let text = serde_json::to_string(&pack).unwrap();
+        assert!(!text.contains("appsOptional"));
+        assert!(!parse(&text).unwrap().apps_optional);
+    }
+
+    #[test]
     fn builtin_packs_are_valid() {
         for (id, en, fr) in BUILTIN {
             let [en, fr] = [en, fr].map(|text| {
@@ -750,6 +771,8 @@ mod tests {
                     .collect::<Vec<_>>()
             };
             assert_eq!(shape(&en), shape(&fr), "{id}");
+            let apps = |p: &Pack| (summary(p).apps, p.apps_optional);
+            assert_eq!(apps(&en), apps(&fr), "{id}: same linked apps");
             assert_eq!(builtin(id).map(|p| p.padboard_pack), Some(PACK_VERSION));
         }
         assert_eq!(builtins().len(), BUILTIN.len());

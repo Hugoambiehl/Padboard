@@ -36,7 +36,7 @@ async function choose(next: PackSource) {
   try {
     summary.value = await readPack(next);
     source.value = next;
-    keepApps.value = true;
+    keepApps.value = !summary.value.appsOptional;
   } catch (e) {
     error.value = failure(e);
   }

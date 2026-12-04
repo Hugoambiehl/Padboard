@@ -2,8 +2,9 @@
   "padboardPack": 1,
   "name": "Project Aeternum",
   "description": "Project Aeternum's 35 F1 overlay shortcuts, on four pages: leaderboard and essentials, gaps and sectors, car and driver, track and weather. They use F13 to F24, alone or with Ctrl or Shift: keys that are on no keyboard.",
-  "setup": "Aeternum has no shortcut by default (« Not set »): record them once in its General Settings. For each shortcut: click « Set », press the button of the same name on the tablet, then click « Save ».\n« Pause Hotkeys » turns Aeternum's other shortcuts off: if the buttons stop doing anything, check in Aeternum that they are not paused.\nAeternum has no API: the buttons do not show whether an overlay is shown.\n\nKey of each shortcut:\n• F13: Toggle All Overlays\n• F14: Pause Hotkeys\n• F15: Leaderboard – Initials\n• F16: Leaderboard – Full Names\n• F17: Gap Ahead/Behind\n• F18: Delta\n• F19: Fastest Lap\n• F20: Driver Information\n• F21: Tyre Life\n• F22: Track Map – Sectors\n• F23: Weather\n• F24: Race Director\n• Ctrl + F13: Sector – Current Car\n• Ctrl + F14: Sector – Multi (2-4 Cars)\n• Ctrl + F15: Fastest Sectors\n• Ctrl + F16: Fastest Sector Notification\n• Ctrl + F17: Laptime Graph\n• Ctrl + F18: Race Winner\n• Ctrl + F19: Radio\n• Ctrl + F20: Driver Incident\n• Ctrl + F21: Halo\n• Ctrl + F22: Live Speed\n• Ctrl + F23: Teammate\n• Ctrl + F24: Pit Lane\n• Shift + F13: ERS Battery Level\n• Shift + F14: Car Status\n• Shift + F15: Vertical Weather\n• Shift + F16: Commentator\n• Shift + F17: Eliminated Drivers (Qualifying)\n• Shift + F18: Proximity Radar\n• Shift + F19: Turns\n• Shift + F20: Reaction Time\n• Shift + F21: Timer\n• Shift + F22: Track Map – Marshals\n• Shift + F23: Driver Inputs",
+  "setup": "Aeternum has no shortcut by default (« Not set »): record them once in its General Settings. For each shortcut: click « Set », press the button of the same name on the tablet, then click « Save ».\n« Pause Hotkeys » is a toggle: one press pauses Aeternum's other shortcuts, a second press turns them back on. If the buttons stop doing anything, press « Pause Hotkeys » once.\nAeternum has no API: the buttons do not show whether an overlay is shown.\nProfile linked to the game (optional): tick « Show this profile when these applications are in front » when importing, so the tablet shows this profile when F1 25 (F1_25.exe) comes to the front. Later, or for another F1 game: profile menu → « Linked applications… », then pick the game among the running programs or type its program name.\n\nKey of each shortcut:\n• F13: Toggle All Overlays\n• F14: Pause Hotkeys\n• F15: Leaderboard – Initials\n• F16: Leaderboard – Full Names\n• F17: Gap Ahead/Behind\n• F18: Delta\n• F19: Fastest Lap\n• F20: Driver Information\n• F21: Tyre Life\n• F22: Track Map – Sectors\n• F23: Weather\n• F24: Race Director\n• Ctrl + F13: Sector – Current Car\n• Ctrl + F14: Sector – Multi (2-4 Cars)\n• Ctrl + F15: Fastest Sectors\n• Ctrl + F16: Fastest Sector Notification\n• Ctrl + F17: Laptime Graph\n• Ctrl + F18: Race Winner\n• Ctrl + F19: Radio\n• Ctrl + F20: Driver Incident\n• Ctrl + F21: Halo\n• Ctrl + F22: Live Speed\n• Ctrl + F23: Teammate\n• Ctrl + F24: Pit Lane\n• Shift + F13: ERS Battery Level\n• Shift + F14: Car Status\n• Shift + F15: Vertical Weather\n• Shift + F16: Commentator\n• Shift + F17: Eliminated Drivers (Qualifying)\n• Shift + F18: Proximity Radar\n• Shift + F19: Turns\n• Shift + F20: Reaction Time\n• Shift + F21: Timer\n• Shift + F22: Track Map – Marshals\n• Shift + F23: Driver Inputs",
   "author": "Padboard",
+  "appsOptional": true,
   "kind": "profile",
   "profile": {
     "id": "aeternum",
@@ -46,7 +47,7 @@
             "row": 0,
             "col": 1,
             "label": "Pause Hotkeys",
-            "subtitle": "F14 · turns the other hotkeys off",
+            "subtitle": "F14 · toggle: press again to resume",
             "icon": {
               "name": "KeyboardOff",
               "paths": [
@@ -933,6 +934,12 @@
             }
           }
         ]
+      }
+    ],
+    "apps": [
+      {
+        "name": "F1 25",
+        "program": "F1_25.exe"
       }
     ],
     "folders": []

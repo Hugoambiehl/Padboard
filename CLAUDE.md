@@ -609,7 +609,8 @@ SM-T580, always measure in release builds.
   (`open_starts_program`: not http(s) / mailto, not a folder) is held in
   `command-approvals.json` `packOpens` (by target) until approved in the
   inspector's card, like commands (`notApproved`). A profile pack keeps
-  its linked apps unless unticked. Import = `Edit::ImportProfile` /
+  its linked apps unless unticked (offered unticked when the pack says
+  `appsOptional`: Aeternum's F1 25, a game the user may not play). Import = `Edit::ImportProfile` /
   `ImportPage` (new ids, navigation retargeted, grid grown to fit, one
   undo entry). e2e: `e2e/packs` (file dialogs answered through
   `editor/fileDialog.ts`); Windows test plan section 35.
