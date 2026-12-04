@@ -47,7 +47,7 @@
             "row": 0,
             "col": 1,
             "label": "Pause Hotkeys",
-            "subtitle": "F14 · toggle: press again to resume",
+            "subtitle": "F14 · toggle",
             "icon": {
               "name": "KeyboardOff",
               "paths": [

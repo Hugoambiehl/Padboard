@@ -47,7 +47,7 @@
             "row": 0,
             "col": 1,
             "label": "Pause Hotkeys",
-            "subtitle": "F14 · bascule : 2ᵉ appui réactive",
+            "subtitle": "F14 · bascule",
             "icon": {
               "name": "KeyboardOff",
               "paths": [
