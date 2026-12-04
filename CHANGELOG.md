@@ -3,7 +3,7 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.6.0-rc.2 (2026-12-03)
+## 0.6.0-rc.3 (2026-12-04)
 
 **Button gestures.** A button can run another action when it is held (half a second) or tapped twice. A keyboard shortcut can also stay down for as long as the button is held: push to talk, a horn in a game.
 
@@ -51,6 +51,11 @@ Update the PC first, then the tablet from the PC.
 - **http**: Show the status a failed request answered
 - **profiles**: List only programs with a window, with a search
 - **editor**: Keep the page from scrolling as a whole
+- **packs**: Offer F1 25 as Aeternum's linked game, unticked
+- **profiles**: See a Store app close by its own process
+- **editor**: Keep the page tabs, + and grid size on one line
+- **profiles**: Leave Padboard and Windows' shell out of running programs
+- **editor**: Cut page tab names with overflow clip
 
 ## 0.5.0 (2026-12-02)
 
