@@ -100,7 +100,7 @@ async function remove() {
         role="tab"
         :aria-selected="p.id === page?.id"
         :title="p.name"
-        class="max-w-48 min-w-16 truncate rounded-[9px] border px-3.5 py-[7px] text-sm transition-colors"
+        class="flex max-w-48 min-w-16 rounded-[9px] border px-3.5 py-[7px] text-sm transition-colors"
         :class="
           p.id === page?.id
             ? 'border-[#34374A] bg-[#22242C] font-semibold text-fg'
@@ -109,7 +109,10 @@ async function remove() {
         @click="showPage(p.id)"
         @dblclick="prompt = 'rename'"
       >
-        {{ p.name }}
+        <!-- Cut short with `overflow: clip`, not `truncate`'s hidden:
+             WebKit's WebDriver takes an element with overflow hidden, and
+             its text, for hidden. -->
+        <span class="min-w-0 overflow-clip text-ellipsis whitespace-nowrap">{{ p.name }}</span>
       </button>
       <template v-if="folders.length > 0">
         <span class="mx-1 h-5 w-px shrink-0 bg-line-2" aria-hidden="true" />
@@ -130,7 +133,7 @@ async function remove() {
           @dblclick="prompt = 'rename'"
         >
           <Folder :size="14" class="shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ f.name }}</span>
+          <span class="min-w-0 overflow-clip text-ellipsis whitespace-nowrap">{{ f.name }}</span>
         </button>
       </template>
     </div>
