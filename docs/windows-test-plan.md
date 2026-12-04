@@ -3194,6 +3194,66 @@ of the commands tried in 32 (`notepad.exe win.ini`, the four `cmd.exe`
 ones); the exported packs in `D:\padboard-061`; Chrome's example.org
 window.
 
+### 31–35 results, 0.6.0-rc.2 (2026-12-03 night on site → 2026-12-04 remote)
+
+Night of 12-03 on site, then Hugo remote on 12-04 (PC rebooted in the
+morning; one LG, primary). PC 0.6.0-rc.2 over rc.1, Bitdefender active;
+SM-T580 60002 in kiosk mode. Evidence (logs, tablet and game captures,
+key recordings) in `D:\padboard-062`. Tablet driven with Padboard's adb
+(`input tap` / `input swipe x y x y MS` = a hold; two taps in one shell
+= a double tap); keys seen on the PC with `GetAsyncKeyState` every 5 ms;
+Wi-Fi forced with `adb reconnect` and the reverse removed while
+Padboard put it back. Windows-MCP in Padboard, Aeternum's *Set* /
+*Save*, ETS2's dialogs (Steam launch choice) only; ETS2's menu ignores
+injected input, so Hugo clicked *Continuer la carrière*.
+`profiles.json` / `padboard.log` searched for counts, never read whole.
+
+**Result: OK**, one bug (34 *Close* with a Store app) and small
+findings; left for an evening on site: 31.1 *Two held at once* (two
+real fingers) and 31.4 *Cable* with a real unplug.
+
+| Check | Result |
+|---|---|
+| 31.0 Install | No directory page, no Bitdefender alert, configuration hashes unchanged, `Run` still `--hidden`, *À propos* 0.6.0-rc.2, no WARN or ERROR |
+| 31.0 Tablet | 60001 → 60002 over USB in ~3 s, `LOCKED`, reconnected |
+| 31.0 Wi-Fi | Paired with Hugo's real Padboard (code typed by adb, fingerprint `8HYK-J2QX-Z0MN` the same on both sides), then superseded by USB as expected |
+| 31.0 Editor scroll | Feux and Combo: only the inspector scrolls |
+| 31.0 *Tester* of second actions | Combo's double tap (`F`) and long press (`K`): « Action exécutée », the key goes to Padboard's own window. Warnings' `Espace` not tried that way (it would press the focused *Tester* button again) |
+| 31.1 USB | *Held key*: H down 1,875 s, activity « maintenu »; *Tap*: H down 46 ms; *Long press*: K ~0,8 s after the touch, nothing at the lift; *Tap with a long press*: L at the lift; *Double tap*: space, no F; *Single tap*: F ~0,5 s after the touch; *Both*: c, f, k; *Slow double tap*: two F, no space. **Plan wording**: Notepad shows **one** `h`, not « h répété »: Windows does not auto-repeat a key injected with `SendInput` (the repeat comes from the keyboard driver); the hold itself is right (key state down the whole time) |
+| 31.1 Two held at once | **Evening on site** (two fingers at once are impossible with adb) |
+| 31.2 ETS2 (USB) | Engine started with the pack's *Moteur*. *Horn*: H down 2,87 s for a 3 s hold, up at the lift. *Short horn*: H down 46 ms. *Flash*: blue high-beam light while *Appel de phares* is held (J 2,38 s), off after. *Long press*: tap *Feux* = parking lights → low beams; hold = high beams on (K at 0,81 s), low beams unchanged, no L. *Double tap*: tap = hazards after ~0,5 s (F); double tap = parking brake toggled (space), hazards unchanged, no F. *Page swipe*: the pager turned, no H sent. *Engine brake*: checked parked, not at 50 km/h (no throttle from the tablet): its HUD light on while held (B 2,86 s), off at the lift. Sound not measured (see the end) |
+| 31.3 Notepad (Wi-Fi, 13 ms) | *Held key* H 1,862 s; *Long press* K ~0,8 s, none at the lift; *Double tap* space, no F; *Single tap* F ~0,5 s |
+| 31.3 ETS2 (Wi-Fi) | *Horn* H 2,86 s; *Long press* high beams, K only; *Double tap* parking brake, no F: as over USB |
+| 31.4 Wi-Fi off | Klaxon held, `svc wifi disable` 2 s in: H up **4,4 s** after the cut, WARN `held keys released: the tablet is silent silent_ms=6001`; 20 s later `connection ended: no message for too long` |
+| 31.4 Wi-Fi back | `svc wifi enable`: reconnected over Wi-Fi 7,4 s later, no key down (modifiers and test keys read) |
+| 31.4 ETS2 | Same in the truck: the horn key up 4,4 s after the cut (`silent_ms=6004`) |
+| 31.4 Cable (USB) | Simulated with `adb reconnect` during the hold: H up 93 ms after, `held keys released: the session ended`; the tablet went over to Wi-Fi then back to USB within 2 s, nothing pressed. **A real unplug: evening on site** |
+| 31.4 Quit | Klaxon held, *Quitter Padboard* from the tray menu (Windows-MCP): H up at 09:42:48.847Z, log `quit from the tray`, `held keys released on exit` at .840 |
+| 31.4 Edit | Klaxon held, its `H` removed in the editor: H up 13 ms after the log's `held keys released`; `H` put back |
+| 32 Error | Button tooltip now « La requête a répondu 404 Not Found » (rc.1's finding fixed), activity card the same; `abc` / `token=` 0 times. Tablet toast still the generic « L'action a échoué sur le PC. » (small finding) |
+| 32 From the tablet | USB and Wi-Fi: Notepad command started (left running after 30 s, logged), *Requête* answered meanwhile |
+| 33 Front rows (USB) | All `brought the running application forward done=true`, one instance each: Store app behind Padboard (no focus steal), minimised (restored), closed (started), 7-Zip by `shell:AppsFolder`, the `.exe` path |
+| 33 Over Wi-Fi | Calculator behind Notepad: brought forward, `done=true`, one instance |
+| 34 Link a program | *Programme en cours…* lists windowed programs (7: claude, discord, notepad, padboard-desktop, systemsettings, textinputhost, windowsterminal; no applicationframehost). Small: `padboard-desktop` and `textinputhost` could be left out |
+| 34 Store app in front | « Calc » within ~30 ms of Calculator coming forward; chip « Sur la tablette : Calc (Calculatrice) »; over Wi-Fi too |
+| 34 Close | **BUG**: Calculator closed, the tablet stays on « Calc » (no `closed` line, 30 s and more; USB and Wi-Fi). For a Store app the window in front belongs to `ApplicationFrameHost.exe`, stored as the program; that process always runs (it hosts Settings…), so the app is never seen closing. The unit test uses `calculatorapp.exe`. Fix: follow the app's real process (the frame's CoreWindow child) or the AUMID's windows. Desktop programs are fine (Paint, ETS2: back in 0,25–2,8 s) |
+| 34 Manual | *Afficher sur la tablette* wins until the front changes; the linked app in front again shows its profile |
+| 34 Alt-tab, Two apps, Elevated (Hugo, Moonlight) | Notepad: « Calc »; desktop, Explorer, Chrome, terminal: stays; Paint: « ETS2 / ATS », closed: back to the active profile in 10 s; Notepad as administrator: « Calc » |
+| 34 Program in front | Paint: « ETS2 / ATS »; closed: back in 0,25 s |
+| 34 Game | ETS2 from Steam: « ETS2 / ATS » 7 s after `eurotrucks2.exe` started; game closed: `the application closed program=eurotrucks2.exe`, back to the active profile 2,8 s later |
+| 35 Program from a pack | Card « À approuver sur ce PC » with `notepad.exe`; tablet press before: « L'action a échoué sur le PC. », nothing started, WARN `program from a pack not approved`; *Approuver*: Notepad started |
+| 35 Aeternum | Imported as a new profile (4 pages, 35 buttons, no linked app); all 35 keys recorded by Aeternum 0.2.9-beta.3 exactly as in the pack (F13–F24 with Ctrl / Shift), none refused; *Save*. *Pause Hotkeys* (F14) is a toggle: after the first, F15 did nothing; after the second, F15 worked again |
+| 35 Its keys | Notepad, AZERTY: *Carte* types `,`, **not** `m`: the pack stores the physical key `KeyM` (QWERTY position, `,` on AZERTY). In ETS2 the same button opens the map (the game reads the position). Plan wording: « the key at M's QWERTY place (`,` in AZERTY) ». *Klaxon* held 0,85 s: one `h` |
+| 35 Trucks pack in the game | Profile came by itself; *Moteur*, *Clignotant gauche* (on, off), *Feux* (parking lights), *Warnings* (on, off), *Frein de parking* (on), *Klaxon* held (H 2,84 s), *Carte* (map open, closed): each does what it says with ETS2's defaults |
+| Editor (finding) | The page tabs wrap when there are many (Aeternum's 4 pages + menus): « + » and the grid selector go to a second line |
+| Sound | Not measured: `pip install --user soundcard` was refused by Claude Code's own permission check. The horn and other sounds are checked only by the key states |
+| End | ETS2 closed without saving (process stopped; the game showed its own autosave icon when the map opened); « Test 0.6 » and « Calc » deleted, `mspaint` removed from « ETS2 / ATS » (its four game entries kept), « Project Aeternum » kept; « Hugrill » shown on the tablet over USB; tablet Wi-Fi on; `adb reverse --list`: `UsbFfs tcp:47321 tcp:47321`; no key down. Bitdefender since the start: `Quarantine\cache.db` rewritten at 08:53 (boot, same size), one daily `ctc\ior` report at 10:02, nothing else |
+
+Incidents: Claude's terminal took the foreground twice during a
+recording (one Aeternum key and two Notepad rows redone with the
+window forced in front); the ETS2 view turned once between two presses
+(Hugo recentred it).
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
