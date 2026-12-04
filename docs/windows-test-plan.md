@@ -3321,14 +3321,34 @@ Result: **OK**, three small remarks, no regression.
 | Tabs | **OK, one remark**. The four tabs, « ⋯ », « + » and *Grille 5 × 3* on one line (« Classement et … », « Écarts et … », « Voiture … », « Piste et… »); hover: full name in a tooltip (« Écarts et secteurs »). Window narrowed to 1000 px: the tabs scroll sideways (wheel), « + » and *Grille* stay visible; back to 1376 px. *Remark*: the last tab clicked is fully visible but its name stays shortened (« Piste et… », the tooltip gives « Piste et météo »); if « shown whole » meant the full name, that part is not met. At 1000 px the header's tablet chip and *Associer un appareil* go to a second line |
 | Aeternum pack | **OK, one remark**. Imported beside the existing « Project Aeternum » rather than after deleting it (Hugo's profile kept; same check). Summary: 4 pages, 35 buttons; the setup text explains *Pause Hotkeys* as a toggle and how to link the game later (*Applications liées…*); *Afficher ce profil quand…* **unticked** with `F1_25.exe`. Imported: *Applications liées…* empty. *Remark*: on the tablet the subtitle is cut, « F14 · bascule : 2ᵉ appui réact… » (tile too narrow for the whole « réactive ») |
 | Aeternum, ticked | **OK**. The third « Project Aeternum » lists « F1 25 » (`F1_25.exe`) and has the linked-app mark in the profile menu; deleted, as the unticked copy and « Calc ». *Remark*: three profiles with the same name « Project Aeternum » were side by side, told apart only by their position and mark; an import could add « (2) » |
-| 31.1 Two held at once **[on site]** | **To do on site** (two real fingers) |
-| 31.4 Cable **[on site]** | **To do on site** (real cable pull) |
+| 31.1 Two held at once **[on site]** | **OK** (17:49, on site, see below). *Klaxon* (H) then *Klaxon pneumatique* (N) held with two fingers: H down 17:49:15.561, N down 24.905, H up 31.822 at the first lift, N up 34.089 at the second (both down together 6.9 s); `held keys released` for each button at its lift; Notepad: one `h` and one `n` |
+| 31.4 Cable **[on site]** | **OK** (17:51, on site). *Klaxon* held, real USB cable pulled: the session ended at 17:51:08.026 (`Connection reset without closing handshake`), *held keys released: the session ended* at .040, H up at .051 (25 ms after); one `h` in Notepad, nothing stuck. Plugged back at 17:52:09: `adb reverse active` 0.4 s later, the tablet connected over USB at 17:52:16.5 (7.5 s, its retry delay), nothing pressed |
 
 End state: profiles Hugrill (on the tablet), ETS2 / ATS, Project
 Aeternum, as before; tablet 60003 in kiosk mode over USB, its Wi-Fi on,
 `adb reverse tcp:47321` in place; no key down; the Notepad opened for
 the test closed; no sound setting touched (the taskbar showed the
 PRO X at 100 %).
+
+**On site, 2026-12-04 17:46–17:53** (Hugo at the PC with the tablet,
+two LGs): the two [on site] rows, **in test mode only**. Hugo quit his
+Padboard from the tray (otherwise it takes the tablet back at the
+replug); the installed rc.3 was started with
+`PADBOARD_TEST_DIR=D:\padboard-063\onsite\testdir` and
+`PADBOARD_TEST_SYSTEM=1` (own configuration, real keys, adb, USB port
+47321). Hugo imported the built-in trucks pack there and showed it on
+the tablet: *Klaxon* `H` and *Klaxon pneumatique* `N` are both held
+keys, so `N` stands for the plan's *Frein moteur* `B`. An untitled
+Notepad in front; H, N and the modifiers read every 5 ms
+(`GetAsyncKeyState`); the cable's unplug and replug timed from
+`adb devices` polled every 100 ms. Sound: checked by Hugo before
+(PRO X 100 %, MV6 100 %, nothing muted), no sound button pressed,
+nothing changed. Afterwards: the test instance closed, Hugo's
+Padboard started again (Hugrill on the tablet, Wi-Fi first then USB
+2 s later), `adb reverse tcp:47321` in place, no key down. The
+untitled Notepad holds `hnh` (not saved). Evidence:
+`D:\padboard-063\onsite` (`keys.txt`, `usb.txt`, `app-test.log`,
+captures). **Section 36 complete.**
 
 ## Known Windows limits
 
