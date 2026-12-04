@@ -16,7 +16,7 @@ use windows::core::{PCWSTR, w};
 
 use super::activate::{app_windows, wanted, window_aumid, window_exe};
 use super::audio::Com;
-use crate::foreground::{AppId, file_name};
+use crate::foreground::{AppId, file_name, is_windows_shell};
 
 /// The frame Windows draws around Store applications. One process hosts
 /// the frames of all of them (Settings too) and outlives each: an
@@ -96,13 +96,14 @@ pub fn running() -> BTreeSet<String> {
 
 /// The programs of the taskbar's windows, lower case. Store applications
 /// show through `ApplicationFrameHost.exe`, their frame: left out (they
-/// are linked as installed applications, by their id).
+/// are linked as installed applications, by their id), like Windows' other
+/// interface processes (`TextInputHost.exe`…).
 pub fn windowed() -> BTreeSet<String> {
     app_windows()
         .into_iter()
         .filter_map(window_exe)
         .map(|exe| file_name(&exe))
-        .filter(|program| program != FRAME_HOST)
+        .filter(|program| !is_windows_shell(program))
         .collect()
 }
 

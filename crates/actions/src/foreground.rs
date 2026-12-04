@@ -108,6 +108,31 @@ pub fn windowed_programs() -> Option<BTreeSet<String>> {
     None
 }
 
+/// Windows' own interface processes, which own taskbar-listed windows
+/// (the touch keyboard, Start, search, the lock screen…) but are never an
+/// application a user would link a profile to; left out of
+/// [`windowed_programs`].
+const WINDOWS_SHELL: &[&str] = &[
+    "applicationframehost.exe",
+    "lockapp.exe",
+    "screenclippinghost.exe",
+    "searchapp.exe",
+    "searchhost.exe",
+    "searchui.exe",
+    "shellexperiencehost.exe",
+    "shellhost.exe",
+    "startmenuexperiencehost.exe",
+    "textinputhost.exe",
+    "widgets.exe",
+];
+
+/// Whether a program (lower-case file name) is one of Windows' interface
+/// processes rather than an application.
+#[must_use]
+pub fn is_windows_shell(program: &str) -> bool {
+    WINDOWS_SHELL.contains(&program)
+}
+
 /// The program an `open` target (an application picked in the editor)
 /// starts, when it can be told: a Windows Start menu entry, a `.exe`, a
 /// `.lnk`, a Linux `.desktop` entry or program.
@@ -147,6 +172,16 @@ mod tests {
         );
         assert_eq!(file_name("/usr/lib/firefox/firefox"), "firefox");
         assert_eq!(file_name("obs"), "obs");
+    }
+
+    #[test]
+    fn windows_interface_processes_are_told_apart() {
+        assert!(is_windows_shell("textinputhost.exe"));
+        assert!(is_windows_shell("startmenuexperiencehost.exe"));
+        assert!(is_windows_shell("applicationframehost.exe"));
+        assert!(!is_windows_shell("notepad.exe"));
+        assert!(!is_windows_shell("systemsettings.exe"));
+        assert!(!is_windows_shell("explorer.exe"));
     }
 
     #[test]

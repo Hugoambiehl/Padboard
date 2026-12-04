@@ -1120,12 +1120,18 @@ async fn running_programs(backend: tauri::State<'_, Backend>) -> Result<RunningP
         Tracking::Running => "running",
         Tracking::None => "none",
     };
-    let programs = tokio::task::spawn_blocking(|| {
+    let mut programs = tokio::task::spawn_blocking(|| {
         padboard_actions::foreground::windowed_programs()
             .unwrap_or_else(padboard_actions::foreground::running_programs)
     })
     .await
     .map_err(|e| e.to_string())?;
+    // Padboard itself is never an application to link.
+    if let Ok(exe) = std::env::current_exe() {
+        programs.remove(&padboard_actions::foreground::file_name(
+            &exe.to_string_lossy(),
+        ));
+    }
     Ok(RunningPrograms {
         tracking,
         programs: programs.into_iter().collect(),
