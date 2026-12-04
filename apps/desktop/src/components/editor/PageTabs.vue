@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onClickOutside, onKeyStroke } from "@vueuse/core";
 import { AnimatePresence, motion } from "motion-v";
@@ -31,6 +31,20 @@ const menu = ref<HTMLElement | null>(null);
 onClickOutside(menu, () => closeMenu());
 onKeyStroke("Escape", () => menuOpen.value && closeMenu());
 const prompt = ref<"add" | "rename" | null>(null);
+
+// One line whatever the number of pages (#38 packs bring four long
+// names): the tabs shrink, their names cut short, then scroll; the menu,
+// « + » and the grid size stay in place. The tab shown is kept in view.
+const strip = ref<HTMLElement | null>(null);
+watch(
+  () => page.value?.id,
+  async () => {
+    await nextTick();
+    strip.value
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  },
+);
 
 function closeMenu() {
   menuOpen.value = false;
@@ -71,47 +85,56 @@ async function remove() {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="t('pages.label')">
-    <button
-      v-for="p in pages"
-      :key="p.id"
-      type="button"
-      role="tab"
-      :aria-selected="p.id === page?.id"
-      class="rounded-[9px] border px-3.5 py-[7px] text-sm transition-colors"
-      :class="
-        p.id === page?.id
-          ? 'border-[#34374A] bg-[#22242C] font-semibold text-fg'
-          : 'border-line-2 text-muted-2 hover:bg-surface-active'
-      "
-      @click="showPage(p.id)"
-      @dblclick="prompt = 'rename'"
+  <div class="flex min-w-0 flex-1 items-center gap-1.5">
+    <div
+      ref="strip"
+      class="tab-strip flex min-w-0 items-center gap-1.5 overflow-x-auto"
+      role="tablist"
+      :aria-label="t('pages.label')"
+      data-page-tabs
     >
-      {{ p.name }}
-    </button>
-    <template v-if="folders.length > 0">
-      <span class="mx-1 h-5 w-px bg-line-2" aria-hidden="true" />
       <button
-        v-for="f in folders"
-        :key="f.id"
+        v-for="p in pages"
+        :key="p.id"
         type="button"
         role="tab"
-        :aria-selected="f.id === page?.id"
-        :title="t('folders.tab', { name: f.name })"
-        class="flex items-center gap-1.5 rounded-[9px] border px-3 py-[7px] text-sm transition-colors"
+        :aria-selected="p.id === page?.id"
+        :title="p.name"
+        class="max-w-48 min-w-16 truncate rounded-[9px] border px-3.5 py-[7px] text-sm transition-colors"
         :class="
-          f.id === page?.id
+          p.id === page?.id
             ? 'border-[#34374A] bg-[#22242C] font-semibold text-fg'
             : 'border-line-2 text-muted-2 hover:bg-surface-active'
         "
-        @click="showPage(f.id)"
+        @click="showPage(p.id)"
         @dblclick="prompt = 'rename'"
       >
-        <Folder :size="14" aria-hidden="true" />
-        {{ f.name }}
+        {{ p.name }}
       </button>
-    </template>
-    <div ref="menu" class="relative">
+      <template v-if="folders.length > 0">
+        <span class="mx-1 h-5 w-px shrink-0 bg-line-2" aria-hidden="true" />
+        <button
+          v-for="f in folders"
+          :key="f.id"
+          type="button"
+          role="tab"
+          :aria-selected="f.id === page?.id"
+          :title="t('folders.tab', { name: f.name })"
+          class="flex max-w-48 min-w-16 items-center gap-1.5 rounded-[9px] border px-3 py-[7px] text-sm transition-colors"
+          :class="
+            f.id === page?.id
+              ? 'border-[#34374A] bg-[#22242C] font-semibold text-fg'
+              : 'border-line-2 text-muted-2 hover:bg-surface-active'
+          "
+          @click="showPage(f.id)"
+          @dblclick="prompt = 'rename'"
+        >
+          <Folder :size="14" class="shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ f.name }}</span>
+        </button>
+      </template>
+    </div>
+    <div ref="menu" class="relative shrink-0">
       <button
         type="button"
         class="flex h-[34px] w-8 items-center justify-center rounded-[9px] border border-line-2 text-muted-2 hover:bg-surface-active"
@@ -186,7 +209,7 @@ async function remove() {
     </div>
     <button
       type="button"
-      class="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-dashed border-[#34374A] text-muted-2 hover:bg-surface-active"
+      class="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-dashed border-[#34374A] text-muted-2 hover:bg-surface-active"
       :aria-label="t('pages.add')"
       :title="t('pages.add')"
       @click="prompt = 'add'"
@@ -207,6 +230,11 @@ async function remove() {
 
 <style scoped>
 @reference "../../style.css";
+/* Thin, and only as tall as needed: most of the time nothing scrolls. */
+.tab-strip {
+  scrollbar-width: thin;
+  scrollbar-color: #34374a transparent;
+}
 .menu-item {
   @apply flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-active disabled:pointer-events-none disabled:opacity-40;
 }

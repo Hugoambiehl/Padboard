@@ -52,10 +52,26 @@ describe("packs", () => {
     // Aeternum's linked game is a suggestion: offered unticked.
     await app.session.click(await app.session.find("[data-builtin-pack=aeternum]"));
     await app.session.find("[data-pack-apps] input:not(:checked)");
-    await app.session.click(
-      await app.session.find(`[data-pack-dialog] [aria-label="${t("common.close")}"]`),
-    );
+    await app.session.click(await app.session.find("[data-pack-import]"));
     await app.session.gone("[data-pack-dialog]");
+    await app.session.find(withText(`${t("profiles.label")} Project Aeternum`, "button"));
+    // Four long page names: the tabs, « + » and the grid size stay on one
+    // line (they used to wrap).
+    const rows = await app.session.execute<number[]>(
+      `const top = (el) => Math.round(el.getBoundingClientRect().top + el.offsetHeight / 2);
+       return [
+         top(document.querySelector("[data-page-tabs] [role=tab]")),
+         top(document.querySelector('[aria-label="${t("pages.add")}"]')),
+         top(document.querySelector("[data-grid-size-menu] button")),
+       ];`,
+    );
+    expect(new Set(rows).size, `centres ${rows.join(", ")}`).toBe(1);
+    await app.shot("packs-01b-aeternum");
+    await app.session.waitUntil(
+      async () => (await profiles()).some((p) => p.name === "Project Aeternum"),
+      "saved",
+    );
+    expect((await profiles()).find((p) => p.name === "Project Aeternum")!.apps ?? []).toEqual([]);
     await app.session.click(await profileMenu());
     await app.session.click(await app.session.find("[data-pack-open]"));
     await app.session.click(await app.session.find("[data-builtin-pack=trucks]"));

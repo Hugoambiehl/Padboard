@@ -32,7 +32,7 @@ async function resize(cols: number, rows: number) {
 </script>
 
 <template>
-  <div ref="root" class="relative">
+  <div ref="root" class="relative shrink-0" data-grid-size-menu>
     <button
       type="button"
       class="flex items-center gap-2 rounded-[9px] border border-line-2 px-3 py-[7px] text-[13px] text-muted-2 hover:bg-surface-active"

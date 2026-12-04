@@ -44,7 +44,7 @@ const presetIcons = ref<Record<string, string[]>>({});
     >
       <p v-if="!editedProfile" class="text-sm text-muted">{{ t("app.loading") }}</p>
       <template v-else>
-        <div class="flex w-full max-w-[820px] flex-wrap items-center justify-between gap-3">
+        <div class="flex w-full max-w-[820px] items-center justify-between gap-3">
           <PageTabs />
           <GridSizeMenu />
         </div>
