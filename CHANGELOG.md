@@ -55,7 +55,6 @@ Update the PC first, then the tablet from the PC.
 - **profiles**: See a Store app close by its own process
 - **editor**: Keep the page tabs, + and grid size on one line
 - **profiles**: Leave Padboard and Windows' shell out of running programs
-- **editor**: Cut page tab names with overflow clip
 
 ## 0.5.0 (2026-12-02)
 

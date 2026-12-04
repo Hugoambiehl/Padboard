@@ -195,6 +195,8 @@ commit_parsers = [
     { sha = "630c2460e92cea83555aa45629ff62a7e25c05a6", skip = true },
     { sha = "b3b3919ad221c4dc0725ddd611ba9912eb7d722c", skip = true },
     { sha = "d1513d555f32eced96a1aed78f2c01828f6a997d", skip = true },
+    # 0.6.0: an editor fix for the end-to-end tests, nothing users see.
+    { sha = "8276bb47f7e3dadc33f246ea01ffbec37f05530e", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
