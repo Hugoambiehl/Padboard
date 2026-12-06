@@ -14,6 +14,13 @@ menu), offline. Any other pack is imported from a file.
 
 ## Making one
 
+0. Look for a direct integration first. Before a pack for a new
+   application or game relies on keyboard shortcuts, check whether it
+   can be driven or read directly within the project's rules (free and
+   open source, no approval needed, one install only): a local API, a
+   telemetry SDK, a documented protocol (like OBS WebSocket). Open an
+   issue with what was found; shortcuts only when nothing fits, said in
+   the pack's `setup` if its buttons cannot show a state (#92, #93).
 1. Build the profile or the page in Padboard.
 2. Export it: *Exporter le profil…* (profile menu) or *Exporter la
    page…* (page menu). Secret header values are never exported.
