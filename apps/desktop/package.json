@@ -48,6 +48,6 @@
     "vue-tsc": "^3.3.5"
   },
   "overrides": {
-    "minimatch": "^11.0.8"
+    "minimatch": "^11.0.10"
   }
 }
