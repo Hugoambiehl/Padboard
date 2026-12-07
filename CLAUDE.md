@@ -248,7 +248,8 @@ add/adjust round-trip serialization tests.
   libraries into the scratchpad and run it from there
   (`LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`, `OBS_PLUGINS_PATH`,
   `OBS_PLUGINS_DATA_PATH`).
-- Discord only via its global shortcuts (no RPC).
+- Discord: through its local RPC API, never keyboard shortcuts (decided by
+  Hugo, #92); the `discord` shortcut pack stays only until that replaces it.
 
 ## Design
 
