@@ -3350,6 +3350,37 @@ untitled Notepad holds `hnh` (not saved). Evidence:
 `D:\padboard-063\onsite` (`keys.txt`, `usb.txt`, `app-test.log`,
 captures). **Section 36 complete.**
 
+## 37. Before any Windows code for #41: ViGEmBus on the test PC
+
+Decided by Hugo (2026-12-08): the virtual controller on Windows would
+use **ViGEmBus 1.22.0** (BSD-3-Clause, archived 2023-11-02), downloaded
+on demand like « Installer adb ». Before a line of Padboard code, check
+on the test PC that it can still be installed and used. No Padboard
+build is needed. **On site** (administrator prompts, a game). Note
+every result (copy the PowerShell output) for the pin and the dialog.
+
+Download `ViGEmBus_1.22.0_x64_x86_arm64.exe` from
+<https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> into
+`Downloads`, nothing else.
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Windows | `winver`; PowerShell (admin): `Confirm-SecureBootUEFI`; *Sécurité Windows → Sécurité de l'appareil → Isolation du noyau*: state of *Intégrité de la mémoire* | Note the build (24H2 or later, all updates), Secure Boot `True`. Run the checks below with *Intégrité de la mémoire* **on** (the default of new PCs); if the driver fails, try once with it off and note both |
+| Installer hash | `Get-FileHash .\ViGEmBus_1.22.0_x64_x86_arm64.exe -Algorithm SHA256` | Note it (it becomes the pin) |
+| Installer signature | `Get-AuthenticodeSignature .\ViGEmBus_1.22.0_x64_x86_arm64.exe \| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate` | `Status : Valid`; note the signer's subject and issuer (expected: Nefarius Software Solutions e.U.) and the timestamp (a signature timestamped in 2023 stays valid after the certificate expires) |
+| Antivirus | Run the installer with Bitdefender active | Note any alert (none expected) |
+| Install | Accept the administrator prompt, default options | Ends without error; note whether it asks to restart |
+| Driver signature | `Get-AuthenticodeSignature C:\Windows\System32\drivers\ViGEmBus.sys \| Format-List Status, SignerCertificate` | `Valid`; note the signer (Microsoft *Windows Hardware Compatibility Publisher* = attestation-signed, which recent Windows requires) |
+| Driver loaded | `Get-PnpDevice \| Where-Object FriendlyName -like '*Virtual Gamepad*' \| Format-List FriendlyName, Status, InstanceId`; `sc.exe query ViGEmBus`; Device Manager → *Périphériques système* | `Status : OK`, service `RUNNING`, « Nefarius Virtual Gamepad Emulation Bus » without a yellow mark. A Code 52 or 39, or a *Windows a bloqué ce pilote* notice (vulnerable driver blocklist, memory integrity): **stop here** and note it |
+| Controller seen | Needs a program that creates a pad on the bus: a small trial tool (like the Discord one), built by CI on request, to be decided with Hugo. With it running: `joy.cpl` (*Contrôleurs de jeu*) | « Controller (XBOX 360 For Windows) » listed; *Propriétés*: the trial's presses light button 1 (A) |
+| Game | With the trial pad: a game that reads XInput only (any recent game with an Xbox pad prompt), or Steam's *Paramètres → Manette* | The game shows Xbox prompts and reacts to A; note the game |
+| Remove | *Paramètres → Applications* → ViGEmBus → *Désinstaller* (admin prompt) | Ends without error; `Get-PnpDevice` above lists nothing; note whether a restart is asked |
+
+Afterwards: the installer deleted from `Downloads`; nothing else left.
+These results decide the pin (version, SHA-256, expected signer), the
+dialog's wording (archived project, memory integrity if it matters) and
+whether #41 goes on with ViGEmBus.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
