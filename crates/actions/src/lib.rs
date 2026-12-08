@@ -350,6 +350,49 @@ pub enum ActionError {
     /// Written by a newer Padboard ([`Action::Unsupported`]): its kind.
     #[error("action `{0}` is not supported by this version of Padboard")]
     NotSupportedByThisVersion(String),
+    /// The virtual game controller's driver (ViGEmBus, Windows) cannot
+    /// be used: not installed, or removed until the next restart (#41).
+    #[error("{}", .0.message())]
+    GamepadDriver(GamepadDriver),
+}
+
+/// Whether the virtual game controller can be made on this PC (#41).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GamepadDriver {
+    Ready,
+    /// Windows: ViGEmBus is not installed (or not running).
+    Missing,
+    /// Windows: ViGEmBus was removed and Windows deletes it at the next
+    /// restart. Its bus may still run meanwhile: never used, so what the
+    /// UI says (« retiré ») and what a press does agree.
+    RestartPending,
+}
+
+impl GamepadDriver {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Ready => "the game controller driver is ready",
+            Self::Missing => {
+                "the game controller driver (ViGEmBus) is not installed: install it from \
+                 Padboard's connections view (card « Manette virtuelle »)"
+            }
+            Self::RestartPending => {
+                "the game controller driver (ViGEmBus) was removed: restart the PC to finish \
+                 the removal"
+            }
+        }
+    }
+}
+
+/// Set by the desktop app when a removal of ViGEmBus asked for a restart
+/// without the service being marked for deletion (Windows).
+static GAMEPAD_REMOVAL_PENDING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Records that ViGEmBus was removed and waits for a restart (see
+/// [`GamepadDriver::RestartPending`]), until this process ends.
+pub fn set_gamepad_removal_pending() {
+    GAMEPAD_REMOVAL_PENDING.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Opens a web page in the default browser, outside any [`ActionExecutor`]:
@@ -496,9 +539,10 @@ impl std::fmt::Display for HeldInput {
 /// the pad once a frame, 50 ms covers a frame at 20 fps.
 pub const PAD_TAP: Duration = Duration::from_millis(50);
 
-/// Can the virtual game controller be made on this PC (#41)? Linux:
-/// always offered (uinput, whose own errors say what to do); Windows:
-/// when the ViGEmBus driver is installed and running; elsewhere: no.
+/// Is the ViGEmBus bus there and running (Windows)? Linux: always true
+/// (uinput, whose own errors say what to do); elsewhere: false. A bus
+/// still running after a removal counts: see [`gamepad_driver`] for
+/// whether it may be used.
 #[must_use]
 pub fn gamepad_driver_present() -> bool {
     #[cfg(target_os = "linux")]
@@ -507,6 +551,23 @@ pub fn gamepad_driver_present() -> bool {
     return win::gamepad::bus_present();
     #[cfg(not(any(target_os = "linux", windows)))]
     return false;
+}
+
+/// Can the virtual game controller be made on this PC (#41)? Read by the
+/// executor before plugging a pad, the library and the driver's card.
+#[must_use]
+pub fn gamepad_driver() -> GamepadDriver {
+    #[cfg(windows)]
+    if GAMEPAD_REMOVAL_PENDING.load(std::sync::atomic::Ordering::Relaxed)
+        || win::gamepad::service_marked_for_deletion()
+    {
+        return GamepadDriver::RestartPending;
+    }
+    if gamepad_driver_present() {
+        GamepadDriver::Ready
+    } else {
+        GamepadDriver::Missing
+    }
 }
 
 /// The executor for the platform this binary was compiled for.

@@ -79,6 +79,31 @@ impl ScreenSupport {
     }
 }
 
+/// Why the virtual game controller cannot be made on this PC (Windows,
+/// #41): the library greys the entry out with the reason.
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GamepadUnavailable {
+    /// ViGEmBus is not installed: the card « Manette virtuelle » installs it.
+    NoDriver,
+    /// ViGEmBus was removed: Windows finishes at the next restart.
+    RestartPending,
+}
+
+impl GamepadUnavailable {
+    /// From the driver's state (`None`: ready).
+    #[must_use]
+    pub fn of(state: padboard_actions::GamepadDriver) -> Option<Self> {
+        use padboard_actions::GamepadDriver;
+        match state {
+            GamepadDriver::Ready => None,
+            GamepadDriver::Missing => Some(Self::NoDriver),
+            GamepadDriver::RestartPending => Some(Self::RestartPending),
+        }
+    }
+}
+
 #[typeshare]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -106,10 +131,10 @@ pub struct Preset {
     /// the active look).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stateful: Option<bool>,
-    /// The game controller's entry on a Windows PC without the ViGEmBus
-    /// driver (#41): greyed out, the card « Manette virtuelle » installs it.
+    /// The game controller's entry on a Windows PC whose ViGEmBus driver
+    /// cannot be used (#41): greyed out with the reason.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gamepad_driver_missing: Option<bool>,
+    pub gamepad_unavailable: Option<GamepadUnavailable>,
 }
 
 fn preset(id: &str, group: PresetGroup, color: Category, icon: &str, keys: &[Key]) -> Preset {
@@ -133,7 +158,7 @@ fn with_action(
         integration: None,
         holdable: None,
         stateful: None,
-        gamepad_driver_missing: None,
+        gamepad_unavailable: None,
     }
 }
 
@@ -188,9 +213,12 @@ fn volume(id: &str, icon: &str, command: VolumeCommand) -> Preset {
 /// The library for this operating system.
 #[must_use]
 /// The library; `second_screen`: what the PC's second screen source can
-/// do (`None`: no source here, the entry is left out); `gamepad_ready`:
-/// the virtual game controller can be made (Windows: ViGEmBus installed).
-pub fn presets(second_screen: Option<ScreenSupport>, gamepad_ready: bool) -> Vec<Preset> {
+/// do (`None`: no source here, the entry is left out); `gamepad`: why the
+/// virtual game controller cannot be made (`None`: it can).
+pub fn presets(
+    second_screen: Option<ScreenSupport>,
+    gamepad: Option<GamepadUnavailable>,
+) -> Vec<Preset> {
     use Category::{Blue, Grey, Red, Teal, Violet};
     use Key::{AltLeft, ControlLeft, KeyC, KeyD, KeyV, KeyX, KeyZ, MetaLeft, ShiftLeft};
     use PresetGroup::{Media, System};
@@ -316,7 +344,7 @@ pub fn presets(second_screen: Option<ScreenSupport>, gamepad_ready: bool) -> Vec
         // A button of the virtual game controller (#41); on Windows listed
         // even without its driver, greyed out with the reason.
         list.push(Preset {
-            gamepad_driver_missing: (!gamepad_ready).then_some(true),
+            gamepad_unavailable: gamepad,
             ..with_action(
                 "gamepad",
                 PresetGroup::Gamepad,
@@ -465,7 +493,7 @@ mod tests {
 
     #[test]
     fn presets_are_valid_and_unique() {
-        let list = presets(Some(crate::screen::ScreenSupport::ready(false)), true);
+        let list = presets(Some(crate::screen::ScreenSupport::ready(false)), None);
         let ids: HashSet<_> = list.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids.len(), list.len());
         for p in &list {
@@ -497,7 +525,7 @@ mod tests {
     fn the_second_screen_is_listed_with_its_support_when_there_is_a_source() {
         use crate::screen::{ScreenSupport, ScreenUnavailable};
         let entry = |support: Option<ScreenSupport>| {
-            presets(support, true)
+            presets(support, None)
                 .into_iter()
                 .find(|p| p.id == "secondScreen")
         };
@@ -515,21 +543,38 @@ mod tests {
     }
 
     #[test]
-    fn the_gamepad_says_when_its_driver_is_missing() {
-        let entry = |ready| {
-            presets(None, ready)
+    fn the_gamepad_says_why_its_driver_cannot_be_used() {
+        use padboard_actions::GamepadDriver;
+        let entry = |state| {
+            presets(None, GamepadUnavailable::of(state))
                 .into_iter()
                 .find(|p| p.id == "gamepad")
                 .unwrap()
+                .gamepad_unavailable
         };
-        assert_eq!(entry(true).gamepad_driver_missing, None);
-        assert_eq!(entry(false).gamepad_driver_missing, Some(true));
+        assert_eq!(entry(GamepadDriver::Ready), None);
+        assert_eq!(
+            entry(GamepadDriver::Missing),
+            Some(GamepadUnavailable::NoDriver)
+        );
+        assert_eq!(
+            entry(GamepadDriver::RestartPending),
+            Some(GamepadUnavailable::RestartPending)
+        );
+        let json = serde_json::to_value(
+            presets(None, Some(GamepadUnavailable::RestartPending))
+                .into_iter()
+                .find(|p| p.id == "gamepad")
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(json["gamepadUnavailable"], "restartPending");
     }
 
     #[test]
     fn shortcuts_follow_the_operating_system() {
         let keys = |id: &str| {
-            let p = presets(None, true)
+            let p = presets(None, None)
                 .into_iter()
                 .find(|p| p.id == id)
                 .unwrap();
@@ -546,7 +591,7 @@ mod tests {
         } else {
             assert_eq!(keys("screenshot"), [Key::PrintScreen]);
         }
-        let lock = presets(None, true)
+        let lock = presets(None, None)
             .into_iter()
             .find(|p| p.id == "lock")
             .unwrap();

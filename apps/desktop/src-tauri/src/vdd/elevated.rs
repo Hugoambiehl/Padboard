@@ -579,9 +579,13 @@ pub fn run_elevated(arg: &str) -> Result<(), VddError> {
     }
     let code = match start_elevated(arg) {
         Ok(code) => code,
-        Err(None) => return Err(VddError::Refused),
+        Err(None) => {
+            tracing::info!(arg, "administrator prompt refused");
+            return Err(VddError::Refused);
+        }
         Err(Some(detail)) => return Err(failed(detail)),
     };
+    tracing::info!(arg, code, "elevated Padboard finished");
     let written = super::program_data_dir()
         .and_then(|dir| std::fs::read_to_string(dir.join(RESULT)).ok())
         .and_then(|text| serde_json::from_str::<Option<VddError>>(&text).ok());
@@ -594,7 +598,8 @@ pub fn run_elevated(arg: &str) -> Result<(), VddError> {
 
 /// Starts this program elevated with `arg` alone (an administrator
 /// prompt, no window) and waits for its exit code. Shared by the virtual
-/// display driver and ViGEmBus (`crate::vigem`). Run on a blocking thread.
+/// display driver and ViGEmBus (`crate::vigem`), each logging under its
+/// own module. Run on a blocking thread.
 ///
 /// # Errors
 /// `None` when the prompt was refused, else why it could not start.
@@ -614,7 +619,6 @@ pub fn start_elevated(arg: &str) -> Result<u32, Option<String>> {
     // SAFETY: `info` and the strings it points to outlive the call.
     if let Err(e) = unsafe { ShellExecuteExW(&raw mut info) } {
         if e.code() == ERROR_CANCELLED.to_hresult() {
-            tracing::info!(arg, "administrator prompt refused");
             return Err(None);
         }
         return Err(Some(format!("ShellExecuteExW: {e}")));
@@ -628,6 +632,5 @@ pub fn start_elevated(arg: &str) -> Result<u32, Option<String>> {
         }
         let _ = CloseHandle(process);
     }
-    tracing::info!(arg, code, "elevated Padboard finished");
     Ok(code)
 }

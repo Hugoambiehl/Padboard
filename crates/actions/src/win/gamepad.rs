@@ -21,19 +21,20 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
     SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW,
 };
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, HANDLE,
-    WAIT_OBJECT_0,
+    CloseHandle, ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_SUCCESS, GENERIC_READ,
+    GENERIC_WRITE, HANDLE, WAIT_OBJECT_0,
 };
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_NO_BUFFERING, FILE_FLAG_OVERLAPPED,
     FILE_FLAG_WRITE_THROUGH, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows::Win32::System::IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED};
+use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
-use windows::core::{GUID, PCWSTR};
+use windows::core::{GUID, PCWSTR, w};
 
 use crate::xusb::{XusbReport, report};
-use crate::{ActionError, GamepadButton};
+use crate::{ActionError, GamepadButton, GamepadDriver};
 
 /// `GUID_DEVINTERFACE_BUSENUM_VIGEM`.
 const BUS: GUID = GUID::from_u128(0x96E4_2B22_F5E9_42F8_B043_ED0F_932F_014F);
@@ -105,6 +106,29 @@ fn describe(e: &windows::core::Error) -> String {
 #[must_use]
 pub fn bus_present() -> bool {
     bus_paths().is_ok_and(|paths| !paths.is_empty())
+}
+
+/// Is ViGEmBus's service marked for deletion (`DeleteFlag` = 1, written
+/// by the service manager when a service still in use is deleted)? Its
+/// bus then keeps running until the next restart. Readable by every
+/// account.
+#[must_use]
+pub fn service_marked_for_deletion() -> bool {
+    let mut value = 0u32;
+    let mut size = size::<u32>();
+    // SAFETY: a DWORD buffer and its size.
+    let result = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!("SYSTEM\\CurrentControlSet\\Services\\ViGEmBus"),
+            w!("DeleteFlag"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut value).cast()),
+            Some(&raw mut size),
+        )
+    };
+    result == ERROR_SUCCESS && value == 1
 }
 
 /// Device paths (NUL-terminated) of every present ViGEmBus interface.
@@ -179,11 +203,7 @@ impl Bus {
     fn open() -> Result<Self, ActionError> {
         let paths = bus_paths().map_err(ActionError::Failed)?;
         let Some(path) = paths.first() else {
-            return Err(ActionError::Unavailable(
-                "the game controller driver (ViGEmBus) is not installed: install it from \
-                 Padboard's connections view (card « Manette virtuelle »)"
-                    .into(),
-            ));
+            return Err(ActionError::GamepadDriver(GamepadDriver::Missing));
         };
         // SAFETY: a NUL-terminated path; the handle is owned by `Bus`.
         let handle = unsafe {
@@ -263,9 +283,13 @@ impl Gamepad {
     /// Plugs a pad into the bus and waits until Windows has it.
     ///
     /// # Errors
-    /// [`ActionError::Unavailable`] without the driver,
-    /// [`ActionError::Failed`] if the bus refuses.
+    /// [`ActionError::GamepadDriver`] without the driver or while its
+    /// removal waits for a restart, [`ActionError::Failed`] if the bus
+    /// refuses.
     pub fn create() -> Result<Self, ActionError> {
+        if let state @ GamepadDriver::RestartPending = crate::gamepad_driver() {
+            return Err(ActionError::GamepadDriver(state));
+        }
         let bus = Bus::open()?;
         let version = Versioned {
             size: size::<Versioned>(),

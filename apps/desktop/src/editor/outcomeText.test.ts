@@ -24,4 +24,13 @@ describe("outcomeError", () => {
       "activity.errors.failed",
     );
   });
+
+  it("says why the game controller cannot be used", () => {
+    expect(outcomeError(t, { status: "error", code: "gamepadNoDriver", detail: "x" })).toBe(
+      "activity.errors.gamepadNoDriver",
+    );
+    expect(outcomeError(t, { status: "error", code: "gamepadRestart", detail: "x" })).toBe(
+      "activity.errors.gamepadRestart",
+    );
+  });
 });

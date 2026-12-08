@@ -57,9 +57,9 @@ const secondScreenNote = computed(() =>
 const gamepad = computed(
   () => props.action.type === "gamepad" || (presets.value ?? []).some((p) => p.id === "gamepad"),
 );
-/** Windows without ViGEmBus: the button does nothing until it is installed. */
-const gamepadDriverMissing = computed(
-  () => (presets.value ?? []).find((p) => p.id === "gamepad")?.gamepadDriverMissing === true,
+/** Windows: ViGEmBus not installed, or removed until the next restart. */
+const gamepadUnavailable = computed(
+  () => (presets.value ?? []).find((p) => p.id === "gamepad")?.gamepadUnavailable,
 );
 const kinds = computed(() =>
   ACTION_KINDS.filter(
@@ -308,8 +308,14 @@ function delay(event: Event): number {
       <p class="text-sm text-muted-2">
         {{ t("actions.form.gamepadHint") }}
       </p>
-      <p v-if="gamepadDriverMissing" class="text-sm text-cat-orange" data-gamepad-no-driver>
-        {{ t("actions.form.gamepadNoDriver") }}
+      <p v-if="gamepadUnavailable" class="text-sm text-cat-orange" data-gamepad-no-driver>
+        {{
+          t(
+            gamepadUnavailable === "restartPending"
+              ? "actions.form.gamepadRestart"
+              : "actions.form.gamepadNoDriver",
+          )
+        }}
       </p>
     </template>
 

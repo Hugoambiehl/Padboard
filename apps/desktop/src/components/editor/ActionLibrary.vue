@@ -67,8 +67,8 @@ const groups = computed(() => {
 /** The second screen's note on this PC (unavailable, mirror), or the
  *  game controller's missing driver (Windows), if any. */
 const note = (p: Preset) =>
-  p.gamepadDriverMissing
-    ? { unavailable: true, key: "gamepad.noDriver", params: {} }
+  p.gamepadUnavailable
+    ? { unavailable: true, key: `gamepad.${p.gamepadUnavailable}`, params: {} }
     : screenNote(p.screen);
 const unavailable = (p: Preset) => note(p)?.unavailable ?? false;
 
