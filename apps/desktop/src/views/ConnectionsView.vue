@@ -7,6 +7,7 @@ import PairedDevicesCard from "../components/PairedDevicesCard.vue";
 import UsbCard from "../components/UsbCard.vue";
 import ScreenDevicesCard from "../components/ScreenDevicesCard.vue";
 import ExtendedScreenCard from "../components/ExtendedScreenCard.vue";
+import GamepadDriverCard from "../components/GamepadDriverCard.vue";
 import ObsCard from "../components/ObsCard.vue";
 import TrucksCard from "../components/TrucksCard.vue";
 import ScreensaverCard from "../components/ScreensaverCard.vue";
@@ -61,6 +62,7 @@ const { t } = useI18n();
       />
       <ObsCard />
       <TrucksCard />
+      <GamepadDriverCard />
       <ScreensaverCard />
       <StartupCard />
       <AboutCard />

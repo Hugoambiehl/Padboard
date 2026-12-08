@@ -237,6 +237,17 @@ function vdd() {
   };
 }
 
+function gamepadDriver() {
+  const preview = params.get("vigem");
+  return {
+    offered: preview !== null,
+    installed: preview === "installed" || preview === "other",
+    byPadboard: preview === "installed",
+    version: "1.22.0",
+    restartPending: preview === "restart",
+  };
+}
+
 export function install() {
   mockIPC(
     (cmd, args) => {
@@ -329,6 +340,20 @@ export function install() {
             byPadboard: true,
             side: (args as { side?: string } | undefined)?.side ?? "right",
           };
+        case "gamepad_driver_info":
+          return gamepadDriver();
+        case "install_gamepad_driver":
+          return new Promise((resolve, reject) =>
+            setTimeout(
+              () =>
+                params.get("vigem") === "refused"
+                  ? reject({ code: "refused" })
+                  : resolve({ ...gamepadDriver(), installed: true, byPadboard: true }),
+              800,
+            ),
+          );
+        case "remove_gamepad_driver":
+          return { ...gamepadDriver(), installed: false, byPadboard: false, restartPending: true };
         case "platform_tools_info":
           return {
             offered: params.has("adb"),

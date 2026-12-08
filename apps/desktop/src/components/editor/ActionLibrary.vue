@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { GripVertical, Search } from "lucide-vue-next";
 import IconPaths from "./IconPaths.vue";
-import { invoke } from "@tauri-apps/api/core";
 import { categoryColors } from "../../editor/colors";
 import { loadIcons } from "../../icons/catalog";
 import { iconToPaths } from "../../icons/paths";
@@ -13,24 +12,32 @@ import { startDrag } from "../../editor/drag";
 import { useEditor } from "../../composables/useEditor";
 import type { Preset, PresetGroup } from "../../generated/types";
 import { screenNote } from "../../editor/screenSupport";
+import { useLibrary } from "../../composables/useLibrary";
 
 const emit = defineEmits<{ icons: [Record<string, string[]>] }>();
 const { t } = useI18n();
 const { editedProfile } = useEditor();
 const { page, selected } = useSelection();
 
-const presets = ref<Preset[]>([]);
+/** Shared with the inspector; read again when the game controller's
+ *  driver comes or goes (`reloadLibrary`). */
+const { presets: library } = useLibrary();
+const presets = computed<Preset[]>(() => library.value ?? []);
 const icons = ref<Record<string, string[]>>({});
 const query = ref("");
 
-onMounted(async () => {
-  presets.value = await invoke<Preset[]>("library");
-  const catalog = await loadIcons();
-  icons.value = Object.fromEntries(
-    presets.value.map((p) => [p.icon, catalog[p.icon] ? iconToPaths(catalog[p.icon]!) : []]),
-  );
-  emit("icons", icons.value);
-});
+watch(
+  presets,
+  async (list) => {
+    if (list.length === 0) return;
+    const catalog = await loadIcons();
+    icons.value = Object.fromEntries(
+      list.map((p) => [p.icon, catalog[p.icon] ? iconToPaths(catalog[p.icon]!) : []]),
+    );
+    emit("icons", icons.value);
+  },
+  { immediate: true },
+);
 
 const label = (p: Preset) => t(`library.presets.${p.id}.label`);
 const description = (p: Preset) => t(`library.presets.${p.id}.desc`);
@@ -57,8 +64,12 @@ const groups = computed(() => {
 });
 
 /** Click (or Enter): into the selected empty cell, else the first free one. */
-/** The second screen's note on this PC (unavailable, mirror), if any. */
-const note = (p: Preset) => screenNote(p.screen);
+/** The second screen's note on this PC (unavailable, mirror), or the
+ *  game controller's missing driver (Windows), if any. */
+const note = (p: Preset) =>
+  p.gamepadDriverMissing
+    ? { unavailable: true, key: "gamepad.noDriver", params: {} }
+    : screenNote(p.screen);
 const unavailable = (p: Preset) => note(p)?.unavailable ?? false;
 
 function place(preset: Preset) {
