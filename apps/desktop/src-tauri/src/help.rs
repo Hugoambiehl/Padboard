@@ -30,7 +30,14 @@ pub enum HelpTopic {
     VigemLicense,
     /// The virtual game controller on Windows: its driver, its removal.
     GamepadDriver,
+    /// The Discord integration's guide (#92).
+    Discord,
+    /// Discord's developer portal, where the user creates the application.
+    DiscordPortal,
 }
+
+/// Where Discord applications are created.
+pub const DISCORD_PORTAL: &str = "https://discord.com/developers/applications";
 
 impl HelpTopic {
     #[cfg(test)]
@@ -57,6 +64,8 @@ impl HelpTopic {
                 return format!("{}/blob/master/LICENSE", crate::vigem::PROJECT_URL);
             }
             Self::GamepadDriver => "install-windows.md#the-virtual-game-controller",
+            Self::Discord => "discord.md",
+            Self::DiscordPortal => return DISCORD_PORTAL.to_owned(),
         };
         format!("{DOCS}/{page}")
     }
@@ -65,6 +74,12 @@ impl HelpTopic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discord_guide_exists() {
+        assert!(include_str!("../../../../docs/discord.md").starts_with("# Discord"));
+        assert!(HelpTopic::Discord.url().ends_with("/discord.md"));
+    }
 
     /// The anchors are the headings of docs/install-windows.md.
     #[test]

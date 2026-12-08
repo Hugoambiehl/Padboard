@@ -265,6 +265,18 @@ export function install() {
         case "undo":
         case "redo":
           return false;
+        case "get_discord":
+        case "set_discord":
+        case "forget_discord":
+          return {
+            live: true,
+            clientId: "1447000000000000000",
+            hasSecret: true,
+            authorized: false,
+            status: { state: "needsAuthorization", problem: null },
+          };
+        case "authorize_discord":
+          return null;
         case "get_trucks":
           return {
             games: [

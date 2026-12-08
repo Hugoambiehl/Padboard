@@ -3671,6 +3671,87 @@ Not tested: refusing the administrator prompt (39.2 *Prompt refused*,
 Steam only (39.3 *Game*). The uninstaller's checkbox, decided before
 this run and added with these fixes, is 39.6 (with rc.1).
 
+## 40. With 0.7.0-rc.1: Discord (#92)
+
+Padboard drives Discord's microphone and sound through Discord's local
+API with the tester's own Discord application (guide:
+[discord.md](discord.md)). The trial (Linux, 2026-12-08) checked the
+API itself; this section checks Padboard on Windows (named pipe
+`\\.\pipe\discord-ipc-0`). About 25 min, the tablet connected, Discord
+installed and signed in.
+
+**Build**: the rc.1 installer, or `padboard-desktop.exe` extracted from
+it into `C:\PadboardTest`. **Test mode with real actions**
+(`PADBOARD_TEST_SYSTEM=1`, configuration in the test folder: the
+application's secret and tokens go to its `discord.json`, never
+`%APPDATA%`); ask Hugo to quit the installed Padboard first.
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-discord"
+$env:PADBOARD_TEST_SYSTEM = '1'
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+`app.log` of the test folder: lines with `discord` (`connected to
+Discord`, `voice control ready`, `authorization renewed`, `Discord did
+not make the change`). Never copy `discord.json` into a report.
+
+### 40.1 Setup
+
+| Step | Do | Expected |
+|---|---|---|
+| Card | *Connexions*, card *Discord* | « Application à créer », three steps, *Ouvrir le portail*, fields *Client ID* and *Client Secret* |
+| Portal | *Ouvrir le portail* | The browser opens discord.com/developers/applications |
+| Application | *New Application* « Padboard test », OAuth2: *Add Redirect* `http://localhost` (copy button of the card), *Save Changes* | Saved |
+| Wrong id | Type `abc`, a secret | *Enregistrer* stays greyed out |
+| Save | Paste the Client ID and the Client Secret, *Enregistrer* | The form closes; with Discord closed: « Discord n'est pas lancé », grey dot |
+| Secret hidden | *Modifier l'application* | The id is filled, the secret field is empty with « Secret enregistré (laisse vide pour le garder) »; *Annuler* |
+
+### 40.2 Authorization
+
+| Step | Do | Expected |
+|---|---|---|
+| Discord started | Start Discord | Within ~3 s: « À autoriser dans Discord », orange dot, *Autoriser* |
+| Refuse | *Autoriser*, then *Cancel* in Discord's window | « Réponds dans la fenêtre de Discord… » then a red line « Autorisation refusée… » |
+| Accept | *Autoriser*, accept in Discord | « Connecté à Discord », teal dot, the ready text |
+| Kept | Quit Padboard (in the test window: close it), start it again | « Connecté à Discord » without Discord's window |
+| Wrong secret | *Modifier l'application*, a wrong secret, *Enregistrer*, *Autoriser*, accept in Discord | Red « Discord refuse le secret… »; put the right secret back, *Autoriser*: connected |
+
+### 40.3 The buttons
+
+Import the *Discord* pack (« Importer un pack… » → *Discord*) and show
+its page on the tablet. Discord's own mic and headset icons (bottom
+left) are the reference.
+
+| Step | Do | Expected |
+|---|---|---|
+| Rest | Discord's mic and sound on | *Micro* and *Son* unlit |
+| Mic | Press *Micro* | Discord's mic crossed out; the button « Micro coupé », red |
+| Mic back | Press it again | Both back on |
+| Sound | Press *Son* | Discord deafened; *Son coupé* and *Micro coupé* both lit |
+| Mic while deafened | Press *Micro* | Discord: mic **and** sound back on; both buttons unlit (Discord's own rule) |
+| Sound off, mic off | *Micro*, then *Son*, then *Son* again | The mic stays muted after the sound comes back (as Discord) |
+| Discord's buttons | Click Discord's mic, then its headset | The tablet follows within a second, no press |
+| Test the action | Inspector of *Micro*, *Tester l'action* | Toggles Discord's mic |
+| Another app | Another program holding Discord's voice settings (if any), or none | Note what happens; an error is shown, never a false « done » |
+
+### 40.4 Discord closed and back
+
+| Step | Do | Expected |
+|---|---|---|
+| Quit | Quit Discord fully (tray → *Quit Discord*) | Card « Discord n'est pas lancé »; both buttons greyed out on the tablet |
+| Press | Press *Micro* on the tablet | Nothing happens on the PC (greyed button) |
+| Restart | Start Discord | Within ~3 s after Discord is ready: connected again without the dialog; buttons show Discord's state |
+| Update | If Discord updates itself on start (« Checking for updates »), wait | Connected once Discord is up |
+
+### 40.5 Forget
+
+| Step | Do | Expected |
+|---|---|---|
+| Forget | *Oublier l'application* | « Application à créer »; buttons greyed out |
+| File | `Get-Content "$env:TEMP\padboard-test-discord\config\discord.json"` | No `secret`, no `tokens` (do not paste it otherwise) |
+| Discord side | Discord → User Settings → Authorized Apps | « Padboard test » still listed: *Deauthorize* by hand (Padboard says so in the guide) |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
