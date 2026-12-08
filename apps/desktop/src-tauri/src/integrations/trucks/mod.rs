@@ -74,7 +74,9 @@ pub static DECLARATION: Declaration = Declaration {
         press("lblinker", Some("lblinker"), "ArrowBigLeft", Orange),
         press("flasher4way", Some("hazard"), "TriangleAlert", Red),
         press("rblinker", Some("rblinker"), "ArrowBigRight", Orange),
-        press("light", Some("low_beam"), "Lightbulb", Blue),
+        // On with parking lights or low beams: the game's light switch,
+        // which this button turns, has both positions (section 38).
+        press("light", Some("lights"), "Lightbulb", Blue),
         press("hblight", Some("high_beam"), "Sun", Blue),
         held("lighthorn", "Zap", Blue),
         held("horn", "Megaphone", Pink),
@@ -288,12 +290,29 @@ impl Integration for Trucks {
 pub fn states(game: Game, t: &Telemetry) -> States {
     let imperial = game == Game::Ats;
     let on = |b: bool| StateValue::On(b);
-    let speed = |mps: f32| {
+    let unit = |mps: f32| {
         if imperial {
-            format!("{:.0} mph", mps * 2.236_936)
+            (mps * 2.236_936, "mph")
         } else {
-            format!("{:.0} km/h", mps * 3.6)
+            (mps * 3.6, "km/h")
         }
+    };
+    // The truck's speed is cut to whole units, as the game's speedometer
+    // (section 38: 10 km/h in the game, 11 rounded); the margin keeps an
+    // exact 90 km/h (25 m/s, 89.99999 in f32) at 90.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a road speed, cut to whole units"
+    )]
+    let speed = |mps: f32| {
+        let (value, name) = unit(mps.abs());
+        format!("{} {name}", (value + 0.001).trunc() as u32)
+    };
+    // A speed limit is a whole number on its sign: rounded.
+    let limit = |mps: f32| {
+        let (value, name) = unit(mps);
+        format!("{value:.0} {name}")
     };
     let none = || "—".to_owned();
     let fuel = if imperial {
@@ -323,6 +342,7 @@ pub fn states(game: Game, t: &Telemetry) -> States {
         ("rblinker", on(t.rblinker)),
         ("hazard", on(t.hazard)),
         ("low_beam", on(t.low_beam)),
+        ("lights", on(t.low_beam || t.parking_lights)),
         ("high_beam", on(t.high_beam)),
         ("wipers", on(t.wipers)),
         ("beacon", on(t.beacon)),
@@ -334,7 +354,7 @@ pub fn states(game: Game, t: &Telemetry) -> States {
         (
             "speed_limit",
             StateValue::Text(if t.speed_limit > 0.0 {
-                speed(t.speed_limit)
+                limit(t.speed_limit)
             } else {
                 none()
             }),
@@ -383,7 +403,8 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert_eq!(text(Game::Ets2, "speed"), "90 km/h");
-        assert_eq!(text(Game::Ats, "speed"), "56 mph");
+        // 55.92 mph: cut, as the game's speedometer.
+        assert_eq!(text(Game::Ats, "speed"), "55 mph");
         assert_eq!(text(Game::Ets2, "speed_limit"), "—");
         assert_eq!(text(Game::Ets2, "fuel"), "378 L");
         assert_eq!(text(Game::Ats, "fuel"), "100 gal");
@@ -393,6 +414,52 @@ mod tests {
             states(Game::Ets2, &t).get("cruise"),
             Some(&StateValue::On(true))
         );
+    }
+
+    #[test]
+    fn speeds_read_like_the_game() {
+        let text = |t: &Telemetry, id: &str| match states(Game::Ets2, t).remove(id) {
+            Some(StateValue::Text(s)) => s,
+            other => panic!("{other:?}"),
+        };
+        // Section 38: the game showed 10 km/h, Padboard 11 (rounded).
+        let slow = Telemetry {
+            speed: 10.9 / 3.6,
+            ..Telemetry::default()
+        };
+        assert_eq!(text(&slow, "speed"), "10 km/h");
+        // A sign's limit stays whole whatever f32 makes of it.
+        let signed = Telemetry {
+            speed_limit: 25.0,
+            ..Telemetry::default()
+        };
+        assert_eq!(text(&signed, "speed_limit"), "90 km/h");
+        let limit_80 = Telemetry {
+            speed_limit: 80.0 / 3.6,
+            ..Telemetry::default()
+        };
+        assert_eq!(text(&limit_80, "speed_limit"), "80 km/h");
+    }
+
+    #[test]
+    fn lights_are_on_with_parking_lights_or_low_beams() {
+        let lights = |parking_lights, low_beam| {
+            states(
+                Game::Ets2,
+                &Telemetry {
+                    parking_lights,
+                    low_beam,
+                    ..Telemetry::default()
+                },
+            )
+            .remove("lights")
+        };
+        assert_eq!(lights(false, false), Some(StateValue::On(false)));
+        assert_eq!(lights(true, false), Some(StateValue::On(true)));
+        assert_eq!(lights(true, true), Some(StateValue::On(true)));
+        // A module before 0.7.0-rc.1 sends no parking lights: still read.
+        let old: Telemetry = serde_json::from_str(r#"{"lowBeam": true}"#).expect("old module");
+        assert!(old.low_beam && !old.parking_lights);
     }
 
     /// The integration against the module's own link code (no game).

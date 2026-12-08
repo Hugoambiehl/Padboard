@@ -79,7 +79,7 @@ describe("integration actions", () => {
   });
 
   it("shows the truck's state on the tablet", async () => {
-    await trucks({ low_beam: true });
+    await trucks({ lights: true });
     await tablet.waitFor(new RegExp(`^Update ${id}: .* active`));
     const from = tablet.lines.length;
     await trucks("unavailable");

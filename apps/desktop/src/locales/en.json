@@ -1024,7 +1024,8 @@
     "choose": "Choose a game's folder…",
     "chooseTitle": "Folder of Euro Truck Simulator 2 or American Truck Simulator",
     "connected": "Connected to {game}.",
-    "waiting": "Start the game: Padboard connects by itself. At each start the game mentions the SDK's advanced features: confirm with OK.",
+    "waiting": "Start the game: Padboard connects by itself. At each start the game asks to confirm the SDK's advanced features: answer OK. If the game seems stuck while loading, that confirmation is behind its window: Alt+Tab, then OK.",
+    "inFront": "The game obeys the buttons only while it is in front, as with the keyboard: a press while another window is in front is lost.",
     "errors": {
       "notAGame": "This folder holds neither Euro Truck Simulator 2 nor American Truck Simulator for this system.",
       "inUse": "The game is running: quit it, then try again.",
