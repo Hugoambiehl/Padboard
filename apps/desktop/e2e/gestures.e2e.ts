@@ -131,4 +131,28 @@ describe("button gestures", () => {
     await saved((b) => b.longPress === undefined && !!b.doubleTap, "the long press removed");
     await app.session.find("[data-add=longPress]");
   });
+
+  it("press and hold a game controller button", async () => {
+    await app.session.click(await app.session.find("[data-gesture=doubleTap] [data-remove]"));
+    await saved((b) => !b.longPress && !b.doubleTap, "the double tap removed");
+    await choose("[data-field=kind]", "gamepad");
+    await saved((b) => b.action.type === "gamepad", "a game controller button");
+    await choose("[data-field=button]", "y");
+    await saved((b) => b.action.params?.button === "y", "button Y");
+
+    let from = (await app.actions()).length;
+    tablet.press("copy");
+    await recorded(from, ["gamepad"], "a tap");
+
+    await app.session.click(await app.session.find("[data-field=hold]"));
+    await saved((b) => b.action.params?.hold === true, "hold mode saved");
+    await app.session.find("[data-mark=hold]");
+    await app.shot("gestures-02-gamepad");
+    from = (await app.actions()).length;
+    tablet.hold("copy", 400);
+    await tablet.waitFor(/^Released copy$/);
+    await recorded(from, ["padDown", "padUp"], "the button down then up");
+    const buttons = (await app.actions()).slice(from).map((a) => (a.params as never)["button"]);
+    expect(buttons).toEqual(["y", "y"]);
+  });
 });

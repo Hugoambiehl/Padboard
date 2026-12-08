@@ -371,7 +371,8 @@
       "system": "Système",
       "media": "Audio et médias",
       "navigation": "Navigation",
-      "obs": "OBS Studio"
+      "obs": "OBS Studio",
+      "gamepad": "Manette de jeu"
     },
     "presets": {
       "hotkey": {
@@ -518,6 +519,10 @@
       "obsSource": {
         "label": "Source OBS",
         "desc": "Affiche ou masque une source"
+      },
+      "gamepad": {
+        "label": "Bouton de manette",
+        "desc": "Appuie sur un bouton d’une manette virtuelle"
       }
     },
     "screen": {
@@ -565,6 +570,8 @@
   "gestures": {
     "title": "Comportement",
     "hold": "Maintenir les touches tant que le doigt est posé",
+    "holdPad": "Maintenir le bouton tant que le doigt est posé",
+    "holdPadHint": "Pour un jeu : accélérer, freiner… Le bouton est relâché au lever du doigt, ou si la tablette ne répond plus depuis quelques secondes.",
     "holdHint": "Pour un jeu : klaxon, frein moteur… Les touches sont relâchées au lever du doigt, ou si la tablette ne répond plus depuis quelques secondes.",
     "holdExcluded": "Impossible avec un appui long ou un double appui : retire-les d’abord.",
     "secondExcluded": "Un bouton maintenu ne peut pas avoir d’appui long ni de double appui.",
@@ -633,7 +640,8 @@
       "secondScreen": "Second écran",
       "unsupported": "Non prise en charge",
       "http": "Requête HTTP",
-      "command": "Commande"
+      "command": "Commande",
+      "gamepad": "Bouton de manette"
     },
     "badges": {
       "open": "Ouvrir"
@@ -752,7 +760,29 @@
         "hint": "Réussie si le serveur répond 200 à 299 ; sinon la tablette affiche l’erreur. Pratique pour Home Assistant, l’API de Voicemeeter ou un webhook.",
         "secretSaved": "•••••• (enregistrée)",
         "valuePlaceholder": "Valeur"
-      }
+      },
+      "padButton": "Bouton",
+      "padButtons": {
+        "a": "A",
+        "b": "B",
+        "x": "X",
+        "y": "Y",
+        "leftBumper": "LB (gâchette haute gauche)",
+        "rightBumper": "RB (gâchette haute droite)",
+        "leftTrigger": "LT (gâchette gauche)",
+        "rightTrigger": "RT (gâchette droite)",
+        "dpadUp": "Croix : haut",
+        "dpadDown": "Croix : bas",
+        "dpadLeft": "Croix : gauche",
+        "dpadRight": "Croix : droite",
+        "start": "Start (Menu)",
+        "back": "Back (Vue)",
+        "guide": "Guide (bouton central)",
+        "leftStick": "Clic du stick gauche",
+        "rightStick": "Clic du stick droit"
+      },
+      "gamepadHint": "Padboard ajoute une manette virtuelle au PC (vue comme une manette Xbox 360) à la première utilisation. Pour un jeu qui n’écoute pas le clavier : associe ce bouton dans les commandes du jeu.",
+      "gamepadWindows": "La manette virtuelle n’existe pas encore sous Windows : ce bouton ne fait rien sur ce PC."
     }
   },
   "folders": {

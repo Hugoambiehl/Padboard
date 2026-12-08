@@ -3,7 +3,15 @@ import type { Action } from "../generated/types";
 
 /** Run by the PC itself (the "Tester" button can try them). */
 export function isSystemAction(action: Action): boolean {
-  return ["hotkey", "media", "volume", "microphone", "open", "lock", "http", "command"].includes(
-    action.type,
-  );
+  return [
+    "hotkey",
+    "media",
+    "volume",
+    "microphone",
+    "open",
+    "lock",
+    "http",
+    "command",
+    "gamepad",
+  ].includes(action.type);
 }

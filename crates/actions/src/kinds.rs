@@ -264,3 +264,64 @@ pub const COMMAND_MAX_TIMEOUT_MS: u32 = 600_000;
 pub const MAX_COMMAND_ARGS: usize = 64;
 /// Longest program, argument or folder, in bytes.
 pub const MAX_COMMAND_PART: usize = 4096;
+
+/// A button of the virtual game controller (#41), laid out like the
+/// common Xbox-style pad. Linux only for now (uinput); Windows needs a
+/// driver, not chosen yet.
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GamepadButton {
+    A,
+    B,
+    X,
+    Y,
+    LeftBumper,
+    RightBumper,
+    /// An axis on the pad, pushed all the way while pressed.
+    LeftTrigger,
+    RightTrigger,
+    Back,
+    Start,
+    Guide,
+    LeftStick,
+    RightStick,
+    DpadUp,
+    DpadDown,
+    DpadLeft,
+    DpadRight,
+}
+
+impl GamepadButton {
+    pub const ALL: [Self; 17] = [
+        Self::A,
+        Self::B,
+        Self::X,
+        Self::Y,
+        Self::LeftBumper,
+        Self::RightBumper,
+        Self::LeftTrigger,
+        Self::RightTrigger,
+        Self::Back,
+        Self::Start,
+        Self::Guide,
+        Self::LeftStick,
+        Self::RightStick,
+        Self::DpadUp,
+        Self::DpadDown,
+        Self::DpadLeft,
+        Self::DpadRight,
+    ];
+}
+
+/// Press a button of the virtual game controller (#41).
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GamepadAction {
+    pub button: GamepadButton,
+    /// Hold mode, as for hotkeys (#36): down while the tablet's button is
+    /// pressed. Written only when on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hold: bool,
+}

@@ -371,7 +371,8 @@
       "system": "System",
       "media": "Audio and media",
       "navigation": "Navigation",
-      "obs": "OBS Studio"
+      "obs": "OBS Studio",
+      "gamepad": "Game controller"
     },
     "presets": {
       "hotkey": {
@@ -518,6 +519,10 @@
       "obsSource": {
         "label": "OBS source",
         "desc": "Shows or hides a source"
+      },
+      "gamepad": {
+        "label": "Game controller button",
+        "desc": "Presses a button of a virtual game controller"
       }
     },
     "screen": {
@@ -565,6 +570,8 @@
   "gestures": {
     "title": "Behavior",
     "hold": "Hold the keys while the finger is down",
+    "holdPad": "Hold the button while the finger is down",
+    "holdPadHint": "For a game: throttle, brake… The button is released when the finger lifts, or when the tablet stops answering for a few seconds.",
     "holdHint": "For games: horn, engine brake… The keys are released when the finger lifts, or if the tablet stops answering for a few seconds.",
     "holdExcluded": "Not possible with a long press or a double tap: remove them first.",
     "secondExcluded": "A held button cannot have a long press or a double tap.",
@@ -633,7 +640,8 @@
       "secondScreen": "Second screen",
       "unsupported": "Not supported",
       "http": "HTTP request",
-      "command": "Command"
+      "command": "Command",
+      "gamepad": "Game controller button"
     },
     "badges": {
       "open": "Open"
@@ -752,7 +760,29 @@
         "hint": "Succeeds when the server answers 200 to 299; otherwise the tablet shows the error. Handy for Home Assistant, Voicemeeter’s API or a webhook.",
         "secretSaved": "•••••• (saved)",
         "valuePlaceholder": "Value"
-      }
+      },
+      "padButton": "Button",
+      "padButtons": {
+        "a": "A",
+        "b": "B",
+        "x": "X",
+        "y": "Y",
+        "leftBumper": "LB (left bumper)",
+        "rightBumper": "RB (right bumper)",
+        "leftTrigger": "LT (left trigger)",
+        "rightTrigger": "RT (right trigger)",
+        "dpadUp": "D-pad up",
+        "dpadDown": "D-pad down",
+        "dpadLeft": "D-pad left",
+        "dpadRight": "D-pad right",
+        "start": "Start (Menu)",
+        "back": "Back (View)",
+        "guide": "Guide (centre button)",
+        "leftStick": "Left stick click",
+        "rightStick": "Right stick click"
+      },
+      "gamepadHint": "Padboard adds a virtual game controller to the PC (seen as an Xbox 360 controller) the first time it is used. For a game that ignores the keyboard: bind this button in the game's controls.",
+      "gamepadWindows": "The virtual game controller does not exist on Windows yet: this button does nothing on this PC."
     }
   },
   "folders": {

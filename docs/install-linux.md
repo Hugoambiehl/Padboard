@@ -135,6 +135,11 @@ command, which cuts the USB connection (and the other tools' devices).
 - **Volume and microphone** go through PulseAudio or PipeWire
   (`pipewire-pulse`, the default on recent Ubuntu and Debian).
 - **Lock** uses `loginctl lock-session`.
+- **Game controller buttons** (*Bouton de manette*): the first one pressed
+  adds a uinput virtual controller, seen by games as a wired Xbox 360
+  controller (same `/dev/uinput` access as shortcuts). Bind its buttons in
+  the game's controls; it stays until Padboard quits. Some games only look
+  for controllers when they start: press one button before starting them.
 - **Profiles that follow an application** (profile menu → *Applications
   liées…*): on an X11 session the tablet follows the window in front. On
   Wayland (GNOME's default) no application may know which window is in

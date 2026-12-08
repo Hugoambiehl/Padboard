@@ -69,6 +69,8 @@ pub enum Action {
     /// A program with its arguments, no shell (#37), run by the desktop
     /// app once approved on the PC.
     Command(CommandAction),
+    /// Press a button of the virtual game controller (#41).
+    Gamepad(GamepadAction),
     /// Show the PC on the tablet that pressed it (second screen, #20). Run
     /// by the desktop app; never a step of a multi action.
     SecondScreen,
@@ -93,15 +95,31 @@ impl Action {
             Self::Obs(_) => "obs",
             Self::Http(_) => "http",
             Self::Command(_) => "command",
+            Self::Gamepad(_) => "gamepad",
             Self::SecondScreen => "secondScreen",
             Self::Unsupported(_) => "unsupported",
         }
     }
 
-    /// A hotkey in hold mode (keys down while the button is pressed).
+    /// A hotkey or game controller button in hold mode (down while the
+    /// button is pressed).
     #[must_use]
-    pub const fn is_held_hotkey(&self) -> bool {
-        matches!(self, Self::Hotkey(Hotkey { hold: true, .. }))
+    pub const fn is_held(&self) -> bool {
+        matches!(
+            self,
+            Self::Hotkey(Hotkey { hold: true, .. })
+                | Self::Gamepad(GamepadAction { hold: true, .. })
+        )
+    }
+
+    /// What a held action keeps down, in pressing order (`None`: not held).
+    #[must_use]
+    pub fn held_inputs(&self) -> Option<Vec<HeldInput>> {
+        match self {
+            Self::Hotkey(h) if h.hold => Some(h.keys.iter().copied().map(HeldInput::Key).collect()),
+            Self::Gamepad(g) if g.hold => Some(vec![HeldInput::Pad(g.button)]),
+            _ => None,
+        }
     }
 
     /// Run by an [`ActionExecutor`] (blocking, on this PC).
@@ -115,6 +133,7 @@ impl Action {
                 | Self::Microphone(_)
                 | Self::Open(_)
                 | Self::Lock
+                | Self::Gamepad(_)
         )
     }
 
@@ -147,7 +166,11 @@ impl Action {
         match self {
             Self::Hotkey(hotkey) if draft && hotkey.keys.is_empty() => Ok(()),
             Self::Hotkey(hotkey) => hotkey.validate(),
-            Self::Media(_) | Self::Microphone(_) | Self::Lock | Self::SecondScreen => Ok(()),
+            Self::Media(_)
+            | Self::Microphone(_)
+            | Self::Lock
+            | Self::SecondScreen
+            | Self::Gamepad(_) => Ok(()),
             Self::Volume(v) => match (v.command, v.value) {
                 (VolumeCommand::Up | VolumeCommand::Down, Some(step))
                     if !(1..=100).contains(&step) =>
@@ -196,7 +219,7 @@ impl Action {
                     if matches!(step.action, Self::Unsupported(_)) {
                         return invalid(format!("step {} is not supported", i + 1));
                     }
-                    if step.action.is_held_hotkey() {
+                    if step.action.is_held() {
                         return invalid(format!("step {} holds its keys", i + 1));
                     }
                     if step.delay_ms > MAX_MULTI_DELAY_MS {
@@ -370,7 +393,72 @@ pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
             platform: std::env::consts::OS,
         })
     }
+
+    /// Presses a button of the virtual game controller and leaves it down
+    /// (#41). Blocking.
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn pad_down(&self, _button: GamepadButton) -> Result<(), ActionError> {
+        Err(ActionError::Unsupported {
+            action: "gamepad",
+            platform: std::env::consts::OS,
+        })
+    }
+
+    /// Releases a button pressed by [`pad_down`](Self::pad_down). Blocking.
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn pad_up(&self, _button: GamepadButton) -> Result<(), ActionError> {
+        Err(ActionError::Unsupported {
+            action: "gamepad",
+            platform: std::env::consts::OS,
+        })
+    }
+
+    /// [`key_down`](Self::key_down) or [`pad_down`](Self::pad_down).
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn input_down(&self, input: HeldInput) -> Result<(), ActionError> {
+        match input {
+            HeldInput::Key(key) => self.key_down(key),
+            HeldInput::Pad(button) => self.pad_down(button),
+        }
+    }
+
+    /// [`key_up`](Self::key_up) or [`pad_up`](Self::pad_up).
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn input_up(&self, input: HeldInput) -> Result<(), ActionError> {
+        match input {
+            HeldInput::Key(key) => self.key_up(key),
+            HeldInput::Pad(button) => self.pad_up(button),
+        }
+    }
 }
+
+/// One input a held button keeps down: a key, or a game controller button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HeldInput {
+    Key(Key),
+    Pad(GamepadButton),
+}
+
+impl std::fmt::Display for HeldInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Key(key) => write!(f, "{key}"),
+            Self::Pad(button) => write!(f, "pad {button:?}"),
+        }
+    }
+}
+
+/// How long a game controller button stays down when tapped: a game reads
+/// the pad once a frame, 50 ms covers a frame at 20 fps.
+pub const PAD_TAP: Duration = Duration::from_millis(50);
 
 /// The executor for the platform this binary was compiled for.
 #[must_use]
@@ -614,6 +702,38 @@ mod tests {
     }
 
     #[test]
+    fn a_gamepad_button_reads_writes_and_holds() {
+        let tap = Action::Gamepad(GamepadAction {
+            button: GamepadButton::DpadUp,
+            hold: false,
+        });
+        let json = serde_json::to_value(&tap).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"type": "gamepad", "params": {"button": "dpadUp"}})
+        );
+        assert!(tap.is_system() && !tap.is_held() && tap.held_inputs().is_none());
+        let held = Action::Gamepad(GamepadAction {
+            button: GamepadButton::A,
+            hold: true,
+        });
+        assert_eq!(
+            held.held_inputs(),
+            Some(vec![HeldInput::Pad(GamepadButton::A)])
+        );
+        let multi = Action::Multi(MultiAction {
+            steps: vec![MultiStep {
+                action: held,
+                delay_ms: 0,
+            }],
+        });
+        assert!(
+            multi.validate_draft().is_err(),
+            "a held button is never a step"
+        );
+    }
+
+    #[test]
     fn hold_mode_is_written_only_when_on_and_never_a_step() {
         let plain = Action::Hotkey(Hotkey::new([Key::KeyW]));
         let json = serde_json::to_value(&plain).unwrap();
@@ -628,7 +748,7 @@ mod tests {
         let json = serde_json::to_value(&held).unwrap();
         assert_eq!(json["params"]["hold"], true);
         assert_eq!(serde_json::from_value::<Action>(json).unwrap(), held);
-        assert!(held.is_held_hotkey() && !plain.is_held_hotkey());
+        assert!(held.is_held() && !plain.is_held());
         let multi = Action::Multi(MultiAction {
             steps: vec![MultiStep {
                 action: held,
