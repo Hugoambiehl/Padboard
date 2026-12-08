@@ -309,7 +309,9 @@ impl Gamepad {
         };
         self.bus
             .ioctl(XUSB_SUBMIT_REPORT, &request, Duration::from_secs(2))
-            .map_err(|e| ActionError::Failed(format!("ViGEmBus refused the report: {}", describe(&e))))
+            .map_err(|e| {
+                ActionError::Failed(format!("ViGEmBus refused the report: {}", describe(&e)))
+            })
     }
 }
 
@@ -319,7 +321,10 @@ impl Drop for Gamepad {
             size: size::<Versioned>(),
             value: self.serial,
         };
-        match self.bus.ioctl(UNPLUG_TARGET, &unplug, Duration::from_secs(2)) {
+        match self
+            .bus
+            .ioctl(UNPLUG_TARGET, &unplug, Duration::from_secs(2))
+        {
             Ok(()) => tracing::info!(serial = self.serial, "virtual game controller unplugged"),
             // Closing the handle unplugs it anyway.
             Err(e) => tracing::warn!(serial = self.serial, "unplug: {}", describe(&e)),

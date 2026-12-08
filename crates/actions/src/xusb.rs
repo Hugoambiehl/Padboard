@@ -88,7 +88,11 @@ mod tests {
         assert_eq!(of(&[B::A, B::DpadUp, B::Start]).buttons, 0x1011);
         let triggers = of(&[B::LeftTrigger, B::RightTrigger]);
         assert_eq!(
-            (triggers.buttons, triggers.left_trigger, triggers.right_trigger),
+            (
+                triggers.buttons,
+                triggers.left_trigger,
+                triggers.right_trigger
+            ),
             (0, 255, 255)
         );
     }
