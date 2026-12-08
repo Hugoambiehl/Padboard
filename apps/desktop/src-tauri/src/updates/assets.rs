@@ -31,6 +31,16 @@ pub fn apk(version: &str) -> String {
     format!("padboard-{version}.apk")
 }
 
+/// The ETS2 / ATS game module of `version` for this system (#93), as
+/// the release workflow names it.
+#[must_use]
+pub fn scs_module(version: &str) -> String {
+    #[cfg(windows)]
+    return format!("padboard-scs-{version}-windows-x64.dll");
+    #[cfg(not(windows))]
+    return format!("padboard-scs-{version}-linux-x64.so");
+}
+
 /// Where `file` of `version` is downloaded from, under `base` (normally
 /// [`RELEASES_URL`]).
 #[must_use]
