@@ -90,21 +90,35 @@ impl Apks {
     /// # Errors
     /// See [`ApkError`].
     pub async fn get(&self) -> Result<Apk, ApkError> {
-        let key = self.key.as_ref().ok_or(ApkError::NoKey)?;
         let version_code = self.version_code().ok_or_else(|| ApkError::NotPublished {
             version: self.version.clone(),
         })?;
-        let _one_at_a_time = self.lock.lock().await;
-        let apk_name = assets::apk(&self.version);
-        let paths = Files::new(&self.dir, &apk_name);
-        if check(key, &paths, &apk_name, &self.version).is_ok() {
-            return Ok(self.apk(paths.apk, version_code));
+        let path = self.release_file(&assets::apk(&self.version)).await?;
+        Ok(self.apk(path, version_code))
+    }
+
+    /// Another file of this version's release (the ETS2 / ATS game
+    /// module), checked the same way, kept beside the APK.
+    ///
+    /// # Errors
+    /// See [`ApkError`].
+    pub async fn release_file(&self, name: &str) -> Result<PathBuf, ApkError> {
+        let key = self.key.as_ref().ok_or(ApkError::NoKey)?;
+        if assets::version_code(&self.version).is_none() {
+            return Err(ApkError::NotPublished {
+                version: self.version.clone(),
+            });
         }
-        self.download(&paths, &apk_name).await?;
+        let _one_at_a_time = self.lock.lock().await;
+        let paths = Files::new(&self.dir, name);
+        if check(key, &paths, name, &self.version).is_ok() {
+            return Ok(paths.file);
+        }
+        self.download(&paths, name).await?;
         // Never keep what failed: the next try downloads it again.
-        check(key, &paths, &apk_name, &self.version).inspect_err(|_| paths.remove())?;
-        tracing::info!(version = %self.version, "tablet APK downloaded and checked");
-        Ok(self.apk(paths.apk, version_code))
+        check(key, &paths, name, &self.version).inspect_err(|_| paths.remove())?;
+        tracing::info!(version = %self.version, file = name, "release file downloaded and checked");
+        Ok(paths.file)
     }
 
     fn apk(&self, path: PathBuf, version_code: u32) -> Apk {
@@ -115,17 +129,19 @@ impl Apks {
         }
     }
 
-    async fn download(&self, paths: &Files, apk_name: &str) -> Result<(), ApkError> {
+    async fn download(&self, paths: &Files, name: &str) -> Result<(), ApkError> {
         let http = self.http.as_ref().ok_or_else(|| ApkError::Network {
             detail: "no HTTP client".into(),
         })?;
         std::fs::create_dir_all(&self.dir).map_err(storage)?;
-        // Older versions' APKs are of no use any more.
-        if let Ok(entries) = std::fs::read_dir(&self.dir) {
+        // Older versions of this file are of no use any more.
+        if let Some((prefix, suffix)) = name.split_once(self.version.as_str())
+            && let Ok(entries) = std::fs::read_dir(&self.dir)
+        {
             for entry in entries.flatten() {
-                let name = entry.file_name();
-                let name = name.to_string_lossy();
-                if name.starts_with("padboard-") && name.ends_with(".apk") && name != apk_name {
+                let other = entry.file_name();
+                let other = other.to_string_lossy();
+                if other.starts_with(prefix) && other.ends_with(suffix) && other != name {
                     let _ = std::fs::remove_file(entry.path());
                 }
             }
@@ -133,7 +149,7 @@ impl Apks {
         for (file, path) in [
             (CHECKSUMS, &paths.sums),
             (CHECKSUMS_SIGNATURE, &paths.signature),
-            (apk_name, &paths.apk),
+            (name, &paths.file),
         ] {
             let url = assets::download_url(&self.base_url, &self.version, file);
             let bytes = fetch(http, &url, &self.version).await?;
@@ -147,27 +163,27 @@ impl Apks {
 struct Files {
     sums: PathBuf,
     signature: PathBuf,
-    apk: PathBuf,
+    file: PathBuf,
 }
 
 impl Files {
-    fn new(dir: &Path, apk_name: &str) -> Self {
+    fn new(dir: &Path, name: &str) -> Self {
         Self {
             sums: dir.join(CHECKSUMS),
             signature: dir.join(CHECKSUMS_SIGNATURE),
-            apk: dir.join(apk_name),
+            file: dir.join(name),
         }
     }
 
     fn remove(&self) {
-        for path in [&self.sums, &self.signature, &self.apk] {
+        for path in [&self.sums, &self.signature, &self.file] {
             let _ = std::fs::remove_file(path);
         }
     }
 }
 
 /// The files on disk are the release's: signed sums, matching APK.
-fn check(key: &UpdateKey, paths: &Files, apk_name: &str, version: &str) -> Result<(), ApkError> {
+fn check(key: &UpdateKey, paths: &Files, name: &str, version: &str) -> Result<(), ApkError> {
     let read = |path: &Path| std::fs::read(path).map_err(storage);
     let sums = read(&paths.sums)?;
     let signature =
@@ -175,7 +191,7 @@ fn check(key: &UpdateKey, paths: &Files, apk_name: &str, version: &str) -> Resul
             detail: e.to_string(),
         })?;
     let sums = Checksums::verify(key, &sums, &signature, version).map_err(signature_error)?;
-    sums.check(apk_name, &read(&paths.apk)?)
+    sums.check(name, &read(&paths.file)?)
         .map_err(signature_error)
 }
 
