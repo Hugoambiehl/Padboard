@@ -76,6 +76,20 @@ to the tablet
   uses that channel (it attaches and detaches the screen through Windows'
   display settings) and can remove the driver.
 
+**Euro Truck Simulator 2 / American Truck Simulator (from Padboard 0.7).**
+Padboard installs its own module (built from `crates/scs-plugin`, downloaded
+from the release and checked against the signed `SHA256SUMS`) into the
+game's `plugins` folder, only when asked, and removes it the same way. While
+the game runs, the module listens on `127.0.0.1` (a port chosen by the
+system) and writes the port and a random token, new at each start, beside
+itself (`padboard-session.json`; readable by your account only on Linux).
+Only a client sending that token may press the game's controls (horn,
+lights…) or read the truck's state. On Windows the Steam folder is usually
+writable and readable by every local account: on a PC shared with accounts
+you do not trust, another account could read the token while the game runs
+and drive the truck. The module only reaches the game's controls, never the
+PC's keyboard.
+
 **Commands and HTTP requests (from Padboard 0.6).** A button may run a
 program with its arguments, or send an HTTP request:
 
