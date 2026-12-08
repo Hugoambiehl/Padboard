@@ -8,6 +8,7 @@ import UsbCard from "../components/UsbCard.vue";
 import ScreenDevicesCard from "../components/ScreenDevicesCard.vue";
 import ExtendedScreenCard from "../components/ExtendedScreenCard.vue";
 import ObsCard from "../components/ObsCard.vue";
+import TrucksCard from "../components/TrucksCard.vue";
 import ScreensaverCard from "../components/ScreensaverCard.vue";
 import ActivityCard from "../components/ActivityCard.vue";
 import StartupCard from "../components/StartupCard.vue";
@@ -59,6 +60,7 @@ const { t } = useI18n();
         :devices="snapshot.screenDevices"
       />
       <ObsCard />
+      <TrucksCard />
       <ScreensaverCard />
       <StartupCard />
       <AboutCard />

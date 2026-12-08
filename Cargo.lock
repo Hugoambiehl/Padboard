@@ -3143,6 +3143,8 @@ dependencies = [
  "minisign-verify 0.3.0",
  "padboard-actions",
  "padboard-protocol",
+ "padboard-scs-plugin",
+ "padboard-scs-wire",
  "quick-xml",
  "rcgen",
  "reis",

@@ -83,14 +83,12 @@ pub enum StateValue {
 pub type States = BTreeMap<String, StateValue>;
 
 /// Publishes one integration's states, only real changes.
-#[expect(dead_code, reason = "used by the trucks integration, next")]
 #[derive(Debug, Clone)]
 pub struct StatePublisher {
     id: &'static str,
     tx: watch::Sender<SystemState>,
 }
 
-#[expect(dead_code, reason = "used by the trucks integration, next")]
 impl StatePublisher {
     #[must_use]
     pub fn new(id: &'static str, tx: watch::Sender<SystemState>) -> Self {
@@ -115,7 +113,6 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// A running integration.
 pub trait Integration: Send + Sync {
-    #[expect(dead_code, reason = "used by the trucks integration, next")]
     fn declaration(&self) -> &'static Declaration;
 
     /// Runs a tap of `action` (already checked against the declaration).
@@ -142,7 +139,6 @@ impl std::fmt::Debug for Integrations {
 }
 
 impl Integrations {
-    #[expect(dead_code, reason = "used by the trucks integration, next")]
     pub fn add(&mut self, integration: Arc<dyn Integration>) {
         self.running
             .insert(integration.declaration().id, integration);
