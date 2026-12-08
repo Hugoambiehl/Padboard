@@ -42,7 +42,9 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use padboard_actions::{Action, ActionError, ActionExecutor, NavigateAction, NavigateTo};
+use padboard_actions::{
+    Action, ActionError, ActionExecutor, GamepadDriver, NavigateAction, NavigateTo,
+};
 use padboard_protocol::{
     AuthStatus, ButtonEvent, ErrorCode, ErrorPayload, ErrorReason, Heartbeat, HelloPayload,
     KioskLeft, Layout, Message, NavigatePayload, NavigateTarget, PROTOCOL_VERSION,
@@ -512,6 +514,8 @@ impl ActionOutcome {
             ActionError::Unavailable(_) => "unavailable",
             ActionError::NotSupportedByThisVersion(_) => "newerVersion",
             ActionError::HttpStatus(_) => "httpStatus",
+            ActionError::GamepadDriver(GamepadDriver::RestartPending) => "gamepadRestart",
+            ActionError::GamepadDriver(_) => "gamepadNoDriver",
             _ => "failed",
         };
         Self::Error {
@@ -2158,6 +2162,20 @@ mod tests {
     use crate::auth::PairingView;
 
     type Client = WebSocketStream<MaybeTlsStream<TcpStream>>;
+
+    #[test]
+    fn the_game_controller_driver_says_why_it_cannot_be_used() {
+        let code = |state| match ActionOutcome::from_error(&ActionError::GamepadDriver(state)) {
+            ActionOutcome::Error { code, detail, .. } => (code, detail),
+            ActionOutcome::Ok => unreachable!(),
+        };
+        let (missing, why) = code(GamepadDriver::Missing);
+        assert_eq!(missing, "gamepadNoDriver");
+        assert!(why.contains("not installed"), "{why}");
+        let (pending, why) = code(GamepadDriver::RestartPending);
+        assert_eq!(pending, "gamepadRestart");
+        assert!(why.contains("restart the PC"), "{why}");
+    }
 
     #[test]
     fn an_http_status_reaches_the_ui_without_the_address() {

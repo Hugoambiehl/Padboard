@@ -74,7 +74,9 @@
       "failed": "Échec de l’action",
       "newerVersion": "Action d’une version plus récente de Padboard",
       "notApproved": "Commande pas encore approuvée sur le PC",
-      "httpStatus": "La requête a répondu {status}"
+      "httpStatus": "La requête a répondu {status}",
+      "gamepadNoDriver": "Pilote de manette non installé : voir la carte « Manette virtuelle » (vue Connexions)",
+      "gamepadRestart": "Pilote de manette retiré : redémarre le PC pour finir le retrait"
     },
     "gestures": {
       "longPress": "appui long",
@@ -620,7 +622,8 @@
       "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion."
     },
     "gamepad": {
-      "noDriver": "Indisponible sur ce PC : installe le pilote de manette (carte « Manette virtuelle », vue Connexions)."
+      "noDriver": "Indisponible sur ce PC : installe le pilote de manette (carte « Manette virtuelle », vue Connexions).",
+      "restartPending": "Indisponible jusqu’au redémarrage : le pilote de manette a été retiré, redémarre le PC pour finir le retrait."
     }
   },
   "inspector": {
@@ -876,7 +879,8 @@
       "gamepadHint": "Padboard ajoute une manette virtuelle au PC (vue comme une manette Xbox 360) à la première utilisation. Pour un jeu qui n’écoute pas le clavier : associe ce bouton dans les commandes du jeu.",
       "integration": "Intégration",
       "integrationAction": "Action",
-      "gamepadNoDriver": "Le pilote de manette n’est pas installé sur ce PC : ce bouton ne fait rien tant que tu ne l’as pas installé (carte « Manette virtuelle », vue Connexions)."
+      "gamepadNoDriver": "Le pilote de manette n’est pas installé sur ce PC : ce bouton ne fait rien tant que tu ne l’as pas installé (carte « Manette virtuelle », vue Connexions).",
+      "gamepadRestart": "Le pilote de manette a été retiré : ce bouton ne fait rien tant que le PC n’a pas redémarré (redémarre le PC pour finir le retrait)."
     }
   },
   "folders": {
@@ -1220,7 +1224,7 @@
       "access": "Tout programme du PC peut utiliser ce pilote pour créer des manettes virtuelles, sans droits administrateur (c’est ainsi qu’il fonctionne).",
       "next": "Ensuite : une invite administrateur, puis l’installation se fait sans autre fenêtre.",
       "pad": "La manette (vue comme une manette Xbox 360) n’apparaît qu’au premier appui d’un bouton de manette, et disparaît quand Padboard se ferme.",
-      "remove": "Pour l’enlever : « Retirer le pilote de manette » dans cette carte. La désinstallation de Padboard le laisse en place.",
+      "remove": "Pour l’enlever : « Retirer le pilote de manette » dans cette carte. Ou à la désinstallation de Padboard, si c’est Padboard qui l’a installé.",
       "checks": "Padboard vérifie l’empreinte SHA-256 de l’installeur (figée pour cette version) et sa signature (Nefarius Software Solutions e.U., certificat émis par DigiCert) avant d’installer, puis de nouveau en mode administrateur.",
       "project": "Page du projet",
       "readLicense": "Lire la licence",

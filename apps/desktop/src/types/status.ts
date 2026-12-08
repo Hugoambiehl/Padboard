@@ -209,7 +209,11 @@ export type ActionErrorCode =
   | "failed"
   | "newerVersion"
   | "notApproved"
-  | "httpStatus";
+  | "httpStatus"
+  /** Windows: ViGEmBus is not installed (#41). */
+  | "gamepadNoDriver"
+  /** Windows: ViGEmBus was removed, the PC must restart first. */
+  | "gamepadRestart";
 
 export type ActionOutcome =
   | { status: "ok" }

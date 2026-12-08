@@ -113,7 +113,8 @@ pub enum VigemError {
 pub struct GamepadDriverInfo {
     /// Offered on this system (Windows x64).
     pub offered: bool,
-    /// The bus is there and running (installed by Padboard or not).
+    /// The bus is there, running and usable (installed by Padboard or
+    /// not; never while a removal waits for a restart).
     pub installed: bool,
     /// Installed by Padboard ([`MARKER`]): « Retirer » is offered.
     pub by_padboard: bool,
@@ -126,14 +127,15 @@ pub struct GamepadDriverInfo {
 /// The driver's state now.
 #[must_use]
 pub fn info() -> GamepadDriverInfo {
+    use padboard_actions::GamepadDriver;
     let offered = offered();
-    let installed = offered && padboard_actions::gamepad_driver_present();
+    let state = padboard_actions::gamepad_driver();
     GamepadDriverInfo {
         offered,
-        installed,
+        installed: offered && state == GamepadDriver::Ready,
         by_padboard: program_data_dir().is_some_and(|d| d.join(MARKER).is_file()),
         version: VERSION,
-        restart_pending: offered && !installed && service_marked_for_deletion(),
+        restart_pending: offered && state == GamepadDriver::RestartPending,
     }
 }
 
@@ -143,16 +145,42 @@ pub fn offered() -> bool {
     cfg!(all(windows, target_arch = "x86_64"))
 }
 
-/// Is the driver's service marked for deletion (removed, Windows deletes
-/// it at the next restart)? The service manager writes `DeleteFlag` = 1.
+/// Was the driver removed, Windows deleting it at the next restart? Its
+/// bus may still run meanwhile; it is never used then.
 #[must_use]
 pub fn service_marked_for_deletion() -> bool {
-    #[cfg(windows)]
-    {
-        elevated::service_delete_flag()
+    padboard_actions::gamepad_driver() == padboard_actions::GamepadDriver::RestartPending
+}
+
+/// Starts the elevated Padboard for ViGEmBus (one administrator prompt)
+/// and reads its answer. Blocking.
+#[cfg(windows)]
+pub fn run_elevated(arg: &str) -> Result<Done, VigemError> {
+    let failed = |detail: String| VigemError::Install { detail };
+    let result_file = program_data_dir().map(|dir| dir.join(RESULT));
+    if let Some(file) = &result_file {
+        let _ = std::fs::remove_file(file);
     }
-    #[cfg(not(windows))]
-    false
+    tracing::info!(
+        arg,
+        "asking for the administrator prompt (game controller driver)"
+    );
+    let code = match crate::vdd::elevated::start_elevated(arg) {
+        Ok(code) => code,
+        Err(None) => {
+            tracing::info!(arg, "administrator prompt refused");
+            return Err(VigemError::Refused);
+        }
+        Err(Some(detail)) => return Err(failed(detail)),
+    };
+    tracing::info!(arg, code, "elevated Padboard finished");
+    let written = result_file
+        .and_then(|file| std::fs::read_to_string(file).ok())
+        .and_then(|text| serde_json::from_str::<Result<Done, VigemError>>(&text).ok());
+    match written {
+        Some(answer) => answer,
+        None => Err(failed(format!("exit code {code} (see {LOG})"))),
+    }
 }
 
 /// `%ProgramData%\Padboard\vigem`: where the elevated process works and

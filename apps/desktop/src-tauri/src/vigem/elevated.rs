@@ -25,7 +25,6 @@ use windows::Win32::System::ApplicationInstallationAndServicing::{
     INSTALLLEVEL_DEFAULT, INSTALLSTATE_ABSENT, INSTALLUILEVEL_NONE, MsiConfigureProductExW,
     MsiEnumRelatedProductsW, MsiSetInternalUI,
 };
-use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::core::{HSTRING, PWSTR, w};
 
 use super::{Done, FILE_NAME, Installer, LOG, MARKER, RESULT, VigemError};
@@ -81,14 +80,14 @@ pub fn main(what: &str) -> i32 {
 
 fn install(dir: &Path) -> Result<Done, VigemError> {
     let failed = |detail: String| VigemError::Install { detail };
+    if super::service_marked_for_deletion() {
+        return Err(VigemError::RestartPending);
+    }
     if padboard_actions::gamepad_driver_present() {
         tracing::info!("ViGEmBus is already there: nothing to install, never ours");
         return Ok(Done {
             restart_needed: false,
         });
-    }
-    if service_delete_flag() {
-        return Err(VigemError::RestartPending);
     }
     let before = products();
     tracing::info!(?before, "ViGEmBus products before the install");
@@ -174,7 +173,7 @@ fn remove(dir: &Path) -> Result<Done, VigemError> {
         })?;
         restart_needed |= done.restart_needed;
     }
-    let marked = service_delete_flag();
+    let marked = super::service_marked_for_deletion();
     tracing::info!(restart_needed, marked, "ViGEmBus removed");
     let _ = std::fs::remove_file(dir.join(MARKER));
     Ok(Done {
@@ -204,26 +203,4 @@ fn products() -> Vec<String> {
         out.push(String::from_utf16_lossy(&buffer[..len]));
     }
     out
-}
-
-/// Is ViGEmBus's service marked for deletion (`DeleteFlag` = 1, written
-/// by the service manager when a service still in use is deleted)?
-/// Readable by every account.
-#[must_use]
-pub fn service_delete_flag() -> bool {
-    let mut value = 0u32;
-    let mut size = u32::try_from(size_of::<u32>()).unwrap_or(4);
-    // SAFETY: a DWORD buffer and its size.
-    let result = unsafe {
-        RegGetValueW(
-            HKEY_LOCAL_MACHINE,
-            w!("SYSTEM\\CurrentControlSet\\Services\\ViGEmBus"),
-            w!("DeleteFlag"),
-            RRF_RT_REG_DWORD,
-            None,
-            Some((&raw mut value).cast()),
-            Some(&raw mut size),
-        )
-    };
-    result == ERROR_SUCCESS && value == 1
 }

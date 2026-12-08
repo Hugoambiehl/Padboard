@@ -691,6 +691,17 @@ export interface ScreenSupport {
 	packages: string[];
 }
 
+/**
+ * Why the virtual game controller cannot be made on this PC (Windows,
+ * #41): the library greys the entry out with the reason.
+ */
+export enum GamepadUnavailable {
+	/** ViGEmBus is not installed: the card « Manette virtuelle » installs it. */
+	NoDriver = "noDriver",
+	/** ViGEmBus was removed: Windows finishes at the next restart. */
+	RestartPending = "restartPending",
+}
+
 export interface Preset {
 	/** Stable id; also the i18n key of the label and description. */
 	id: string;
@@ -720,10 +731,10 @@ export interface Preset {
 	 */
 	stateful?: boolean;
 	/**
-	 * The game controller's entry on a Windows PC without the ViGEmBus
-	 * driver (#41): greyed out, the card « Manette virtuelle » installs it.
+	 * The game controller's entry on a Windows PC whose ViGEmBus driver
+	 * cannot be used (#41): greyed out with the reason.
 	 */
-	gamepadDriverMissing?: boolean;
+	gamepadUnavailable?: GamepadUnavailable;
 }
 
 /**

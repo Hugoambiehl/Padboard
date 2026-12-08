@@ -74,7 +74,9 @@
       "failed": "Action failed",
       "newerVersion": "Action from a newer version of Padboard",
       "notApproved": "Command not approved on the PC yet",
-      "httpStatus": "The request answered {status}"
+      "httpStatus": "The request answered {status}",
+      "gamepadNoDriver": "Game controller driver not installed: see the « Virtual game controller » card (Connections view)",
+      "gamepadRestart": "Game controller driver removed: restart the PC to finish the removal"
     },
     "gestures": {
       "longPress": "long press",
@@ -620,7 +622,8 @@
       "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state."
     },
     "gamepad": {
-      "noDriver": "Unavailable on this PC: install the game controller driver (« Virtual game controller » card, Connections view)."
+      "noDriver": "Unavailable on this PC: install the game controller driver (« Virtual game controller » card, Connections view).",
+      "restartPending": "Unavailable until the PC restarts: the game controller driver was removed, restart the PC to finish the removal."
     }
   },
   "inspector": {
@@ -876,7 +879,8 @@
       "gamepadHint": "Padboard adds a virtual game controller to the PC (seen as an Xbox 360 controller) the first time it is used. For a game that ignores the keyboard: bind this button in the game's controls.",
       "integration": "Integration",
       "integrationAction": "Action",
-      "gamepadNoDriver": "The game controller driver is not installed on this PC: this button does nothing until you install it (« Virtual game controller » card, Connections view)."
+      "gamepadNoDriver": "The game controller driver is not installed on this PC: this button does nothing until you install it (« Virtual game controller » card, Connections view).",
+      "gamepadRestart": "The game controller driver was removed: this button does nothing until the PC restarts (restart the PC to finish the removal)."
     }
   },
   "folders": {
@@ -1220,7 +1224,7 @@
       "access": "Any program on the PC can use this driver to create virtual controllers, without administrator rights (this is how it works).",
       "next": "Next: one administrator prompt, then the install runs without any other window.",
       "pad": "The controller (seen as an Xbox 360 controller) only appears at the first press of a game controller button, and goes when Padboard quits.",
-      "remove": "To take it away: « Remove the game controller driver » in this card. Uninstalling Padboard leaves it in place.",
+      "remove": "To take it away: « Remove the game controller driver » in this card. Or when uninstalling Padboard, if Padboard installed it.",
       "checks": "Padboard checks the installer's SHA-256 fingerprint (pinned for this version) and its signature (Nefarius Software Solutions e.U., certificate issued by DigiCert) before installing, then again as administrator.",
       "project": "Project page",
       "readLicense": "Read the license",
