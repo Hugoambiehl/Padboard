@@ -274,6 +274,35 @@ task.
   it too (checked by default).
 - Without it, the second screen stays a mirror of the main monitor.
 
+## The virtual game controller
+
+The *Bouton de manette* action presses a button of a virtual **Xbox 360
+controller**, for games that ignore the keyboard. On Windows it needs a
+driver: *Connexions* → *Manette virtuelle* → *Installer le pilote de
+manette…*. It is [ViGEmBus](https://github.com/nefarius/ViGEmBus) 1.22.0,
+a separate free project (BSD-3-Clause), not made by Padboard and never
+shipped with it. Its author **archived it in November 2023**: it gets no
+more updates, but it still installs and works on Windows 11 with
+*Memory integrity* on (checked on the test PC, no restart). Padboard
+downloads its official installer, checks its fingerprint and its
+signature (Nefarius Software Solutions e.U.; the certificate has expired
+since, the signature being timestamped stays valid), then installs it
+after **one administrator prompt**, without any other window.
+
+- Until the driver is there, *Bouton de manette* is greyed out in the
+  library, with the reason.
+- The controller appears only from the first press, and goes when
+  Padboard quits (even if it crashes).
+- **Already installed by another program** (Sunshine, DS4Windows…):
+  Padboard uses it as it is, and never removes it.
+- Remove it with *Retirer le pilote de manette* (one administrator
+  prompt), offered only if Padboard installed it. If Windows still holds
+  the driver, it finishes removing it at the **next restart**: the card
+  says so, and installing it again waits for that restart.
+- Uninstalling Padboard leaves the driver: remove it from the card
+  first, or later in *Settings* → *Apps* → *Installed apps* → *ViGEm Bus
+  Driver*.
+
 ## Good to know
 
 - Keyboard shortcuts do not reach windows run as administrator (a Windows

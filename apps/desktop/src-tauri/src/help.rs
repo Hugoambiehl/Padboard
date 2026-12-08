@@ -24,11 +24,22 @@ pub enum HelpTopic {
     VddLicense,
     /// The extended screen: its rescue when the virtual screen stays active.
     ExtendedScreen,
+    /// ViGEmBus's project (the virtual game controller on Windows, #41).
+    VigemProject,
+    /// Its license (BSD-3-Clause).
+    VigemLicense,
+    /// The virtual game controller on Windows: its driver, its removal.
+    GamepadDriver,
 }
 
 impl HelpTopic {
     #[cfg(test)]
-    const ALL: &[Self] = &[Self::Antivirus, Self::UsbDriver, Self::ExtendedScreen];
+    const ALL: &[Self] = &[
+        Self::Antivirus,
+        Self::UsbDriver,
+        Self::ExtendedScreen,
+        Self::GamepadDriver,
+    ];
 
     /// The page answering it.
     #[must_use]
@@ -41,6 +52,11 @@ impl HelpTopic {
             Self::VddProject => return crate::vdd::PROJECT_URL.to_owned(),
             Self::VddLicense => return format!("{}/blob/master/LICENSE", crate::vdd::PROJECT_URL),
             Self::ExtendedScreen => "install-windows.md#the-extended-screen",
+            Self::VigemProject => return crate::vigem::PROJECT_URL.to_owned(),
+            Self::VigemLicense => {
+                return format!("{}/blob/master/LICENSE", crate::vigem::PROJECT_URL);
+            }
+            Self::GamepadDriver => "install-windows.md#the-virtual-game-controller",
         };
         format!("{DOCS}/{page}")
     }

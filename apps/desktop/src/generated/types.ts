@@ -653,7 +653,10 @@ export enum PresetGroup {
 	Media = "media",
 	Navigation = "navigation",
 	Obs = "obs",
-	/** The virtual game controller (#41), Linux only for now. */
+	/**
+	 * The virtual game controller (#41): Linux, and Windows with the
+	 * ViGEmBus driver.
+	 */
 	Gamepad = "gamepad",
 	/**
 	 * An integration's actions (#40): one library group per integration,
@@ -716,6 +719,11 @@ export interface Preset {
 	 * the active look).
 	 */
 	stateful?: boolean;
+	/**
+	 * The game controller's entry on a Windows PC without the ViGEmBus
+	 * driver (#41): greyed out, the card « Manette virtuelle » installs it.
+	 */
+	gamepadDriverMissing?: boolean;
 }
 
 /**
