@@ -28,6 +28,14 @@ export async function pickFile(options: OpenDialogOptions): Promise<string | nul
   return typeof path === "string" ? path : null;
 }
 
+/** One folder, or `null` when cancelled. */
+export async function pickFolder(options: OpenDialogOptions): Promise<string | null> {
+  const answer = testAnswer();
+  if (answer !== undefined) return answer;
+  const path = await open({ ...options, multiple: false, directory: true });
+  return typeof path === "string" ? path : null;
+}
+
 /** Where to save, or `null` when cancelled. */
 export async function pickSavePath(options: SaveDialogOptions): Promise<string | null> {
   return testAnswer() ?? (await save(options));

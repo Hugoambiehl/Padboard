@@ -254,6 +254,30 @@ export function install() {
         case "undo":
         case "redo":
           return false;
+        case "get_trucks":
+          return {
+            games: [
+              {
+                game: "ets2",
+                folder: "/home/me/.local/share/Steam/steamapps/common/Euro Truck Simulator 2",
+                steam: true,
+                module: { kind: "installed", version: "0.7.0" },
+                current: true,
+              },
+              {
+                game: "ats",
+                folder: "/mnt/games/American Truck Simulator",
+                steam: false,
+                module: { kind: "absent" },
+                current: false,
+              },
+            ],
+            connected: {
+              game: "ets2",
+              folder: "/home/me/.local/share/Steam/steamapps/common/Euro Truck Simulator 2",
+              module: "0.7.0",
+            },
+          };
         case "get_obs":
           return {
             available: true,

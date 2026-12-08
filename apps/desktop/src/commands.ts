@@ -12,6 +12,7 @@ import type {
 import type { UpdatePreferences, UpdatesView } from "./types/updates";
 import type { PlatformToolsInfo } from "./types/platformTools";
 import type { ScreenSide, VddInfo } from "./types/vdd";
+import type { TrucksView } from "./types/trucks";
 
 export const startPairing = () => invoke<PairingView>("start_pairing");
 export const cancelPairing = () => invoke<void>("cancel_pairing");
@@ -105,6 +106,17 @@ export type ObsInfo =
     };
 
 export const getObs = () => invoke<ObsInfo>("get_obs");
+
+// ETS2 / ATS (#93). Errors are `InstallError`s (types/trucks.ts).
+export const getTrucks = () => invoke<TrucksView>("get_trucks");
+export const installTrucksModule = (folder: string) =>
+  invoke<TrucksView>("install_trucks_module", { folder });
+export const removeTrucksModule = (folder: string) =>
+  invoke<TrucksView>("remove_trucks_module", { folder });
+export const addTrucksFolder = (folder: string) =>
+  invoke<TrucksView>("add_trucks_folder", { folder });
+export const forgetTrucksFolder = (folder: string) =>
+  invoke<TrucksView>("forget_trucks_folder", { folder });
 /** `password`: undefined keeps the saved one, "" removes it. */
 export const setObs = (enabled: boolean, host: string, port: number, password?: string) =>
   invoke<void>("set_obs", { enabled, host, port, password: password ?? null });

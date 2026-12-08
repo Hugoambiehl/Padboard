@@ -992,6 +992,44 @@
       "authFailed": "Password refused by OBS."
     }
   },
+  "trucks": {
+    "title": "Euro Truck Simulator 2 / American Truck Simulator",
+    "intro": "Padboard installs its own module in the game's folder: the library's \"Euro Truck Simulator 2 / ATS\" actions drive the truck without any shortcut to set up, and show its state.",
+    "none": "Neither game was found in Steam. If it is installed elsewhere, choose its folder.",
+    "games": {
+      "ets2": "Euro Truck Simulator 2",
+      "ats": "American Truck Simulator"
+    },
+    "steam": "Steam",
+    "chosen": "Chosen folder",
+    "module": {
+      "absent": "Module not installed",
+      "installed": "Module installed",
+      "current": "Module {version} installed",
+      "other": "Module from another Padboard version ({version})"
+    },
+    "install": "Install the module",
+    "update": "Update the module",
+    "remove": "Remove the module",
+    "forget": "Forget this folder",
+    "choose": "Choose a game's folder…",
+    "chooseTitle": "Folder of Euro Truck Simulator 2 or American Truck Simulator",
+    "connected": "Connected to {game}.",
+    "waiting": "Start the game: Padboard connects by itself. At each start the game mentions the SDK's advanced features: confirm with OK.",
+    "errors": {
+      "notAGame": "This folder holds neither Euro Truck Simulator 2 nor American Truck Simulator for this system.",
+      "inUse": "The game is running: quit it, then try again.",
+      "permission": "Padboard may not write in the game's folder ({detail}).",
+      "io": "Error: {detail}",
+      "download": {
+        "noKey": "This Padboard version cannot check the module.",
+        "notPublished": "This Padboard version is not published: its module cannot be downloaded.",
+        "network": "Cannot download the module: {detail}",
+        "signature": "The downloaded module is not the one signed for this version ({detail}).",
+        "storage": "Cannot store the module: {detail}"
+      }
+    }
+  },
   "keys": {
     "ControlLeft": "Ctrl",
     "ControlRight": "Right Ctrl",

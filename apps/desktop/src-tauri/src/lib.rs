@@ -75,6 +75,8 @@ const OBS_EVENT: &str = "obs";
 const EDITOR_EVENT: &str = "editor";
 /// Name of the event carrying the updates' [`updates::UpdatesView`].
 const UPDATES_EVENT: &str = "updates";
+/// Emitted when the ETS2 / ATS game connects or leaves (#93).
+const TRUCKS_EVENT: &str = "trucks";
 
 type SharedSnapshot = Arc<Mutex<Snapshot>>;
 
@@ -106,6 +108,8 @@ struct Backend {
     apks: Arc<updates::tablet::Apks>,
     /// USB tablets being updated (one install at a time per device).
     usb_updating: Mutex<std::collections::HashSet<String>>,
+    /// The ETS2 / ATS games and our module in them (#93).
+    trucks: Arc<integrations::trucks::setup::Setup>,
 }
 
 impl Backend {
@@ -930,6 +934,54 @@ fn set_obs(
     Ok(())
 }
 
+/// The ETS2 / ATS games found and our module in each (#93).
+#[tauri::command]
+async fn get_trucks(
+    backend: tauri::State<'_, Backend>,
+) -> Result<integrations::trucks::setup::TrucksView, ()> {
+    Ok(backend.trucks.view())
+}
+
+/// Installs (or updates) the game module in a listed game's folder.
+#[tauri::command]
+async fn install_trucks_module(
+    backend: tauri::State<'_, Backend>,
+    folder: PathBuf,
+) -> Result<integrations::trucks::setup::TrucksView, integrations::trucks::games::InstallError> {
+    backend.trucks.install(&folder).await?;
+    Ok(backend.trucks.view())
+}
+
+/// Removes the game module from a listed game's folder.
+#[tauri::command]
+async fn remove_trucks_module(
+    backend: tauri::State<'_, Backend>,
+    folder: PathBuf,
+) -> Result<integrations::trucks::setup::TrucksView, integrations::trucks::games::InstallError> {
+    backend.trucks.remove(&folder)?;
+    Ok(backend.trucks.view())
+}
+
+/// Adds a game folder chosen by the user (outside Steam).
+#[tauri::command]
+async fn add_trucks_folder(
+    backend: tauri::State<'_, Backend>,
+    folder: PathBuf,
+) -> Result<integrations::trucks::setup::TrucksView, integrations::trucks::games::InstallError> {
+    backend.trucks.add_folder(folder)?;
+    Ok(backend.trucks.view())
+}
+
+/// Forgets a game folder chosen by the user.
+#[tauri::command]
+async fn forget_trucks_folder(
+    backend: tauri::State<'_, Backend>,
+    folder: PathBuf,
+) -> Result<integrations::trucks::setup::TrucksView, integrations::trucks::games::InstallError> {
+    backend.trucks.forget_folder(&folder)?;
+    Ok(backend.trucks.view())
+}
+
 /// Runs a button's action on this PC ("Tester l'action").
 #[tauri::command]
 async fn test_button(
@@ -1388,6 +1440,11 @@ pub fn run() {
             export_pack,
             get_obs,
             set_obs,
+            get_trucks,
+            install_trucks_module,
+            remove_trucks_module,
+            add_trucks_folder,
+            forget_trucks_folder,
             get_updates,
             set_update_preferences,
             check_for_updates,
@@ -1542,6 +1599,32 @@ pub fn run() {
                     "secret values no button refers to any more dropped"
                 );
             }
+            let apks = Arc::new(updates::tablet::Apks::new(config.root().join("updates")));
+            // ETS2 / ATS (#93): never a real game in simulated test mode
+            // (states from state.json, presses recorded).
+            let simulated_mode = test_mode.as_ref().is_some_and(|m| !m.system());
+            let mut trucks_setup = integrations::trucks::setup::Setup::new(
+                config.clone(),
+                !simulated_mode,
+                apks.version().to_owned(),
+                Arc::clone(&apks),
+            );
+            let mut running_integrations = integrations::Integrations::default();
+            if !simulated_mode {
+                let trucks = integrations::trucks::Trucks::start(
+                    integrations::StatePublisher::new(integrations::trucks::ID, state_tx.clone()),
+                    trucks_setup.folders(),
+                );
+                trucks_setup.set_trucks(Arc::clone(&trucks));
+                let mut connected = trucks.connected();
+                let trucks_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    while connected.changed().await.is_ok() {
+                        let _ = trucks_handle.emit(TRUCKS_EVENT, ());
+                    }
+                });
+                running_integrations.add(trucks);
+            }
             let ctx = Arc::new(ServerContext {
                 server_name,
                 server_id: identity.server_id,
@@ -1549,7 +1632,7 @@ pub fn run() {
                 state: state_tx,
                 tablet_settings: tokio::sync::watch::channel(preferences.screensaver.payload()).0,
                 executor: OnceLock::new(),
-                integrations: Arc::default(),
+                integrations: Arc::new(running_integrations),
                 auth: Arc::clone(&auth),
                 events: events_tx.clone(),
                 limits: Limits::default(),
@@ -1749,7 +1832,6 @@ pub fn run() {
             );
             tauri::async_runtime::spawn(updates.clone().run());
 
-            let apks = Arc::new(updates::tablet::Apks::new(config.root().join("updates")));
             if let Some(chosen) = autostart.at_launch(preferences.autostart) {
                 preferences.autostart = Some(chosen);
                 if let Err(e) = config.save(&preferences) {
@@ -1774,6 +1856,7 @@ pub fn run() {
                 updates,
                 apks,
                 usb_updating: Mutex::default(),
+                trucks: Arc::new(trucks_setup),
             });
 
             // Quitting from a signal (session logout, Ctrl+C in a terminal)

@@ -992,6 +992,44 @@
       "authFailed": "Mot de passe refusé par OBS."
     }
   },
+  "trucks": {
+    "title": "Euro Truck Simulator 2 / American Truck Simulator",
+    "intro": "Padboard installe son propre module dans le dossier du jeu : les actions « Euro Truck Simulator 2 / ATS » de la bibliothèque commandent le camion sans aucun raccourci à régler et montrent son état.",
+    "none": "Aucun des deux jeux trouvé dans Steam. S'il est installé ailleurs, choisis son dossier.",
+    "games": {
+      "ets2": "Euro Truck Simulator 2",
+      "ats": "American Truck Simulator"
+    },
+    "steam": "Steam",
+    "chosen": "Dossier choisi",
+    "module": {
+      "absent": "Module non installé",
+      "installed": "Module installé",
+      "current": "Module {version} installé",
+      "other": "Module d'une autre version de Padboard ({version})"
+    },
+    "install": "Installer le module",
+    "update": "Mettre à jour le module",
+    "remove": "Retirer le module",
+    "forget": "Oublier ce dossier",
+    "choose": "Choisir le dossier d'un jeu…",
+    "chooseTitle": "Dossier d'Euro Truck Simulator 2 ou d'American Truck Simulator",
+    "connected": "Connecté à {game}.",
+    "waiting": "Lance le jeu : Padboard s'y connecte tout seul. À chaque lancement, le jeu signale les fonctions avancées du SDK : confirme avec OK.",
+    "errors": {
+      "notAGame": "Ce dossier ne contient ni Euro Truck Simulator 2 ni American Truck Simulator pour ce système.",
+      "inUse": "Le jeu est lancé : quitte-le, puis réessaie.",
+      "permission": "Padboard n'a pas le droit d'écrire dans le dossier du jeu ({detail}).",
+      "io": "Erreur : {detail}",
+      "download": {
+        "noKey": "Cette version de Padboard ne peut pas vérifier le module.",
+        "notPublished": "Cette version de Padboard n'est pas publiée : son module ne peut pas être téléchargé.",
+        "network": "Téléchargement du module impossible : {detail}",
+        "signature": "Le module téléchargé n'est pas celui signé pour cette version ({detail}).",
+        "storage": "Impossible d'enregistrer le module : {detail}"
+      }
+    }
+  },
   "keys": {
     "ControlLeft": "Ctrl",
     "ControlRight": "Ctrl droit",

@@ -26,6 +26,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 padboard-protocol.workspace = true
 padboard-actions.workspace = true
+padboard-scs-wire = { path = "../../../crates/scs-wire" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -93,6 +94,8 @@ tauri-plugin-updater = { version = "~2.12", default-features = false, features =
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# The ETS2 / ATS module's link, driven by the trucks integration's tests.
+padboard-scs-plugin = { path = "../../../crates/scs-plugin" }
 # stdin for the fake-tablet and fake-obs examples
 tokio = { version = "1.54.1", features = ["io-std"] }
 
