@@ -4,6 +4,8 @@
 //! - Volume and microphone: Core Audio endpoints ([`audio`]).
 //! - Media: the system media session ([`media`]), media keys as a fallback.
 //! - Open and lock: `ShellExecuteW`, `LockWorkStation` ([`launch`]).
+//! - Game controller: an Xbox 360 pad on the ViGEmBus driver ([`gamepad`]),
+//!   made at first use (#41).
 //!
 //! Keys are injected with `SendInput`, as scancodes when possible so the result
 //! does not depend on the keyboard layout (and games that read scancodes see
@@ -13,6 +15,7 @@
 //! elevated window (e.g. an app run as administrator).
 
 use std::mem::size_of;
+use std::sync::{Mutex, PoisonError};
 
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
@@ -20,25 +23,57 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 
 use crate::{
-    Action, ActionError, ActionExecutor, HOTKEY_HOLD, Hotkey, Key, KeyInjector, MediaCommand,
-    WinKey, log_outcome, not_yet, run_hotkey,
+    Action, ActionError, ActionExecutor, GamepadAction, GamepadButton, HOTKEY_HOLD, Hotkey, Key,
+    KeyInjector, MediaCommand, PAD_TAP, WinKey, log_outcome, not_yet, run_hotkey,
 };
 
 pub mod activate;
 pub mod apps;
 pub mod audio;
 pub mod foreground;
+pub mod gamepad;
 pub mod launch;
 pub mod media;
 
 /// Executes actions on Windows.
 #[derive(Debug, Default)]
-pub struct WindowsExecutor;
+pub struct WindowsExecutor {
+    /// The virtual game controller, plugged in at the first gamepad action.
+    gamepad: Mutex<Option<gamepad::Gamepad>>,
+}
 
 impl WindowsExecutor {
     #[must_use]
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    /// Runs `f` on the virtual game controller, plugged in first if
+    /// needed. A failure drops it (the driver may be gone): the next
+    /// action plugs a new one.
+    fn with_gamepad(
+        &self,
+        f: impl FnOnce(&mut gamepad::Gamepad) -> Result<(), ActionError>,
+    ) -> Result<(), ActionError> {
+        let mut guard = self.gamepad.lock().unwrap_or_else(PoisonError::into_inner);
+        let pad = match guard.as_mut() {
+            Some(pad) => pad,
+            None => guard.insert(gamepad::Gamepad::create()?),
+        };
+        let result = f(pad);
+        if result.is_err() {
+            *guard = None;
+        }
+        result
+    }
+
+    /// A tap: down, [`PAD_TAP`], up.
+    fn gamepad_tap(&self, action: &GamepadAction) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| {
+            pad.set(action.button, true)?;
+            std::thread::sleep(PAD_TAP);
+            pad.set(action.button, false)
+        })
     }
 }
 
@@ -53,6 +88,7 @@ impl ActionExecutor for WindowsExecutor {
             Action::Microphone(m) => audio::microphone(m.command),
             Action::Open(o) => action.validate().and_then(|()| open(o)),
             Action::Lock => launch::lock(),
+            Action::Gamepad(pad) => self.gamepad_tap(pad),
             other => not_yet(other),
         };
         log_outcome(action, &result);
@@ -69,6 +105,25 @@ impl ActionExecutor for WindowsExecutor {
         SendInputInjector
             .key_up(key)
             .inspect_err(|e| tracing::error!(%key, "key up: {e}"))
+    }
+
+    fn pad_down(&self, button: GamepadButton) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| pad.set(button, true))
+            .inspect_err(|e| tracing::error!(?button, "pad down: {e}"))
+    }
+
+    fn pad_up(&self, button: GamepadButton) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| pad.set(button, false))
+            .inspect_err(|e| tracing::error!(?button, "pad up: {e}"))
+    }
+
+    fn release_gamepad(&self) {
+        let pad = self
+            .gamepad
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        drop(pad);
     }
 }
 

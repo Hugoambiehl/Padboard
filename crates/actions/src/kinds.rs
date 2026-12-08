@@ -266,8 +266,8 @@ pub const MAX_COMMAND_ARGS: usize = 64;
 pub const MAX_COMMAND_PART: usize = 4096;
 
 /// A button of the virtual game controller (#41), laid out like the
-/// common Xbox-style pad. Linux only for now (uinput); Windows needs a
-/// driver, not chosen yet.
+/// common Xbox-style pad: uinput on Linux, the ViGEmBus driver on
+/// Windows (installed on request by the desktop app).
 #[typeshare]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
