@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -251,16 +252,22 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHold(id: PointerId, start: 
 
 private suspend fun AwaitPointerEventScope.awaitTapOrSwipe(id: PointerId, start: Offset, slop: Float): Touch {
     while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return Touch.Swipe
+        val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == id } ?: return Touch.Swipe
         if (!change.pressed) return Touch.Tap
         if (change.isConsumed || (change.position - start).getDistance() > slop) return Touch.Swipe
     }
 }
 
-/** Waits until the finger lifts, or the pager takes the gesture over. */
+/**
+ * Waits until the finger lifts, or the pager takes the gesture over. Read in
+ * the [PointerEventPass.Final] pass: in the `Main` pass a child sees each
+ * change before its parent (the pager) consumes it, so a takeover was never
+ * seen and a held key stayed down until the finger lifted (Windows test plan
+ * 38.4, horn held through a page swipe).
+ */
 private suspend fun AwaitPointerEventScope.awaitLiftOrTakeover(id: PointerId) {
     while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return
+        val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == id } ?: return
         if (!change.pressed || change.isConsumed) return
     }
 }
