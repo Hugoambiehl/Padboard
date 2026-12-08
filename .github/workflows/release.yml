@@ -142,10 +142,23 @@ jobs:
             exit 1
           fi
 
+      # The ETS2 / ATS game module (#93): downloaded by Padboard on
+      # demand, checked against the signed SHA256SUMS.
+      - name: Game module for ETS2 / ATS
+        shell: bash
+        env:
+          VERSION: ${{ needs.notices.outputs.version }}
+        run: |
+          cargo build --release -p padboard-scs-plugin
+          cp target/release/padboard_scs.dll \
+            "target/release/bundle/nsis/padboard-scs-$VERSION-windows-x64.dll"
+
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: target/release/bundle/nsis/*.exe
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/nsis/*.dll
           retention-days: 7
           if-no-files-found: error
 
@@ -218,10 +231,21 @@ jobs:
             exit 1
           fi
 
+      # Built on 22.04 like the .deb: the oldest glibc the module needs.
+      - name: Game module for ETS2 / ATS
+        env:
+          VERSION: ${{ needs.notices.outputs.version }}
+        run: |
+          cargo build --release -p padboard-scs-plugin
+          cp target/release/libpadboard_scs.so \
+            "target/release/bundle/deb/padboard-scs-$VERSION-linux-x64.so"
+
       - uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: target/release/bundle/deb/*.deb
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/deb/*.so
           retention-days: 7
           if-no-files-found: error
 
