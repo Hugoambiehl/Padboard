@@ -135,15 +135,26 @@ onMounted(async () => {
               <span class="text-xs text-muted-2">{{ t("licenses.downloaded.vdd") }}</span>
             </p>
             <p class="text-xs text-muted">{{ t("licenses.downloaded.vddText") }}</p>
-            <button
-              type="button"
-              class="flex items-center gap-1.5 self-start text-xs text-accent hover:underline"
-              data-licenses-vdd
-              @click="openHelp('vddLicense')"
-            >
-              <ExternalLink :size="13" aria-hidden="true" />
-              {{ t("extendedScreen.dialog.readLicense") }}
-            </button>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                class="flex items-center gap-1.5 text-xs text-accent hover:underline"
+                data-licenses-vdd-project
+                @click="openHelp('vddProject')"
+              >
+                <ExternalLink :size="13" aria-hidden="true" />
+                {{ t("extendedScreen.dialog.project") }}
+              </button>
+              <button
+                type="button"
+                class="flex items-center gap-1.5 text-xs text-accent hover:underline"
+                data-licenses-vdd
+                @click="openHelp('vddLicense')"
+              >
+                <ExternalLink :size="13" aria-hidden="true" />
+                {{ t("extendedScreen.dialog.readLicense") }}
+              </button>
+            </div>
           </template>
           <template v-if="vigemVersion">
             <p class="mt-1.5 flex items-center gap-3 border-t border-cat-orange/20 pt-2 text-sm">
@@ -155,15 +166,26 @@ onMounted(async () => {
               <span class="text-xs text-muted-2">{{ t("licenses.downloaded.vigem") }}</span>
             </p>
             <p class="text-xs text-muted">{{ t("licenses.downloaded.vigemText") }}</p>
-            <button
-              type="button"
-              class="flex items-center gap-1.5 self-start text-xs text-accent hover:underline"
-              data-licenses-vigem
-              @click="openHelp('vigemLicense')"
-            >
-              <ExternalLink :size="13" aria-hidden="true" />
-              {{ t("gamepadDriver.dialog.readLicense") }}
-            </button>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                class="flex items-center gap-1.5 text-xs text-accent hover:underline"
+                data-licenses-vigem-project
+                @click="openHelp('vigemProject')"
+              >
+                <ExternalLink :size="13" aria-hidden="true" />
+                {{ t("gamepadDriver.dialog.project") }}
+              </button>
+              <button
+                type="button"
+                class="flex items-center gap-1.5 text-xs text-accent hover:underline"
+                data-licenses-vigem
+                @click="openHelp('vigemLicense')"
+              >
+                <ExternalLink :size="13" aria-hidden="true" />
+                {{ t("gamepadDriver.dialog.readLicense") }}
+              </button>
+            </div>
           </template>
         </div>
         <label class="relative flex items-center">
