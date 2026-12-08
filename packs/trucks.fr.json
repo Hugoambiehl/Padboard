@@ -2,7 +2,7 @@
   "padboardPack": 1,
   "name": "Euro Truck Simulator 2 / American Truck Simulator",
   "description": "Les commandes du camion à travers le module de jeu de Padboard : clignotants, feux, klaxon, régulateur, moteur, frein de parking, remorque, et un tableau de bord (vitesse, limitation, carburant, navigation).",
-  "setup": "Installe d'abord le module dans le jeu : vue Connexions → carte « Euro Truck Simulator 2 / American Truck Simulator ». Aucun raccourci à régler : les boutons utilisent les commandes du jeu et s'allument avec le camion.\nLe klaxon et le klaxon pneumatique restent enfoncés tant que tu appuies.\nLe profil passe sur la tablette quand le jeu est devant (eurotrucks2, amtrucks).",
+  "setup": "Installe d'abord le module dans le jeu : vue Connexions → carte « Euro Truck Simulator 2 / American Truck Simulator ». Aucun raccourci à régler : les boutons utilisent les commandes du jeu et s'allument avec le camion.\nLe klaxon et le klaxon pneumatique restent enfoncés tant que tu appuies. « Feux » s'allume avec les veilleuses comme avec les feux de croisement.\nLe jeu n'obéit aux boutons que lorsqu'il est au premier plan, comme pour le clavier : un appui pendant qu'une autre fenêtre est devant est perdu.\nLe profil passe sur la tablette quand le jeu est devant (eurotrucks2, amtrucks).",
   "author": "Padboard",
   "kind": "profile",
   "profile": {

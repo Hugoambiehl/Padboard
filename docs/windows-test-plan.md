@@ -3449,7 +3449,7 @@ The game's log: `Documents\Euro Truck Simulator 2\game.log.txt`
 
 | Check | Do | Expect / note |
 |---|---|---|
-| Message | Start ETS2 from Steam | The game says a plugin uses advanced SDK features (wording and buttons: note them exactly, screenshot); accept |
+| Message | Start ETS2 from Steam | Window *CONFIRMATION*, one button *OK* (« Une requête pour utiliser du contenu avancé SDK a été détectée… »); it may open **behind** the game's window, which then waits: Alt+Tab, *OK* (the card says so). Note whether it was in front |
 | Loaded | `game.log.txt` | `[padboard] 0.7.0-dev ready on port N`; no `[padboard]` error, at most `no channel …` warnings (note them). Copy every `[padboard]` line and the SDK lines around them |
 | Connected | Padboard's card | *Connecté à Euro Truck Simulator 2.* within ~2 s of the game being loaded; `app.log`: *connected to ETS2 / ATS* (game, module version, folder) |
 | Profile | Bring the game in front | The pack's profile comes on the tablet (linked to `eurotrucks2`) |
@@ -3460,10 +3460,10 @@ The game's log: `Documents\Euro Truck Simulator 2\game.log.txt`
 | Check | Do | Expect / note |
 |---|---|---|
 | Engine, parking brake | Start the engine **in the game** (keyboard), release the parking brake | *Moteur* and *Frein de parking* follow within ~0.2 s |
-| Lights | Game keys: lights, high beams, blinkers, hazards, beacon, wipers | Each button lights while on, off when off (blinkers: on for the whole blinking, not flickering) |
+| Lights | Game keys: lights (L: parking lights → low beams → off), high beams, blinkers, hazards, beacon, wipers | Each button lights while on, off when off (blinkers: on for the whole blinking, not flickering); *Feux* lit with the parking lights **and** with the low beams (module 0.7.0-rc.1 or later); `game.log.txt`: no `no channel truck.light.parking` |
 | Cruise control | Set it in the game at 50+ km/h | *Régulateur* active |
 | Trailer | Hook / unhook a trailer | *Remorque* follows |
-| Dashboard | Drive; set a GPS destination | *Vitesse* in km/h (matches the game's speedometer ±1), *Limitation* (km/h, or « — » without a sign), *Carburant* in L, *Navigation* « 161 km · 1:32 » style (« — » without a route) |
+| Dashboard | Drive; set a GPS destination | *Vitesse* in km/h, the same as the game's speedometer (cut, not rounded), *Limitation* (km/h, or « — » without a sign), *Carburant* in L, *Navigation* « 161 km · 1:32 » style (« — » without a route) |
 | Pause | Esc (menu) | States stay; nothing stuck |
 
 ### 38.4 Commands without shortcut
@@ -3475,10 +3475,10 @@ game by Padboard.
 | Check | Do | Expect / note |
 |---|---|---|
 | Toggles | Tablet: *Moteur*, *Frein de parking*, *Feux*, *Pleins phares*, *Clignotant gauche/droit*, *Warnings*, *Gyrophares*, *Essuie-glaces*, *Régulateur* (driving) | The game does it once per press (never twice), the button follows |
-| Held | Hold *Klaxon* 2 s, then *Klaxon pneumatique* | Sounds while held, stops at release; lifting the finger during a page swipe never leaves it sounding |
+| Held | Hold *Klaxon* 2 s, then *Klaxon pneumatique* | Sounds while held, stops at release. Held, then swiped to the next page before lifting: `held keys released` as the page starts to move, **before** the lift (tablet 0.7.0-rc.1 or later) |
 | Others | *Remorque* (near a trailer), *Carte*, *Capture* | Hook / unhook, map opens / closes, screenshot taken (`Documents\Euro Truck Simulator 2\screenshot`) |
-| Window not in front | Alt+Tab to Padboard, press *Feux* | Note whether the game acts while not in front (keys would not) |
-| Game quits | Quit ETS2 | Within ~2 s: the card shows *Lance le jeu…* again, every button unavailable; a press is refused (note the tablet's message); `app.log`: *ETS2 / ATS connection ended* |
+| Window not in front | Alt+Tab to Padboard, press *Feux* | The game does nothing and does not do it later (it ignores its controls while not in front, as for the keyboard; said in the card and the pack). `game.log.txt`: note whether `[padboard] the game stopped reading Padboard's controls` appears |
+| Game quits | Quit ETS2, with *Connexions* open (and after a *Retirer* refused while it ran) | Within ~2 s: the card shows *Lance le jeu…* again, the red « Le jeu est lancé… » gone, every button unavailable; a press on a dimmed button sends nothing and shows nothing (as with OBS closed); `app.log`: *ETS2 / ATS connection ended* |
 
 ### 38.5 Remove the module
 
@@ -3487,6 +3487,38 @@ game by Padboard.
 | In use | Game running: *Retirer le module* | Refused: *Le jeu est lancé : quitte-le, puis réessaie.*, the DLL still there |
 | Remove | Quit the game, *Retirer le module* | *Module non installé*; `padboard.dll`, `padboard-version.txt` gone; `plugins` gone if it held nothing else |
 | Game clean | Start ETS2 again | No SDK message, no `[padboard]` line; quit |
+
+### 38 results, Release run 48065375463 (2026-12-08, on site)
+
+Windows 11, ETS2 1.62.3.3s (Steam), Padboard 0.7.0-dev in system test
+mode, SM-T580 (0.6.0, kiosk) over USB; artefact hashes checked.
+Result: **OK overall**, seven findings, fixed after the run (branch
+`fix/trucks-section-38`).
+
+| Part | Result |
+|---|---|
+| 38.1 | **OK.** ETS2 *Steam* with its folder, ATS absent. *Module 0.7.0-dev installé* (teal) without administrator prompt; `padboard.dll` (same hash as the artefact) and `padboard-version.txt`. Pack: 2 pages, 19 buttons, linked apps ticked; every button dimmed while the game is closed |
+| 38.2 | **OK.** *CONFIRMATION* (one *OK*), but **behind the game's window**: loading blocked ~2 min 40 until found. `game.log.txt`: `loading 'padboard'`, `[padboard] 0.7.0-dev ready on port 51214`, `[sdk] Initializing device 'Padboard'`, `[padboard] Padboard connected`; no other `[padboard]` line, no `no channel`. No *Padboard* entry in the game's input types |
+| 38.3 | **OK, partly.** DAF XF at Strasbourg, job to Munich: states at start right; navigation « 326 km · 5:26 » as the game; every keyboard change followed (engine, high beams, hazards, beacon, wipers on 3 positions, blinkers steady, parking brake). *Feux* followed the low beams only, not the parking lights. Speed **11 km/h for the game's 10**. Pause: states kept |
+| 38.4 | **OK for what was tested.** One toggle per press, none doubled or lost (blinkers, hazards, high beams, lights, wipers, beacon, engine, parking brake); map; screenshot. Horns held 2 s: `held keys released` at the lift. **Horn held through a page swipe: released only at the lift** (17:10:53.281), ~1.5 s after the pager took over. **Game not in front**: presses lost, not done later. After quitting: dimmed within 2 s, a press shows nothing on the tablet, nothing in `app.log`; **the card still said « Connecté… » 40 s later**, with the red « Le jeu est lancé… », until the next action on it |
+| 38.5 | **OK.** Refused while running (`padboard-session.json` there too), removed once closed (`plugins` gone), the game starts clean |
+| Antivirus | No Bitdefender alert, DLL never quarantined |
+
+| Finding | Fix |
+|---|---|
+| Card stale after the game quit | The card reads the games every 2 s while shown and on focus besides the event, and drops « Le jeu est lancé » once no game is connected (the cause of the missed event was not found) |
+| Key held through a page swipe | Tablet: the pager's takeover is read in the `Final` pointer pass (the tile saw each move in `Main` before the pager consumed it, so never the takeover); `ButtonTileSwipeTest` (androidTest) failed before the fix |
+| Confirmation behind the game | The game's own window: Padboard does not bring it forward. The card and `docs/ets2-ats.md` say Alt+Tab, then *OK* |
+| Presses lost while not in front | The game ignores its controls (Padboard's device included) while not in front: documented in the card, the pack and the guide; the module now logs the SDK's `input_active` calls to confirm it next time |
+| 11 km/h for 10 | The speed is cut to whole units as the speedometer (a limit stays rounded) |
+| *Feux* on low beams only | Lit with parking lights or low beams: the button turns the game's light switch through both positions, so lit means « lights on »; the module reads `truck.light.parking` too (older modules: low beams only) |
+| A dimmed button shows nothing | Kept: the same as every unavailable button (OBS closed); said in the guide |
+
+**Not tested, for the next run**: cruise control (50+ km/h on a road),
+the speed limit with a sign, hooking / unhooking a trailer (state and
+*Remorque*), the horns' sound (not heard), the inspector showing an ETS2
+/ ATS action; and with rc.1: *Feux* with the parking lights, the swipe
+release, the `input_active` log lines.
 
 Afterwards: quit the test app, delete `$env:TEMP\padboard-test-trucks`
 and `C:\PadboardTest` (with Hugo's OK), Hugo starts the installed

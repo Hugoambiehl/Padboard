@@ -2,7 +2,7 @@
   "padboardPack": 1,
   "name": "Euro Truck Simulator 2 / American Truck Simulator",
   "description": "The truck's controls through Padboard's game module: indicators, lights, horn, cruise control, engine, parking brake, trailer, and a dashboard (speed, speed limit, fuel, navigation).",
-  "setup": "First install the module in the game: Connections view → \"Euro Truck Simulator 2 / American Truck Simulator\" card. No shortcut to set up: the buttons use the game's own controls and light up with the truck.\nThe horn and the air horn stay down while you press.\nThe profile shows on the tablet when the game is in front (eurotrucks2, amtrucks).",
+  "setup": "First install the module in the game: Connections view → \"Euro Truck Simulator 2 / American Truck Simulator\" card. No shortcut to set up: the buttons use the game's own controls and light up with the truck.\nThe horn and the air horn stay down while you press. “Headlights” lights up with the parking lights as with the low beams.\nThe game obeys the buttons only while it is in front, as with the keyboard: a press while another window is in front is lost.\nThe profile shows on the tablet when the game is in front (eurotrucks2, amtrucks).",
   "author": "Padboard",
   "kind": "profile",
   "profile": {
