@@ -7,7 +7,7 @@ menu), offline. Any other pack is imported from a file.
 
 | Pack | Kind | What it holds |
 |---|---|---|
-| `trucks` | profile | Euro Truck Simulator 2 / American Truck Simulator: the truck's controls on the games' default keys, shown when the game is in front |
+| `trucks` | profile | Euro Truck Simulator 2 / American Truck Simulator: the truck's controls and a dashboard through Padboard's game module (no shortcut), shown when the game is in front |
 | `discord` | page | Mute, deafen, push to talk (Discord global keybinds; temporary, to be replaced by the RPC integration, #92) |
 | `obs` | page | Record, stream, a scene, two audio inputs (OBS WebSocket) |
 | `aeternum` | profile | Project Aeternum's 35 overlay shortcuts on four pages, on F13–F24 alone, with Ctrl and with Shift (to record once in Aeternum's General Settings) |
