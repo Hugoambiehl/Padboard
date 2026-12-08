@@ -299,8 +299,8 @@ export interface Folder {
 
 /**
  * A button of the virtual game controller (#41), laid out like the
- * common Xbox-style pad. Linux only for now (uinput); Windows needs a
- * driver, not chosen yet.
+ * common Xbox-style pad: uinput on Linux, the ViGEmBus driver on
+ * Windows (installed on request by the desktop app).
  */
 export enum GamepadButton {
 	A = "a",

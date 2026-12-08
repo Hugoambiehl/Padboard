@@ -30,6 +30,8 @@ mod linux;
 mod unsupported;
 #[cfg(windows)]
 mod win;
+#[cfg(any(windows, test))]
+mod xusb;
 
 pub use keys::{Key, WinKey};
 pub use kinds::*;
@@ -426,6 +428,10 @@ pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
         })
     }
 
+    /// Unplugs the virtual game controller if one exists (Windows: before
+    /// its driver is removed). The next gamepad action makes a new one.
+    fn release_gamepad(&self) {}
+
     /// [`key_down`](Self::key_down) or [`pad_down`](Self::pad_down).
     ///
     /// # Errors
@@ -489,6 +495,19 @@ impl std::fmt::Display for HeldInput {
 /// How long a game controller button stays down when tapped: a game reads
 /// the pad once a frame, 50 ms covers a frame at 20 fps.
 pub const PAD_TAP: Duration = Duration::from_millis(50);
+
+/// Can the virtual game controller be made on this PC (#41)? Linux:
+/// always offered (uinput, whose own errors say what to do); Windows:
+/// when the ViGEmBus driver is installed and running; elsewhere: no.
+#[must_use]
+pub fn gamepad_driver_present() -> bool {
+    #[cfg(target_os = "linux")]
+    return true;
+    #[cfg(windows)]
+    return win::gamepad::bus_present();
+    #[cfg(not(any(target_os = "linux", windows)))]
+    return false;
+}
 
 /// The executor for the platform this binary was compiled for.
 #[must_use]
