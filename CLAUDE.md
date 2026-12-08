@@ -255,8 +255,19 @@ add/adjust round-trip serialization tests.
   libraries into the scratchpad and run it from there
   (`LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`, `OBS_PLUGINS_PATH`,
   `OBS_PLUGINS_DATA_PATH`).
-- Discord: through its local RPC API, never keyboard shortcuts (decided by
-  Hugo, #92); the `discord` shortcut pack stays only until that replaces it.
+- **Integrations (#40, option C, decided by Hugo 2026-12-08,
+  `docs/design/plugins.md`)**: Discord, ETS2 / ATS, F1… are built into the
+  core behind one `Integration` trait (declaration of actions and states,
+  states pushed, actions performed), shaped as a future plugin protocol;
+  no external plugin processes. ETS2 / ATS: our own SCS game module
+  (telemetry + SDK input device: the trucks pack needs no shortcut),
+  downloaded and installed on demand in the game's folder, removable.
+  #82 in 0.7 is reduced (a pack, values in subtitles); the dashboard
+  waits for #48. #41 on Windows: ViGEmBus on demand like adb (pinned,
+  signature checked, the dialog says it is archived).
+- Discord: through its local RPC API with each user's own Discord
+  application, **never** keyboard shortcuts (decided by Hugo, #92); the
+  `discord` shortcut pack stays only until that replaces it.
 
 ## Design
 

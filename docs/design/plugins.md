@@ -1,6 +1,6 @@
 # Plugins: external states and actions (#40)
 
-Status: **proposal, waiting for Hugo's decision.** No plugin code before it.
+Status: **decided by Hugo on 2026-12-08** (see « Decisions » at the end).
 
 Inputs: the research posted on #92 (Discord), #93 (ETS2 / ATS) and #40
 (F1 25 and Project Aeternum), 2026-12-08.
@@ -226,9 +226,20 @@ on today's buttons, fed by the integrations), once option C's states
 work. The full dashboard waits for #48 (0.8) so the tile layouts are
 designed once.
 
-## Decision asked from Hugo
+## Decisions (Hugo, 2026-12-08)
 
-1. Option A, B or **C** (recommended).
-2. The reduced #82 in 0.7, or all of #82 in 0.8 with #48.
-3. The SCS module: our own (recommended, it needs the input device the
-   existing free plugins do not offer) or an existing one.
+1. **Option C**: integrations built into the core behind the
+   `Integration` trait, shaped as a future plugin protocol. No external
+   plugin processes for now.
+2. **#82 in 0.7, reduced**: a car-mode pack on today's buttons, values
+   shown as the button's subtitle. The real dashboard stays with #48.
+3. **ETS2 / ATS: our own SCS module** (MIT SDK headers, our code), with
+   the SDK's **input device**, so the trucks pack needs no keyboard
+   shortcut in the game any more. Downloaded and installed on demand in
+   the game's folder, removable.
+4. **#41 on Windows: ViGEmBus**, downloaded on demand like adb (version
+   and SHA-256 pinned, signature checked, an honest dialog saying the
+   project is archived). Checked on the Windows PC before any code.
+5. **Discord (#92): no shortcut at all.** Each user's own Discord
+   application (local RPC, voice scopes granted to the app's owner),
+   after a trial on Hugo's PC. If the trial fails, stop and report.
