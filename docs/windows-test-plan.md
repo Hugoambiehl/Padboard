@@ -3400,6 +3400,98 @@ These results decide the pin (version, SHA-256, expected signer), the
 dialog's wording (archived project, memory integrity if it matters) and
 whether #41 goes on with ViGEmBus.
 
+## 38. Before 0.7.0-rc.1, on site: the ETS2 / ATS game module in the real game (#93)
+
+Padboard's own SCS module (`padboard.dll`) goes into the game's
+`bin\win_x64\plugins`. It sends the truck's states (lights, engine,
+speed…) and takes the pack's commands through the SDK's input device:
+**no keyboard shortcut**. Nothing checked in a real game so far; on
+Linux the module is checked only by CI (Hugo does not play there).
+**On site**: Hugo at the PC with ETS2 (Steam) and the tablet; about
+45 min.
+
+**Builds** (a development version has no release to download the
+module from): the `windows` artifact of a *Release* workflow run
+(the run the prompt names: installer
+`Padboard_<version>_x64-setup.exe` and
+`padboard-scs-<version>-windows-x64.dll`, kept 7 days). Extract
+`padboard-desktop.exe` from the installer with 7-Zip into
+`C:\PadboardTest`, and put the DLL beside it. Note both SHA-256.
+
+**Test mode with real actions** (configuration in the test folder,
+never `%APPDATA%`): the trucks integration never starts in simulated
+test mode, so `PADBOARD_TEST_SYSTEM=1`. That mode drives adb: **ask
+Hugo to quit the installed Padboard first** (tray → *Quitter*), and to
+start it again at the end. The tablet's real app then connects to the
+test app over USB (port 47321, no pairing); `app.log` of the test folder
+is the log.
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-trucks"
+$env:PADBOARD_TEST_SYSTEM = '1'
+$env:PADBOARD_SCS_MODULE = 'C:\PadboardTest\padboard-scs-<version>-windows-x64.dll'
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+The game's log: `Documents\Euro Truck Simulator 2\game.log.txt`
+(the module's lines start with `[padboard]`).
+
+### 38.1 Install from the card
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Found | Connexions → card *Euro Truck Simulator 2 / American Truck Simulator* | ETS2 listed *via Steam* with its folder (`…\steamapps\common\Euro Truck Simulator 2`), *Module non installé*; ATS too if installed |
+| Install | *Installer le module* | *Module 0.7.0-dev installé* in teal; `bin\win_x64\plugins\padboard.dll` and `padboard-version.txt` there (a Steam folder is writable without administrator; *Padboard n'a pas le droit d'écrire…*: note it); *Lance le jeu : Padboard s'y connecte tout seul…* shown |
+| Antivirus | — | Note any Bitdefender alert on the DLL (unsigned) |
+| Pack | Profile menu → *Importer un pack…* → *Euro Truck Simulator 2 / American Truck Simulator* → import, *Afficher sur la tablette* | Pages *Conduite* and *Tableau de bord* on the tablet; every button **unavailable** (dimmed) while the game is closed |
+
+### 38.2 The game starts with the module
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Message | Start ETS2 from Steam | The game says a plugin uses advanced SDK features (wording and buttons: note them exactly, screenshot); accept |
+| Loaded | `game.log.txt` | `[padboard] 0.7.0-dev ready on port N`; no `[padboard]` error, at most `no channel …` warnings (note them). Copy every `[padboard]` line and the SDK lines around them |
+| Connected | Padboard's card | *Connecté à Euro Truck Simulator 2.* within ~2 s of the game being loaded; `app.log`: *connected to ETS2 / ATS* (game, module version, folder) |
+| Profile | Bring the game in front | The pack's profile comes on the tablet (linked to `eurotrucks2`) |
+| Controls | Game *Options → Contrôles* | A *Padboard* device may be listed; nothing to bind (note what is shown) |
+
+### 38.3 Truck states on the buttons (in a truck, in a job or free roam)
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Engine, parking brake | Start the engine **in the game** (keyboard), release the parking brake | *Moteur* and *Frein de parking* follow within ~0.2 s |
+| Lights | Game keys: lights, high beams, blinkers, hazards, beacon, wipers | Each button lights while on, off when off (blinkers: on for the whole blinking, not flickering) |
+| Cruise control | Set it in the game at 50+ km/h | *Régulateur* active |
+| Trailer | Hook / unhook a trailer | *Remorque* follows |
+| Dashboard | Drive; set a GPS destination | *Vitesse* in km/h (matches the game's speedometer ±1), *Limitation* (km/h, or « — » without a sign), *Carburant* in L, *Navigation* « 161 km · 1:32 » style (« — » without a route) |
+| Pause | Esc (menu) | States stay; nothing stuck |
+
+### 38.4 Commands without shortcut
+
+The pack has no hotkey: every button is an ETS2 / ATS action of the
+library (check one in the inspector). No key is bound for them in the
+game by Padboard.
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Toggles | Tablet: *Moteur*, *Frein de parking*, *Feux*, *Pleins phares*, *Clignotant gauche/droit*, *Warnings*, *Gyrophares*, *Essuie-glaces*, *Régulateur* (driving) | The game does it once per press (never twice), the button follows |
+| Held | Hold *Klaxon* 2 s, then *Klaxon pneumatique* | Sounds while held, stops at release; lifting the finger during a page swipe never leaves it sounding |
+| Others | *Remorque* (near a trailer), *Carte*, *Capture* | Hook / unhook, map opens / closes, screenshot taken (`Documents\Euro Truck Simulator 2\screenshot`) |
+| Window not in front | Alt+Tab to Padboard, press *Feux* | Note whether the game acts while not in front (keys would not) |
+| Game quits | Quit ETS2 | Within ~2 s: the card shows *Lance le jeu…* again, every button unavailable; a press is refused (note the tablet's message); `app.log`: *ETS2 / ATS connection ended* |
+
+### 38.5 Remove the module
+
+| Check | Do | Expect / note |
+|---|---|---|
+| In use | Game running: *Retirer le module* | Refused: *Le jeu est lancé : quitte-le, puis réessaie.*, the DLL still there |
+| Remove | Quit the game, *Retirer le module* | *Module non installé*; `padboard.dll`, `padboard-version.txt` gone; `plugins` gone if it held nothing else |
+| Game clean | Start ETS2 again | No SDK message, no `[padboard]` line; quit |
+
+Afterwards: quit the test app, delete `$env:TEMP\padboard-test-trucks`
+and `C:\PadboardTest` (with Hugo's OK), Hugo starts the installed
+Padboard again (it takes the tablet back).
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
