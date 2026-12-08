@@ -112,6 +112,9 @@ pub struct Telemetry {
     pub rblinker: bool,
     pub hazard: bool,
     pub low_beam: bool,
+    /// Parking lights (the first position of the game's light switch).
+    /// Absent from modules before 0.7.0-rc.1: off.
+    pub parking_lights: bool,
     pub high_beam: bool,
     pub beacon: bool,
     pub wipers: bool,

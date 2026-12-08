@@ -225,6 +225,10 @@ const CHANNELS: &[(&CStr, Field)] = &[
     (c"truck.rblinker", Field::Bool(|t| &mut t.rblinker)),
     (c"truck.hazard.warning", Field::Bool(|t| &mut t.hazard)),
     (c"truck.light.beam.low", Field::Bool(|t| &mut t.low_beam)),
+    (
+        c"truck.light.parking",
+        Field::Bool(|t| &mut t.parking_lights),
+    ),
     (c"truck.light.beam.high", Field::Bool(|t| &mut t.high_beam)),
     (c"truck.light.beacon", Field::Bool(|t| &mut t.beacon)),
     (c"truck.wipers", Field::Bool(|t| &mut t.wipers)),
@@ -451,7 +455,22 @@ fn device() -> &'static Device {
     })
 }
 
-unsafe extern "system" fn input_active(_active: u8, _ctx: *mut c_void) {}
+/// The game starts or stops reading Padboard's device. Logged: Windows
+/// test plan 38.4 saw presses lost while the game was not in front (not
+/// done later), as for the keyboard; this says whether the game tells.
+unsafe extern "system" fn input_active(active: u8, _ctx: *mut c_void) {
+    guarded((), || {
+        let guard = running();
+        if let Some(r) = guard.as_ref() {
+            let message = if active == 0 {
+                "the game stopped reading Padboard's controls"
+            } else {
+                "the game reads Padboard's controls"
+            };
+            game_log(r.log, ffi::LOG_MESSAGE, message);
+        }
+    });
+}
 
 unsafe extern "system" fn input_event(
     event: *mut InputEvent,
