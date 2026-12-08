@@ -141,7 +141,7 @@ struct TestState {
     integrations: std::collections::BTreeMap<String, TestIntegration>,
 }
 
-/// `"integrations": {"trucks": {"low_beam": true, "speed": "87 km/h"}}`
+/// `"integrations": {"trucks": {"lights": true, "speed": "87 km/h"}}`
 /// (true / false = on / off, a string = a text state), or
 /// `{"trucks": "unavailable"}`.
 #[derive(serde::Deserialize)]

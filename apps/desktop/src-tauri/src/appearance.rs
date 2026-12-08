@@ -354,7 +354,7 @@ mod tests {
         assert!(button(&look(&state), "lights").unavailable, "game closed");
 
         let states = [
-            ("low_beam".to_owned(), StateValue::On(true)),
+            ("lights".to_owned(), StateValue::On(true)),
             ("speed".to_owned(), StateValue::Text("87 km/h".into())),
         ];
         state.integrations.insert(
