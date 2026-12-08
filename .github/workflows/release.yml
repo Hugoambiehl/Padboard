@@ -231,13 +231,15 @@ jobs:
             exit 1
           fi
 
-      # Built on 22.04 like the .deb: the oldest glibc the module needs.
+      # Built in Valve's soldier SDK, the container the games run in (the
+      # 22.04 runner's glibc is newer than the container's); the script
+      # fails if the module needs a newer glibc than 2.31.
       - name: Game module for ETS2 / ATS
         env:
           VERSION: ${{ needs.notices.outputs.version }}
         run: |
-          cargo build --release -p padboard-scs-plugin
-          cp target/release/libpadboard_scs.so \
+          scripts/scs-module-linux.sh
+          cp target/soldier/release/libpadboard_scs.so \
             "target/release/bundle/deb/padboard-scs-$VERSION-linux-x64.so"
 
       - uses: actions/upload-artifact@v7

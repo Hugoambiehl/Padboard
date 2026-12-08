@@ -97,6 +97,21 @@ jobs:
       - name: cargo test
         run: cargo test --workspace --locked
 
+  scs-module:
+    name: ETS2 / ATS module (Steam Runtime glibc)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      # Built and tested in Valve's soldier SDK (the container ETS2 / ATS
+      # run in), then the glibc symbol versions it needs are checked.
+      - name: Build, test and check glibc versions
+        run: scripts/scs-module-linux.sh --test
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-24.04
