@@ -325,3 +325,45 @@ pub struct GamepadAction {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hold: bool,
 }
+
+/// Longest integration or action id (`[a-z0-9_]`, e.g. `trucks`, `horn`).
+pub const MAX_INTEGRATION_ID: usize = 64;
+
+/// An action of an integration built into the desktop app (#40: Discord,
+/// ETS2 / ATS…), run by the desktop app. The integration declares its
+/// actions; this only names one.
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntegrationAction {
+    /// The integration's id (`trucks`).
+    pub integration: String,
+    /// The action's id within it (`horn`).
+    pub action: String,
+    /// Hold mode, for the actions the integration says can be held:
+    /// down while the tablet's button is pressed. Written only when on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hold: bool,
+}
+
+impl IntegrationAction {
+    pub(crate) fn check(&self, draft: bool) -> Result<(), crate::ActionError> {
+        let valid = |id: &str| {
+            id.len() <= MAX_INTEGRATION_ID
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        };
+        if !valid(&self.integration) || !valid(&self.action) {
+            return Err(crate::ActionError::Invalid(
+                "integration and action ids are lowercase letters, digits and _".into(),
+            ));
+        }
+        if !draft && (self.integration.is_empty() || self.action.is_empty()) {
+            return Err(crate::ActionError::Invalid(
+                "no integration action chosen".into(),
+            ));
+        }
+        Ok(())
+    }
+}

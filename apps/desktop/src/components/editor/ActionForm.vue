@@ -15,6 +15,7 @@ import { useObs } from "../../composables/useObs";
 import { useLibrary } from "../../composables/useLibrary";
 import { screenNote } from "../../editor/screenSupport";
 import { defaultAction, ACTION_KINDS, type ActionKind } from "../../editor/actionDefaults";
+import { integrationsOf } from "../../editor/integrations";
 import { appIcon, appSuggestion } from "../../editor/appSuggestion";
 import type { InstalledApp } from "../../commands";
 import type { Action, MultiStep } from "../../generated/types";
@@ -62,6 +63,19 @@ const kinds = computed(() =>
       (k !== "gamepad" || gamepad.value),
   ),
 );
+/** Integrations (#40) and their actions, from the library. */
+const integrations = computed(() => integrationsOf(presets.value));
+const integrationActions = computed(() =>
+  props.action.type === "integration"
+    ? (integrations.value.find(
+        (i) => i.id === (props.action.params as { integration: string }).integration,
+      )?.actions ?? [])
+    : [],
+);
+function setIntegration(id: string) {
+  const first = integrations.value.find((i) => i.id === id)?.actions[0] ?? "";
+  change({ type: "integration", params: { integration: id, action: first } });
+}
 const padButtons = [
   "a",
   "b",
@@ -227,6 +241,49 @@ function delay(event: Event): number {
         </option>
       </select>
     </label>
+
+    <template v-else-if="action.type === 'integration'">
+      <label class="flex flex-col gap-1.5 text-xs text-muted">
+        {{ t("actions.form.integration") }}
+        <select
+          class="control"
+          :value="action.params.integration"
+          data-field="integration"
+          @change="setIntegration(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-if="!action.params.integration" value="" disabled>
+            {{ t("actions.form.choose") }}
+          </option>
+          <option v-for="i in integrations" :key="i.id" :value="i.id">
+            {{ t(`library.integrations.${i.id}`) }}
+          </option>
+        </select>
+      </label>
+      <label v-if="action.params.integration" class="flex flex-col gap-1.5 text-xs text-muted">
+        {{ t("actions.form.integrationAction") }}
+        <select
+          class="control"
+          :value="action.params.action"
+          data-field="integrationAction"
+          @change="
+            change({
+              type: 'integration',
+              params: {
+                integration: action.params.integration,
+                action: ($event.target as HTMLSelectElement).value,
+              },
+            })
+          "
+        >
+          <option v-for="a in integrationActions" :key="a" :value="a">
+            {{ t(`library.presets.${action.params.integration}.${a}.label`) }}
+          </option>
+        </select>
+      </label>
+      <p v-if="action.params.integration" class="text-sm text-muted-2">
+        {{ t(`library.integrationHints.${action.params.integration}`) }}
+      </p>
+    </template>
 
     <template v-else-if="action.type === 'gamepad'">
       <label class="flex flex-col gap-1.5 text-xs text-muted">

@@ -62,6 +62,8 @@ export type Action =
 	| { type: "command", params: CommandAction }
 	/** Press a button of the virtual game controller (#41). */
 	| { type: "gamepad", params: GamepadAction }
+	/** An action of an integration (#40), run by the desktop app. */
+	| { type: "integration", params: IntegrationAction }
 	/**
 	 * Show the PC on the tablet that pressed it (second screen, #20). Run
 	 * by the desktop app; never a step of a multi action.
@@ -445,6 +447,23 @@ export interface HttpAction {
 	timeoutMs?: number;
 }
 
+/**
+ * An action of an integration built into the desktop app (#40: Discord,
+ * ETS2 / ATS…), run by the desktop app. The integration declares its
+ * actions; this only names one.
+ */
+export interface IntegrationAction {
+	/** The integration's id (`trucks`). */
+	integration: string;
+	/** The action's id within it (`horn`). */
+	action: string;
+	/**
+	 * Hold mode, for the actions the integration says can be held:
+	 * down while the tablet's button is pressed. Written only when on.
+	 */
+	hold?: boolean;
+}
+
 export enum KioskExitOrigin {
 	/** The hidden gesture on the tablet (corner held, then confirmed). */
 	Gesture = "gesture",
@@ -636,6 +655,11 @@ export enum PresetGroup {
 	Obs = "obs",
 	/** The virtual game controller (#41), Linux only for now. */
 	Gamepad = "gamepad",
+	/**
+	 * An integration's actions (#40): one library group per integration,
+	 * named by [`Preset::integration`].
+	 */
+	Integration = "integration",
 }
 
 /**
@@ -677,6 +701,21 @@ export interface Preset {
 	 * out with the reason when it cannot), and whether it is a mirror.
 	 */
 	screen?: ScreenSupport;
+	/**
+	 * The integration of an [`PresetGroup::Integration`] entry (its
+	 * library group). Labels: `integrations.<integration>.actions.<action>`.
+	 */
+	integration?: string;
+	/**
+	 * An integration action that can be held (the inspector offers hold
+	 * mode).
+	 */
+	holdable?: boolean;
+	/**
+	 * An integration action with an on / off state (the inspector offers
+	 * the active look).
+	 */
+	stateful?: boolean;
 }
 
 /**

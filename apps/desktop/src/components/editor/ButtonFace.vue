@@ -12,11 +12,13 @@ const colors = computed(() => categoryColors[props.button.color]);
 const initial = computed(() => props.button.label.trim().charAt(0).toUpperCase());
 const { t } = useI18n();
 /** Hold mode, long press, double tap (#36): small marks after the label. */
-const held = computed(
-  () =>
-    (props.button.action.type === "hotkey" || props.button.action.type === "gamepad") &&
-    !!props.button.action.params.hold,
-);
+const held = computed(() => {
+  const action = props.button.action;
+  return (
+    (action.type === "hotkey" || action.type === "gamepad" || action.type === "integration") &&
+    !!action.params.hold
+  );
+});
 </script>
 
 <template>

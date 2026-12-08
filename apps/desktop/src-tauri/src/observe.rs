@@ -137,6 +137,25 @@ struct TestState {
     audio: Option<TestAudio>,
     media_playing: Option<bool>,
     obs: Option<TestObs>,
+    #[serde(default)]
+    integrations: std::collections::BTreeMap<String, TestIntegration>,
+}
+
+/// `"integrations": {"trucks": {"low_beam": true, "speed": "87 km/h"}}`
+/// (true / false = on / off, a string = a text state), or
+/// `{"trucks": "unavailable"}`.
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum TestIntegration {
+    Known(std::collections::BTreeMap<String, TestValue>),
+    Missing(Unavailable),
+}
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum TestValue {
+    On(bool),
+    Text(String),
 }
 
 /// `"obs": {"scene": "Jeu", "recording": true, "streaming": false, "mutedInputs": ["Mic/Aux"]}`
@@ -179,7 +198,31 @@ enum Unavailable {
 
 impl TestState {
     fn into_state(self) -> SystemState {
+        use crate::integrations::StateValue;
+        let integrations = self
+            .integrations
+            .into_iter()
+            .map(|(id, test)| {
+                let observed = match test {
+                    TestIntegration::Missing(Unavailable::Unavailable) => Observed::Unavailable,
+                    TestIntegration::Known(values) => Observed::Known(
+                        values
+                            .into_iter()
+                            .map(|(k, v)| {
+                                let value = match v {
+                                    TestValue::On(on) => StateValue::On(on),
+                                    TestValue::Text(text) => StateValue::Text(text),
+                                };
+                                (k, value)
+                            })
+                            .collect(),
+                    ),
+                };
+                (id, observed)
+            })
+            .collect();
         SystemState {
+            integrations,
             audio: match self.audio {
                 None => Observed::Unknown,
                 Some(TestAudio::Missing(Unavailable::Unavailable)) => Observed::Unavailable,

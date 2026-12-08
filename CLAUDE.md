@@ -265,6 +265,16 @@ add/adjust round-trip serialization tests.
   #82 in 0.7 is reduced (a pack, values in subtitles); the dashboard
   waits for #48. #41 on Windows: ViGEmBus on demand like adb (pinned,
   signature checked, the dialog says it is archived).
+  Code: `integrations/` (`Declaration` / `ActionDecl` static, `ALL`;
+  `Integration` trait: `perform` async, `hold` non-blocking;
+  `StatePublisher` into `SystemState.integrations`; `Routed` sends held
+  integration actions from `Holds` to them). `Action::Integration`
+  (`integration`, `action`, `hold`); a newer version's action is
+  unavailable, never refused at load. Library: one group per
+  integration (presets `<id>.<action>`, texts
+  `library.presets.<id>.<action>`). Simulated test mode records them
+  (`integration`, `integrationDown/Up`), states from `state.json`
+  `integrations`; e2e: `e2e/integrations`.
 - Discord: through its local RPC API with each user's own Discord
   application, **never** keyboard shortcuts (decided by Hugo, #92); the
   `discord` shortcut pack stays only until that replaces it.

@@ -22,6 +22,9 @@ pub enum PresetGroup {
     Obs,
     /// The virtual game controller (#41), Linux only for now.
     Gamepad,
+    /// An integration's actions (#40): one library group per integration,
+    /// named by [`Preset::integration`].
+    Integration,
 }
 
 /// Why this PC cannot show a second screen (the library shows the action
@@ -90,6 +93,18 @@ pub struct Preset {
     /// out with the reason when it cannot), and whether it is a mirror.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub screen: Option<ScreenSupport>,
+    /// The integration of an [`PresetGroup::Integration`] entry (its
+    /// library group). Labels: `integrations.<integration>.actions.<action>`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub integration: Option<String>,
+    /// An integration action that can be held (the inspector offers hold
+    /// mode).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub holdable: Option<bool>,
+    /// An integration action with an on / off state (the inspector offers
+    /// the active look).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stateful: Option<bool>,
 }
 
 fn preset(id: &str, group: PresetGroup, color: Category, icon: &str, keys: &[Key]) -> Preset {
@@ -110,6 +125,9 @@ fn with_action(
         icon: icon.to_owned(),
         action,
         screen: None,
+        integration: None,
+        holdable: None,
+        stateful: None,
     }
 }
 
@@ -370,6 +388,28 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             ObsCommand::SourceVisibility,
         ),
     ]);
+    // Every integration this version knows (#40): its own setup says
+    // whether it runs here.
+    for decl in crate::integrations::ALL {
+        for a in decl.actions {
+            list.push(Preset {
+                integration: Some(decl.id.to_owned()),
+                holdable: a.holdable.then_some(true),
+                stateful: a.state.is_some().then_some(true),
+                ..with_action(
+                    &format!("{}.{}", decl.id, a.id),
+                    PresetGroup::Integration,
+                    a.color,
+                    a.icon,
+                    Action::Integration(padboard_actions::IntegrationAction {
+                        integration: decl.id.to_owned(),
+                        action: a.id.to_owned(),
+                        hold: false,
+                    }),
+                )
+            });
+        }
+    }
     list
 }
 

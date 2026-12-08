@@ -8,6 +8,8 @@ import { useEditor } from "../../composables/useEditor";
 import { testButton } from "../../commands";
 import { isSystemAction } from "../../editor/actionText";
 import { defaultAction } from "../../editor/actionDefaults";
+import { integrationPreset } from "../../editor/integrations";
+import { useLibrary } from "../../composables/useLibrary";
 import { SecondaryGesture, type Action, type ButtonConfig } from "../../generated/types";
 
 // How a button reacts besides a tap (#36): a hotkey held while the finger
@@ -21,12 +23,17 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { edit, checkpoint } = useEditor();
 
-/** A hotkey or a game controller button (#41): both can be held. */
-const holdable = computed(() =>
-  props.button.action.type === "hotkey" || props.button.action.type === "gamepad"
-    ? props.button.action
-    : null,
-);
+const { presets } = useLibrary();
+/** A hotkey, a game controller button (#41), or an integration action
+ *  that says it can be held (#40). */
+const holdable = computed(() => {
+  const action = props.button.action;
+  if (action.type === "hotkey" || action.type === "gamepad") return action;
+  if (action.type === "integration" && integrationPreset(presets.value, action)?.holdable) {
+    return action;
+  }
+  return null;
+});
 const held = computed(() => !!holdable.value?.params.hold);
 const hasSecond = computed(() => !!props.button.longPress || !!props.button.doubleTap);
 
@@ -35,13 +42,7 @@ function setHold(on: boolean) {
   if (!action) return;
   // `hold` is left out when off (never `false` in the file).
   const hold = on || undefined;
-  emit(
-    "action",
-    action.type === "hotkey"
-      ? { type: "hotkey", params: { keys: action.params.keys, hold } }
-      : { type: "gamepad", params: { button: action.params.button, hold } },
-    true,
-  );
+  emit("action", { ...action, params: { ...action.params, hold } } as Action, true);
 }
 
 const gestures = [
@@ -108,12 +109,12 @@ function testable(action: Action) {
         @change="setHold(($event.target as HTMLInputElement).checked)"
       />
       <span class="flex flex-col gap-1">
-        {{ t(holdable?.type === "gamepad" ? "gestures.holdPad" : "gestures.hold") }}
+        {{ t(holdable?.type === "hotkey" ? "gestures.hold" : "gestures.holdPad") }}
         <span class="text-xs leading-relaxed text-muted">
           {{
             hasSecond
               ? t("gestures.holdExcluded")
-              : t(holdable?.type === "gamepad" ? "gestures.holdPadHint" : "gestures.holdHint")
+              : t(holdable?.type === "hotkey" ? "gestures.holdHint" : "gestures.holdPadHint")
           }}
         </span>
       </span>

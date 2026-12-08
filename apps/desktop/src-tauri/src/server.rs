@@ -126,6 +126,9 @@ pub struct ServerContext {
     pub tablet_settings: watch::Sender<TabletSettingsPayload>,
     /// Set once created (creating it may take a moment, see `lib.rs`).
     pub executor: OnceLock<Arc<dyn ActionExecutor>>,
+    /// The integrations running (#40); none in simulated test mode, where
+    /// their actions are recorded by the executor.
+    pub integrations: Arc<crate::integrations::Integrations>,
     pub auth: Arc<Auth>,
     pub events: UnboundedSender<ServerEvent>,
     pub limits: Limits,
@@ -1931,6 +1934,18 @@ async fn perform_step(
                 http_status: None,
             }
         }
+        Action::Integration(action) => {
+            if let Err(e) = crate::integrations::checked(&action) {
+                return ActionOutcome::from_error(&e);
+            }
+            if ctx.simulated {
+                return execute(ctx, Action::Integration(action)).await;
+            }
+            match ctx.integrations.perform(&action).await {
+                Ok(()) => ActionOutcome::Ok,
+                Err(e) => ActionOutcome::from_error(&e),
+            }
+        }
         Action::Obs(obs) => {
             if let Err(e) = Action::Obs(obs.clone()).validate() {
                 return ActionOutcome::from_error(&e);
@@ -2221,6 +2236,7 @@ mod tests {
             state: watch::channel(SystemState::default()).0,
             tablet_settings: watch::channel(crate::preferences::Screensaver::default().payload()).0,
             executor: OnceLock::from(executor as Arc<dyn ActionExecutor>),
+            integrations: Arc::default(),
             auth: Arc::new(Auth::new(None, Box::new(|_| {}))),
             events,
             limits: Limits {
