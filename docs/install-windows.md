@@ -295,13 +295,17 @@ after **one administrator prompt**, without any other window.
   Padboard quits (even if it crashes).
 - **Already installed by another program** (Sunshine, DS4Windows…):
   Padboard uses it as it is, and never removes it.
+- The card follows the PC: a driver installed or removed by another
+  program shows within a few seconds while *Connexions* is open.
 - Remove it with *Retirer le pilote de manette* (one administrator
   prompt), offered only if Padboard installed it. If Windows still holds
   the driver, it finishes removing it at the **next restart**: the card
-  says so, and installing it again waits for that restart.
-- Uninstalling Padboard leaves the driver: remove it from the card
-  first, or later in *Settings* → *Apps* → *Installed apps* → *ViGEm Bus
-  Driver*.
+  says so, *Bouton de manette* is greyed out and refused until then
+  (« redémarre le PC pour finir le retrait »), and installing it again
+  waits for that restart.
+- Uninstalling Padboard offers to remove it too, only if Padboard
+  installed it (see [Uninstall](#uninstall)); otherwise *Settings* →
+  *Apps* → *Installed apps* → *ViGEm Bus Driver*.
 
 ## Good to know
 
@@ -323,8 +327,10 @@ application data* to remove your configuration too
 (`%APPDATA%\io.github.hugoambiehl.padboard\`); otherwise it stays for a
 later install. Turn *Startup* off first if you enabled it. If Padboard
 installed the virtual screen, the uninstaller offers *Retirer aussi
-l'écran virtuel* (checked by default, one administrator prompt); an
-update never removes it.
+l'écran virtuel* (checked by default, one administrator prompt); if
+Padboard installed the game controller driver, *Retirer aussi le pilote
+de manette (ViGEmBus)* likewise (never one another program installed).
+An update never removes either.
 
 After uninstalling, Windows may keep a `Padboard` value under
 `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`.
