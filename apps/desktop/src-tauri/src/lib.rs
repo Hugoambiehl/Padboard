@@ -19,6 +19,7 @@ mod gestures;
 mod help;
 mod http_action;
 mod identity;
+mod integrations;
 mod locale;
 mod netif;
 mod obs;
@@ -1548,6 +1549,7 @@ pub fn run() {
                 state: state_tx,
                 tablet_settings: tokio::sync::watch::channel(preferences.screensaver.payload()).0,
                 executor: OnceLock::new(),
+                integrations: Arc::default(),
                 auth: Arc::clone(&auth),
                 events: events_tx.clone(),
                 limits: Limits::default(),
@@ -1643,6 +1645,7 @@ pub fn run() {
                 .as_ref()
                 .filter(|mode| !mode.system())
                 .map(TestMode::executor);
+            let simulated = recorder.is_some();
             tauri::async_runtime::spawn(async move {
                 let create = move || match recorder {
                     Some(recorder) => {
@@ -1652,7 +1655,16 @@ pub fn run() {
                 };
                 match tokio::task::spawn_blocking(create).await {
                     Ok(executor) => {
-                        let _ = executor_ctx.executor.set(Arc::from(executor));
+                        let executor: Arc<dyn padboard_actions::ActionExecutor> = if simulated {
+                            Arc::from(executor) // records held integration actions too
+                        } else {
+                            // Held integration actions go to the integrations.
+                            Arc::new(integrations::Routed {
+                                inner: Arc::from(executor),
+                                integrations: Arc::clone(&executor_ctx.integrations),
+                            })
+                        };
+                        let _ = executor_ctx.executor.set(executor);
                     }
                     Err(e) => tracing::error!("cannot create the action executor: {e}"),
                 }

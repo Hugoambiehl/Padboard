@@ -210,6 +210,17 @@ fn validate_button(button: &ButtonConfig) -> Result<(), ConfigError> {
         .action
         .validate_draft()
         .map_err(|e| invalid(e.to_string()))?;
+    // An integration action is held only if it can be (an action this
+    // version does not know is kept as it is).
+    if let Action::Integration(i) = &button.action
+        && i.hold
+        && crate::integrations::checked(i).is_ok_and(|decl| !decl.holdable)
+    {
+        return Err(invalid(format!(
+            "{}.{} cannot be held",
+            i.integration, i.action
+        )));
+    }
     // Second actions (#36): never with a hold (its release is taken), never
     // the second screen (its own button) nor a hold themselves.
     for (name, second) in [

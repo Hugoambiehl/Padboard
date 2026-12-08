@@ -27,6 +27,7 @@ export const ACTION_KINDS = [
   "command",
   "secondScreen",
   "gamepad",
+  "integration",
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
@@ -58,6 +59,8 @@ export function defaultAction(kind: ActionKind): Action {
       return { type: "command", params: { program: "" } };
     case "gamepad":
       return { type: "gamepad", params: { button: "a" as GamepadButton } };
+    case "integration":
+      return { type: "integration", params: { integration: "", action: "" } };
   }
 }
 

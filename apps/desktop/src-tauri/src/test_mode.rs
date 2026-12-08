@@ -193,6 +193,39 @@ impl ActionExecutor for RecordingExecutor {
     fn pad_up(&self, button: padboard_actions::GamepadButton) -> Result<(), ActionError> {
         self.record_pad("padUp", button)
     }
+
+    /// Recorded as `{"type": "integrationDown", "params": {"integration":
+    /// "trucks", "action": "horn"}}`.
+    fn integration_hold(
+        &self,
+        input: &padboard_actions::HeldInput,
+        down: bool,
+    ) -> Result<(), ActionError> {
+        let padboard_actions::HeldInput::Integration {
+            integration,
+            action,
+        } = input
+        else {
+            return Err(ActionError::Invalid("not an integration action".into()));
+        };
+        let kind = if down {
+            "integrationDown"
+        } else {
+            "integrationUp"
+        };
+        let path = self.file.lock().unwrap_or_else(PoisonError::into_inner);
+        tracing::info!(
+            kind,
+            integration,
+            action,
+            "test mode: integration hold recorded"
+        );
+        let entry = serde_json::json!({
+            "type": kind,
+            "params": { "integration": integration, "action": action },
+        });
+        Self::append(&path, &entry).map_err(|e| ActionError::Failed(format!("cannot record: {e}")))
+    }
 }
 
 impl RecordingExecutor {

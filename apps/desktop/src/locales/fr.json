@@ -523,6 +523,88 @@
       "gamepad": {
         "label": "Bouton de manette",
         "desc": "Appuie sur un bouton d’une manette virtuelle"
+      },
+      "trucks": {
+        "lblinker": {
+          "label": "Clignotant gauche",
+          "desc": "Allumé tant que le clignotant clignote"
+        },
+        "flasher4way": {
+          "label": "Warnings",
+          "desc": "Feux de détresse"
+        },
+        "rblinker": {
+          "label": "Clignotant droit",
+          "desc": "Allumé tant que le clignotant clignote"
+        },
+        "light": {
+          "label": "Phares",
+          "desc": "Change de feux (position, croisement, éteints)"
+        },
+        "hblight": {
+          "label": "Pleins phares",
+          "desc": "Allume ou éteint les feux de route"
+        },
+        "lighthorn": {
+          "label": "Appel de phares",
+          "desc": "Tant que le doigt est posé, si maintenu"
+        },
+        "horn": {
+          "label": "Klaxon",
+          "desc": "Tant que le doigt est posé, si maintenu"
+        },
+        "airhorn": {
+          "label": "Avertisseur pneumatique",
+          "desc": "Tant que le doigt est posé, si maintenu"
+        },
+        "wipers": {
+          "label": "Essuie-glaces",
+          "desc": "Change de vitesse d’essuie-glaces"
+        },
+        "beacon": {
+          "label": "Gyrophares",
+          "desc": "Allume ou éteint les gyrophares"
+        },
+        "cruiectrl": {
+          "label": "Régulateur de vitesse",
+          "desc": "Active ou coupe le régulateur"
+        },
+        "engine": {
+          "label": "Moteur",
+          "desc": "Démarre ou coupe le moteur"
+        },
+        "parkingbrake": {
+          "label": "Frein de parking",
+          "desc": "Serre ou desserre le frein de parking"
+        },
+        "attach": {
+          "label": "Remorque",
+          "desc": "Attelle ou dételle la remorque"
+        },
+        "navmap": {
+          "label": "Carte",
+          "desc": "Ouvre la carte du GPS"
+        },
+        "screenshot": {
+          "label": "Capture d’écran",
+          "desc": "Capture d’écran du jeu"
+        },
+        "speed": {
+          "label": "Vitesse",
+          "desc": "Affiche la vitesse du camion"
+        },
+        "speed_limit": {
+          "label": "Limitation",
+          "desc": "Affiche la limitation de vitesse"
+        },
+        "fuel": {
+          "label": "Carburant",
+          "desc": "Affiche le carburant restant"
+        },
+        "navigation": {
+          "label": "Destination",
+          "desc": "Affiche la distance et le temps restants"
+        }
       }
     },
     "screen": {
@@ -530,6 +612,12 @@
       "noScreenSharing": "Indisponible sur ce PC : ce bureau ne sait pas partager son écran (pas de portail de partage d’écran). GNOME le permet.",
       "mediaFeaturePack": "Indisponible sur ce PC : installe le Media Feature Pack de Windows (Paramètres → Applications → Fonctionnalités facultatives), puis relance Padboard.",
       "mirror": "Miroir : la tablette montre un écran existant du PC, car ce PC ne sait pas encore en ajouter un."
+    },
+    "integrations": {
+      "trucks": "Euro Truck Simulator 2 / ATS"
+    },
+    "integrationHints": {
+      "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion."
     }
   },
   "inspector": {
@@ -641,7 +729,8 @@
       "unsupported": "Non prise en charge",
       "http": "Requête HTTP",
       "command": "Commande",
-      "gamepad": "Bouton de manette"
+      "gamepad": "Bouton de manette",
+      "integration": "Intégration (jeu, application)"
     },
     "badges": {
       "open": "Ouvrir"
@@ -782,7 +871,9 @@
         "rightStick": "Clic du stick droit"
       },
       "gamepadHint": "Padboard ajoute une manette virtuelle au PC (vue comme une manette Xbox 360) à la première utilisation. Pour un jeu qui n’écoute pas le clavier : associe ce bouton dans les commandes du jeu.",
-      "gamepadWindows": "La manette virtuelle n’existe pas encore sous Windows : ce bouton ne fait rien sur ce PC."
+      "gamepadWindows": "La manette virtuelle n’existe pas encore sous Windows : ce bouton ne fait rien sur ce PC.",
+      "integration": "Intégration",
+      "integrationAction": "Action"
     }
   },
   "folders": {

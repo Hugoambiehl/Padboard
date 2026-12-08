@@ -36,6 +36,9 @@ pub struct SystemState {
     pub media_playing: Observed<bool>,
     /// OBS, when connected (`obs.rs`); unavailable while OBS is closed.
     pub obs: Observed<crate::obs::ObsState>,
+    /// Each integration's states (#40), by integration id; absent =
+    /// not observed.
+    pub integrations: std::collections::BTreeMap<String, Observed<crate::integrations::States>>,
 }
 
 impl SystemState {
@@ -171,6 +174,7 @@ fn apply(button: &mut ButtonView, action: &Action, state: &SystemState) {
                 _ => {}
             },
         },
+        (Action::Integration(i), _) => integration(button, i, state),
         (Action::Media(m), _)
             if m.command == MediaCommand::PlayPause
                 && state.media_playing == Observed::Known(true)
@@ -179,6 +183,38 @@ fn apply(button: &mut ButtonView, action: &Action, state: &SystemState) {
             button.icon = icon(icons::PAUSE);
         }
         _ => {}
+    }
+}
+
+/// An integration's button: active while its on / off state is on, its
+/// text state as the subtitle; unavailable while the app or game is away,
+/// or when this version does not know the action.
+fn integration(
+    button: &mut ButtonView,
+    action: &padboard_actions::IntegrationAction,
+    state: &SystemState,
+) {
+    use crate::integrations::{StateValue, checked};
+    let Ok(decl) = checked(action) else {
+        button.unavailable = true;
+        return;
+    };
+    match state.integrations.get(&action.integration) {
+        None | Some(Observed::Unknown) => {}
+        Some(Observed::Unavailable) => button.unavailable = true,
+        Some(Observed::Known(states)) => {
+            if let Some(id) = decl.state
+                && states.get(id) == Some(&StateValue::On(true))
+            {
+                button.active = true;
+            }
+            if let Some(id) = decl.value
+                && button.subtitle.is_none()
+                && let Some(StateValue::Text(text)) = states.get(id)
+            {
+                button.subtitle = Some(text.clone());
+            }
+        }
     }
 }
 
@@ -279,6 +315,56 @@ mod tests {
 
     fn button<'a>(layout: &'a Layout, id: &str) -> &'a ButtonView {
         all(layout).find(|b| b.id == id).unwrap()
+    }
+
+    #[test]
+    fn integration_buttons_follow_their_states() {
+        use crate::integrations::StateValue;
+        let (mut layout, mut actions) = demo();
+        let mut add = |id: &str, action: &str| {
+            let mut b = layout.pages[0].buttons[0].clone();
+            b.id = id.into();
+            b.subtitle = None;
+            layout.pages[0].buttons.push(b);
+            actions.insert(
+                id.into(),
+                Action::Integration(padboard_actions::IntegrationAction {
+                    integration: "trucks".into(),
+                    action: action.into(),
+                    hold: false,
+                }),
+            );
+        };
+        add("lights", "light");
+        add("speed", "speed");
+        add("future", "teleport");
+        let mut state = SystemState::default();
+        let look = |state: &SystemState| resolve(&layout, &actions, &HashMap::new(), state);
+
+        let resting = look(&state);
+        assert!(!button(&resting, "lights").active && !button(&resting, "lights").unavailable);
+        assert!(
+            button(&resting, "future").unavailable,
+            "a newer version's action"
+        );
+
+        state
+            .integrations
+            .insert("trucks".into(), Observed::Unavailable);
+        assert!(button(&look(&state), "lights").unavailable, "game closed");
+
+        let states = [
+            ("low_beam".to_owned(), StateValue::On(true)),
+            ("speed".to_owned(), StateValue::Text("87 km/h".into())),
+        ];
+        state.integrations.insert(
+            "trucks".into(),
+            Observed::Known(states.into_iter().collect()),
+        );
+        let on = look(&state);
+        assert!(button(&on, "lights").active);
+        assert_eq!(button(&on, "speed").subtitle.as_deref(), Some("87 km/h"));
+        assert!(!button(&on, "speed").active);
     }
 
     #[test]

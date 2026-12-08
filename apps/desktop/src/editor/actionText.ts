@@ -13,5 +13,6 @@ export function isSystemAction(action: Action): boolean {
     "http",
     "command",
     "gamepad",
+    "integration",
   ].includes(action.type);
 }

@@ -35,19 +35,25 @@ onMounted(async () => {
 const label = (p: Preset) => t(`library.presets.${p.id}.label`);
 const description = (p: Preset) => t(`library.presets.${p.id}.desc`);
 
+/** One group per kind, and one per integration (#40). */
 const groups = computed(() => {
   const q = query.value.trim().toLowerCase();
+  const matches = (p: Preset) =>
+    !q || label(p).toLowerCase().includes(q) || description(p).toLowerCase().includes(q);
   const order = ["system", "media", "navigation", "obs", "gamepad"] as PresetGroup[];
-  return order
-    .map((group) => ({
-      group,
-      items: presets.value.filter(
-        (p) =>
-          p.group === group &&
-          (!q || label(p).toLowerCase().includes(q) || description(p).toLowerCase().includes(q)),
-      ),
-    }))
-    .filter((g) => g.items.length > 0);
+  const kinds = order.map((group) => ({
+    key: group as string,
+    title: t(`library.groups.${group}`),
+    items: presets.value.filter((p) => p.group === group && matches(p)),
+  }));
+  const integrations = [
+    ...new Set(presets.value.flatMap((p) => (p.integration ? [p.integration] : []))),
+  ].map((id) => ({
+    key: `integration-${id}`,
+    title: t(`library.integrations.${id}`),
+    items: presets.value.filter((p) => p.integration === id && matches(p)),
+  }));
+  return [...kinds, ...integrations].filter((g) => g.items.length > 0);
 });
 
 /** Click (or Enter): into the selected empty cell, else the first free one. */
@@ -92,9 +98,9 @@ function pointerdown(event: PointerEvent, preset: Preset) {
       />
     </label>
     <div class="flex flex-col gap-4">
-      <div v-for="g in groups" :key="g.group" class="flex flex-col gap-1">
+      <div v-for="g in groups" :key="g.key" class="flex flex-col gap-1" :data-group="g.key">
         <span class="px-1.5 pb-1 text-[11px] font-semibold tracking-[.08em] text-muted uppercase">
-          {{ t(`library.groups.${g.group}`) }}
+          {{ g.title }}
         </span>
         <button
           v-for="p in g.items"

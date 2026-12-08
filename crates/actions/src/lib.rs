@@ -71,6 +71,8 @@ pub enum Action {
     Command(CommandAction),
     /// Press a button of the virtual game controller (#41).
     Gamepad(GamepadAction),
+    /// An action of an integration (#40), run by the desktop app.
+    Integration(IntegrationAction),
     /// Show the PC on the tablet that pressed it (second screen, #20). Run
     /// by the desktop app; never a step of a multi action.
     SecondScreen,
@@ -96,6 +98,7 @@ impl Action {
             Self::Http(_) => "http",
             Self::Command(_) => "command",
             Self::Gamepad(_) => "gamepad",
+            Self::Integration(_) => "integration",
             Self::SecondScreen => "secondScreen",
             Self::Unsupported(_) => "unsupported",
         }
@@ -109,6 +112,7 @@ impl Action {
             self,
             Self::Hotkey(Hotkey { hold: true, .. })
                 | Self::Gamepad(GamepadAction { hold: true, .. })
+                | Self::Integration(IntegrationAction { hold: true, .. })
         )
     }
 
@@ -118,6 +122,10 @@ impl Action {
         match self {
             Self::Hotkey(h) if h.hold => Some(h.keys.iter().copied().map(HeldInput::Key).collect()),
             Self::Gamepad(g) if g.hold => Some(vec![HeldInput::Pad(g.button)]),
+            Self::Integration(i) if i.hold => Some(vec![HeldInput::Integration {
+                integration: i.integration.clone(),
+                action: i.action.clone(),
+            }]),
             _ => None,
         }
     }
@@ -247,6 +255,7 @@ impl Action {
                 }
             }
             Self::Http(h) => check_http(h, draft),
+            Self::Integration(i) => i.check(draft),
             Self::Command(c) => check_command(c, draft),
             // Kept in the configuration (a draft), refused when pressed.
             Self::Unsupported(_) if draft => Ok(()),
@@ -421,10 +430,11 @@ pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
     ///
     /// # Errors
     /// See [`ActionError`].
-    fn input_down(&self, input: HeldInput) -> Result<(), ActionError> {
+    fn input_down(&self, input: &HeldInput) -> Result<(), ActionError> {
         match input {
-            HeldInput::Key(key) => self.key_down(key),
-            HeldInput::Pad(button) => self.pad_down(button),
+            HeldInput::Key(key) => self.key_down(*key),
+            HeldInput::Pad(button) => self.pad_down(*button),
+            HeldInput::Integration { .. } => self.integration_hold(input, true),
         }
     }
 
@@ -432,19 +442,35 @@ pub trait ActionExecutor: Send + Sync + std::fmt::Debug {
     ///
     /// # Errors
     /// See [`ActionError`].
-    fn input_up(&self, input: HeldInput) -> Result<(), ActionError> {
+    fn input_up(&self, input: &HeldInput) -> Result<(), ActionError> {
         match input {
-            HeldInput::Key(key) => self.key_up(key),
-            HeldInput::Pad(button) => self.pad_up(button),
+            HeldInput::Key(key) => self.key_up(*key),
+            HeldInput::Pad(button) => self.pad_up(*button),
+            HeldInput::Integration { .. } => self.integration_hold(input, false),
         }
+    }
+
+    /// An integration's held action going down or up (#40): routed by
+    /// the desktop app, which owns the integrations; platform executors
+    /// have none.
+    ///
+    /// # Errors
+    /// See [`ActionError`].
+    fn integration_hold(&self, _input: &HeldInput, _down: bool) -> Result<(), ActionError> {
+        Err(ActionError::Unsupported {
+            action: "integration",
+            platform: std::env::consts::OS,
+        })
     }
 }
 
-/// One input a held button keeps down: a key, or a game controller button.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// One input a held button keeps down: a key, a game controller button,
+/// or an integration's action (#40).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum HeldInput {
     Key(Key),
     Pad(GamepadButton),
+    Integration { integration: String, action: String },
 }
 
 impl std::fmt::Display for HeldInput {
@@ -452,6 +478,10 @@ impl std::fmt::Display for HeldInput {
         match self {
             Self::Key(key) => write!(f, "{key}"),
             Self::Pad(button) => write!(f, "pad {button:?}"),
+            Self::Integration {
+                integration,
+                action,
+            } => write!(f, "{integration}.{action}"),
         }
     }
 }

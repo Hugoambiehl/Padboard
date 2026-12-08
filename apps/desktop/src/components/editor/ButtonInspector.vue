@@ -19,8 +19,11 @@ import { addPreset } from "../../editor/actions";
 import { approveCommands, pendingCommands, testButton } from "../../commands";
 import { isSystemAction } from "../../editor/actionText";
 import { hasActiveState, subtitleAfterChange } from "../../editor/actionDefaults";
+import { integrationPreset } from "../../editor/integrations";
+import { useLibrary } from "../../composables/useLibrary";
 import type { Action, ActiveLook, Category, IconConfig } from "../../generated/types";
 
+const { presets } = useLibrary();
 const { t, te } = useI18n();
 const { edit, checkpoint, editedProfile } = useEditor();
 const { selected, selectedButton, showPage } = useSelection();
@@ -387,7 +390,9 @@ async function addShortcut() {
       />
 
       <ActiveLookEditor
-        v-if="hasActiveState(button.action)"
+        v-if="
+          hasActiveState(button.action) || !!integrationPreset(presets, button.action)?.stateful
+        "
         :button="button"
         @change="setLook"
         @commit="checkpoint()"

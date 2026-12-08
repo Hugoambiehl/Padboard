@@ -523,6 +523,88 @@
       "gamepad": {
         "label": "Game controller button",
         "desc": "Presses a button of a virtual game controller"
+      },
+      "trucks": {
+        "lblinker": {
+          "label": "Left indicator",
+          "desc": "Lit while the indicator is on"
+        },
+        "flasher4way": {
+          "label": "Hazard lights",
+          "desc": "Four-way flashers"
+        },
+        "rblinker": {
+          "label": "Right indicator",
+          "desc": "Lit while the indicator is on"
+        },
+        "light": {
+          "label": "Headlights",
+          "desc": "Cycles the lights (parking, low beam, off)"
+        },
+        "hblight": {
+          "label": "High beam",
+          "desc": "Turns the high beam on or off"
+        },
+        "lighthorn": {
+          "label": "Headlight flash",
+          "desc": "While the finger is down, when held"
+        },
+        "horn": {
+          "label": "Horn",
+          "desc": "While the finger is down, when held"
+        },
+        "airhorn": {
+          "label": "Air horn",
+          "desc": "While the finger is down, when held"
+        },
+        "wipers": {
+          "label": "Wipers",
+          "desc": "Changes the wiper speed"
+        },
+        "beacon": {
+          "label": "Beacons",
+          "desc": "Turns the beacons on or off"
+        },
+        "cruiectrl": {
+          "label": "Cruise control",
+          "desc": "Turns cruise control on or off"
+        },
+        "engine": {
+          "label": "Engine",
+          "desc": "Starts or stops the engine"
+        },
+        "parkingbrake": {
+          "label": "Parking brake",
+          "desc": "Sets or releases the parking brake"
+        },
+        "attach": {
+          "label": "Trailer",
+          "desc": "Couples or uncouples the trailer"
+        },
+        "navmap": {
+          "label": "Map",
+          "desc": "Opens the GPS map"
+        },
+        "screenshot": {
+          "label": "Screenshot",
+          "desc": "Takes a screenshot of the game"
+        },
+        "speed": {
+          "label": "Speed",
+          "desc": "Shows the truck's speed"
+        },
+        "speed_limit": {
+          "label": "Speed limit",
+          "desc": "Shows the speed limit"
+        },
+        "fuel": {
+          "label": "Fuel",
+          "desc": "Shows the fuel left"
+        },
+        "navigation": {
+          "label": "Destination",
+          "desc": "Shows the distance and time left"
+        }
       }
     },
     "screen": {
@@ -530,6 +612,12 @@
       "noScreenSharing": "Not available on this PC: this desktop cannot share its screen (no screen sharing portal). GNOME can.",
       "mediaFeaturePack": "Not available on this PC: install Windows' Media Feature Pack (Settings → Apps → Optional features), then start Padboard again.",
       "mirror": "Mirror: the tablet shows one of the PC's existing screens, as this PC cannot add one yet."
+    },
+    "integrations": {
+      "trucks": "Euro Truck Simulator 2 / ATS"
+    },
+    "integrationHints": {
+      "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state."
     }
   },
   "inspector": {
@@ -641,7 +729,8 @@
       "unsupported": "Not supported",
       "http": "HTTP request",
       "command": "Command",
-      "gamepad": "Game controller button"
+      "gamepad": "Game controller button",
+      "integration": "Integration (game, app)"
     },
     "badges": {
       "open": "Open"
@@ -782,7 +871,9 @@
         "rightStick": "Right stick click"
       },
       "gamepadHint": "Padboard adds a virtual game controller to the PC (seen as an Xbox 360 controller) the first time it is used. For a game that ignores the keyboard: bind this button in the game's controls.",
-      "gamepadWindows": "The virtual game controller does not exist on Windows yet: this button does nothing on this PC."
+      "gamepadWindows": "The virtual game controller does not exist on Windows yet: this button does nothing on this PC.",
+      "integration": "Integration",
+      "integrationAction": "Action"
     }
   },
   "folders": {

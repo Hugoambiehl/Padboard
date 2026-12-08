@@ -248,17 +248,17 @@ impl Holds {
             return Ok(());
         }
         let mut pressed = Vec::new();
-        for &key in keys {
-            let count = inner.counts.entry(key).or_insert(0);
+        for key in keys {
+            let count = inner.counts.entry(key.clone()).or_insert(0);
             if *count == 0
                 && let Err(e) = executor.input_down(key)
             {
-                inner.counts.remove(&key);
+                inner.counts.remove(key);
                 Self::let_go(&mut inner, executor, &pressed);
                 return Err(e);
             }
-            *inner.counts.get_mut(&key).expect("just inserted") += 1;
-            pressed.push(key);
+            *inner.counts.get_mut(key).expect("just inserted") += 1;
+            pressed.push(key.clone());
         }
         inner.held.insert(
             id,
@@ -333,13 +333,13 @@ impl Holds {
     /// Releases `keys` in reverse order; a key still held by another
     /// button stays down.
     fn let_go(inner: &mut HoldsInner, executor: &dyn ActionExecutor, keys: &[HeldInput]) {
-        for &key in keys.iter().rev() {
-            let Some(count) = inner.counts.get_mut(&key) else {
+        for key in keys.iter().rev() {
+            let Some(count) = inner.counts.get_mut(key) else {
                 continue;
             };
             *count -= 1;
             if *count == 0 {
-                inner.counts.remove(&key);
+                inner.counts.remove(key);
                 if let Err(e) = executor.input_up(key) {
                     tracing::error!(%key, "could not release a held key: {e}");
                 }
