@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { CircleQuestionMark, Gamepad2 } from "lucide-vue-next";
 import BaseCard from "./BaseCard.vue";
@@ -7,7 +7,12 @@ import GamepadDriverDialog from "./GamepadDriverDialog.vue";
 import { gamepadDriverInfo, openHelp, removeGamepadDriver } from "../commands";
 import { reloadLibrary } from "../composables/useLibrary";
 import type { GamepadDriverInfo } from "../types/gamepadDriver";
-import { asGamepadDriverError, gamepadDriverErrorText } from "../gamepadDriver";
+import {
+  asGamepadDriverError,
+  DRIVER_POLL_MS,
+  driverChanged,
+  gamepadDriverErrorText,
+} from "../gamepadDriver";
 
 /**
  * The virtual game controller on Windows (#41): ViGEmBus installed on
@@ -22,12 +27,31 @@ const error = ref<string | null>(null);
 /** « Le pilote de manette a été retiré. » after a removal. */
 const removed = ref(false);
 
-onMounted(async () => {
+/** Reads the state again; the library follows a change (another program
+ * installing ViGEmBus, a restart pending). Not during our own action. */
+async function refresh() {
+  if (installing.value || removing.value) return;
   try {
-    info.value = await gamepadDriverInfo();
+    const next = await gamepadDriverInfo();
+    if (installing.value || removing.value) return;
+    // The first read too: the library may be older than this view.
+    const changed = driverChanged(info.value, next);
+    info.value = next;
+    if (changed && next.offered) void reloadLibrary();
   } catch {
-    info.value = null;
+    // Keep what is shown.
   }
+}
+
+let timer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  void refresh();
+  timer = setInterval(() => void refresh(), DRIVER_POLL_MS);
+  window.addEventListener("focus", refresh);
+});
+onUnmounted(() => {
+  clearInterval(timer);
+  window.removeEventListener("focus", refresh);
 });
 
 async function remove() {

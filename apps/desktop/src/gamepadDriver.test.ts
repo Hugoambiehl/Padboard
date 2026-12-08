@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
-import { asGamepadDriverError, gamepadDriverErrorText } from "./gamepadDriver";
+import { asGamepadDriverError, driverChanged, gamepadDriverErrorText } from "./gamepadDriver";
 import type { GamepadDriverError } from "./types/gamepadDriver";
 
 const codes: GamepadDriverError[] = [
@@ -38,5 +38,22 @@ describe("gamepadDriverErrorText", () => {
   it("reads any rejection", () => {
     expect(asGamepadDriverError({ code: "refused" })).toEqual({ code: "refused" });
     expect(asGamepadDriverError("oops")).toEqual({ code: "install", detail: "oops" });
+  });
+});
+
+describe("driverChanged", () => {
+  const none = {
+    offered: true,
+    installed: false,
+    byPadboard: false,
+    version: "1.22.0",
+    restartPending: false,
+  };
+  it("sees another program's install, a removal and a pending restart", () => {
+    expect(driverChanged(null, none)).toBe(true);
+    expect(driverChanged(none, { ...none })).toBe(false);
+    expect(driverChanged(none, { ...none, installed: true })).toBe(true);
+    expect(driverChanged({ ...none, installed: true, byPadboard: true }, none)).toBe(true);
+    expect(driverChanged(none, { ...none, restartPending: true })).toBe(true);
   });
 });
