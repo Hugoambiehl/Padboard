@@ -194,13 +194,39 @@ add/adjust round-trip serialization tests.
   else a paused one, else the media key; `open`: URLs and documents with
   `xdg-open`, `.desktop` entries with `gio launch`, programs started directly
   (no shell, own process group); lock with `loginctl lock-session`.
-- **Game controller** (#41, `Action::Gamepad`, `GamepadButton`): Linux
-  only for now, a uinput pad made at the first press
+- **Game controller** (#41, `Action::Gamepad`, `GamepadButton`): a pad
+  made at the first press, tap = `PAD_TAP` 50 ms, `hold` like held
+  hotkeys (`HeldInput` in `Holds`, `pad_down` / `pad_up`). Linux: uinput
   (`linux/gamepad.rs`: `xpad`'s Xbox 360 codes and ids, so SDL, Steam
-  and Proton map it), tap = `PAD_TAP` 50 ms, `hold` like held hotkeys
-  (`HeldInput` in `Holds`, `pad_down` / `pad_up`). Listed in the library
-  on Linux only; Windows needs a driver (proposal on #41), the executor
-  refuses it there.
+  and Proton map it). Windows: an Xbox 360 pad (045E:028E) on the
+  **ViGEmBus** driver (`win/gamepad.rs`, `DeviceIoControl` written from
+  ViGEmClient's `BusShared.h`, MIT, no ViGEm code; report in `xusb.rs`,
+  tested everywhere; a failed report drops the pad, the next press plugs
+  one; the bus unplugs it when Padboard's handle closes, even killed).
+  `gamepad_driver_present()`: the library greys the entry out on Windows
+  without the bus (`Preset.gamepad_driver_missing`, the inspector says
+  why). The driver (`apps/desktop/src-tauri/src/vigem/`, decided by Hugo
+  2026-12-08): ViGEmBus 1.22.0 (BSD-3-Clause, archived 2023-11) downloaded
+  on demand like adb, never bundled: URL, size, SHA-256 pinned
+  (`scripts/vigem-pin.sh --check`, weekly `vigem.yml`), Authenticode
+  signer « Nefarius Software Solutions e.U. » issued by « DigiCert Trusted
+  G4 Code Signing RSA4096 SHA384 2021 CA1 » (expired certificate,
+  timestamped signature: WinVerifyTrust accepts it), honest dialog
+  (separate project, archived, any local program may use the bus); an
+  elevated `padboard-desktop.exe --install-gamepad-driver` downloads and
+  checks it again in `%ProgramData%\Padboard\vigem` and runs it with
+  `/exenoui /qn /norestart` (Advanced Installer; installed driver file
+  version 1.21.442.0), marker `installed-by-padboard.json` only if no
+  ViGEmBus MSI product (upgrade code in `vigem/mod.rs`) was there before.
+  Another program's ViGEmBus (Sunshine…) is used, never removed:
+  `--remove-gamepad-driver` refuses without the marker, unplugs our pad
+  first, `MsiConfigureProductEx` absent with `REBOOT=ReallySuppress`;
+  3010 / 1641 or the service's `DeleteFlag` = removed, Windows finishes
+  at the next restart (`GamepadDriverInfo.restart_pending`, said in the
+  card, install refused until then). Card « Manette virtuelle »
+  (`GamepadDriverCard.vue`); the Padboard uninstaller leaves it. Trial
+  tool before the code: `examples/vigem-trial.rs` (section 37); Windows
+  test plan section 39.
 - An action with no Linux equivalent must **log clearly and return an error**,
   never panic.
 - Executors are **blocking** (a hotkey holds keys ~20 ms): call them from
@@ -263,8 +289,8 @@ add/adjust round-trip serialization tests.
   (telemetry + SDK input device: the trucks pack needs no shortcut),
   downloaded and installed on demand in the game's folder, removable.
   #82 in 0.7 is reduced (a pack, values in subtitles); the dashboard
-  waits for #48. #41 on Windows: ViGEmBus on demand like adb (pinned,
-  signature checked, the dialog says it is archived).
+  waits for #48. #41 on Windows: ViGEmBus on demand (see Game
+  controller above).
   Code: `integrations/` (`Declaration` / `ActionDecl` static, `ALL`;
   `Integration` trait: `perform` async, `hold` non-blocking;
   `StatePublisher` into `SystemState.integrations`; `Routed` sends held
