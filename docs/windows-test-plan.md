@@ -3356,12 +3356,28 @@ Decided by Hugo (2026-12-08): the virtual controller on Windows would
 use **ViGEmBus 1.22.0** (BSD-3-Clause, archived 2023-11-02), downloaded
 on demand like « Installer adb ». Before a line of Padboard code, check
 on the test PC that it can still be installed and used. No Padboard
-build is needed. **On site** (administrator prompts, a game). Note
-every result (copy the PowerShell output) for the pin and the dialog.
+build is needed, only the trial tool below. **On site** (administrator
+prompts, a game). Note every result (copy the PowerShell output) for the pin and the dialog.
 
 Download `ViGEmBus_1.22.0_x64_x86_arm64.exe` from
 <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> into
 `Downloads`, nothing else.
+
+**The trial tool** `vigem-trial.exe` (`crates/actions/examples/vigem-trial.rs`,
+GPL-3.0-or-later like Padboard) creates the pad. It talks to the driver
+itself (`DeviceIoControl`), written from the interface in ViGEmClient's
+public header (`BusShared.h`, MIT); it contains no ViGEm code and needs
+nothing beside the driver. Never in the installer nor in a release: the
+*ViGEmBus trial* workflow (`vigem-trial.yml`) builds it only when run by
+hand (*Actions → ViGEmBus trial → Run workflow*), as the artifact
+`padboard-vigem-trial` (kept 7 days, the run's log shows its SHA-256).
+Unsigned: SmartScreen may warn (*Informations complémentaires →
+Exécuter quand même*); note any Bitdefender alert. Run it in a normal
+(not administrator) PowerShell. It finds the bus, checks the interface
+version, plugs an Xbox 360 pad (045E:028E), finds its XInput slot,
+presses A for 250 ms every 2 s and checks that XInput reads each press,
+then unplugs it and checks the slot is free. The last line is
+`TRIAL OK` or `TRIAL FAILED: <why>`; copy the whole output.
 
 | Check | Do | Expect / note |
 |---|---|---|
@@ -3372,11 +3388,14 @@ Download `ViGEmBus_1.22.0_x64_x86_arm64.exe` from
 | Install | Accept the administrator prompt, default options | Ends without error; note whether it asks to restart |
 | Driver signature | `Get-AuthenticodeSignature C:\Windows\System32\drivers\ViGEmBus.sys \| Format-List Status, SignerCertificate` | `Valid`; note the signer (Microsoft *Windows Hardware Compatibility Publisher* = attestation-signed, which recent Windows requires) |
 | Driver loaded | `Get-PnpDevice \| Where-Object FriendlyName -like '*Virtual Gamepad*' \| Format-List FriendlyName, Status, InstanceId`; `sc.exe query ViGEmBus`; Device Manager → *Périphériques système* | `Status : OK`, service `RUNNING`, « Nefarius Virtual Gamepad Emulation Bus » without a yellow mark. A Code 52 or 39, or a *Windows a bloqué ce pilote* notice (vulnerable driver blocklist, memory integrity): **stop here** and note it |
-| Controller seen | Needs a program that creates a pad on the bus: a small trial tool (like the Discord one), built by CI on request, to be decided with Hugo. With it running: `joy.cpl` (*Contrôleurs de jeu*) | « Controller (XBOX 360 For Windows) » listed; *Propriétés*: the trial's presses light button 1 (A) |
-| Game | With the trial pad: a game that reads XInput only (any recent game with an Xbox pad prompt), or Steam's *Paramètres → Manette* | The game shows Xbox prompts and reacts to A; note the game |
-| Remove | *Paramètres → Applications* → ViGEmBus → *Désinstaller* (admin prompt) | Ends without error; `Get-PnpDevice` above lists nothing; note whether a restart is asked |
+| Controller seen | Download the artifact, extract it to `Downloads\vigem-trial`; there `.\vigem-trial.exe --seconds 120`; meanwhile `joy.cpl` (*Contrôleurs de jeu*) → the pad → *Propriétés* | Output: one bus, version accepted, *pad ready*, *XInput sees the pad in slot N*, every press read, `TRIAL OK`. `joy.cpl` lists « Controller (XBOX 360 For Windows) » and button 1 lights every 2 s |
+| Game | `.\vigem-trial.exe --seconds 300`, then a game that reads XInput only (any recent game with Xbox pad prompts), or Steam's *Paramètres → Manette* | The game shows Xbox prompts and reacts to A (menu validated, Steam's test shows A); note the game |
+| Pad gone with the tool | `.\vigem-trial.exe --seconds 300`, then close the PowerShell window while it runs (or end `vigem-trial.exe` in the Task Manager) | Within a few seconds `joy.cpl` lists no pad: the bus removes the pads of a program that ends without unplugging them (Padboard must never leave a pad behind) |
+| Second run | `.\vigem-trial.exe --seconds 10` | `TRIAL OK` again; note the serial |
+| Remove | *Paramètres → Applications* → ViGEmBus → *Désinstaller* (admin prompt) | Ends without error; `Get-PnpDevice` above lists nothing; `.\vigem-trial.exe --seconds 5` ends with `TRIAL FAILED: no ViGEmBus device…`; note whether a restart is asked |
 
-Afterwards: the installer deleted from `Downloads`; nothing else left.
+Afterwards: the installer and `Downloads\vigem-trial` deleted; nothing
+else left.
 These results decide the pin (version, SHA-256, expected signer), the
 dialog's wording (archived project, memory integrity if it matters) and
 whether #41 goes on with ViGEmBus.

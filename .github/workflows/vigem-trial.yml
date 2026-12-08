@@ -1,0 +1,43 @@
+# Builds the ViGEmBus trial tool (#41, Windows test plan section 37) when
+# asked, and only then: Actions → "ViGEmBus trial" → Run workflow. The
+# executable is a short-lived artifact of this run, never part of the
+# installer or of a release.
+name: ViGEmBus trial
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigem-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: vigem-trial.exe
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Build
+        run: cargo build --release --locked -p padboard-actions --example vigem-trial
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item target/release/examples/vigem-trial.exe out/
+          Copy-Item LICENSE out/LICENSE.txt
+          Get-FileHash out/vigem-trial.exe -Algorithm SHA256 | Format-List Algorithm, Hash
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: padboard-vigem-trial
+          path: out/
+          retention-days: 7
