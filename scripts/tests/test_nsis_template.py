@@ -111,6 +111,27 @@ class NsisTemplateTest(unittest.TestCase):
         self.assertLess(removal, section.index('Delete "$INSTDIR\\${MAINBINARYNAME}.exe"'))
         self.assertIn("$(padboardRemoveVddFailed)", section)
 
+    def test_game_controller_driver_removal(self):
+        t = self.template
+        show = function_body(t, "un.ConfirmShow")
+        joined = "\n".join(show)
+        # Never offered to an update, only when Padboard installed it
+        # (never Sunshine's or another program's), checked.
+        self.assertLess(joined.index("$UpdateMode = 1"), joined.index("Call un.VigemInstalled"))
+        self.assertIn("SendMessage $RemoveVigemCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0", show)
+        marker = "\n".join(function_body(t, "un.VigemInstalled"))
+        self.assertIn('"$9\\Padboard\\vigem\\installed-by-padboard.json"', marker)
+        leave = function_body(t, "un.ConfirmLeave")
+        self.assertIn(
+            "SendMessage $RemoveVigemCheckbox ${BM_GETCHECK} 0 0 $RemoveVigemCheckboxState", leave
+        )
+        section = t[t.index("Section Uninstall") :]
+        removal = section.index('"--remove-gamepad-driver"')
+        guard = section.rindex("${If} $RemoveVigemCheckboxState = 1", 0, removal)
+        self.assertIn("${AndIf} $UpdateMode <> 1", section[guard:removal])
+        self.assertLess(removal, section.index('Delete "$INSTDIR\\${MAINBINARYNAME}.exe"'))
+        self.assertIn("$(padboardRemoveVigemFailed)", section)
+
     def test_confirm_page_checkboxes_have_the_page_as_parent(self):
         # rc.2 (Windows test plan 28.5): WM_GETFONT wrote the font into $1,
         # the page's window, and the virtual screen's checkbox was created
@@ -131,7 +152,7 @@ class NsisTemplateTest(unittest.TestCase):
             if page is not None:
                 written = registers_written(self.template, line)
                 self.assertNotIn(page, written, f"${page} (the page) overwritten: {line}")
-        self.assertEqual(created, 2)
+        self.assertEqual(created, 3)
 
     def test_french_texts_corrected(self):
         t = self.template
@@ -148,8 +169,9 @@ class NsisTemplateTest(unittest.TestCase):
             self.assertNotIn(f"$({key})", t, key)
         # ...ours are, each defined once in English and once in French.
         used = set(re.findall(r"\$\((padboard\w+)\)", t))
-        # 7 corrected texts, 2 for the virtual screen's removal.
-        self.assertEqual(len(used), 9, used)
+        # 7 corrected texts, 2 for the virtual screen's removal, 2 for the
+        # game controller driver's.
+        self.assertEqual(len(used), 11, used)
         for key in used:
             for lang in ("ENGLISH", "FRENCH"):
                 self.assertEqual(

@@ -459,6 +459,9 @@ Var DeleteAppDataCheckboxState
 ; Padboard: "Retirer aussi l'écran virtuel" (docs/design/second-screen.md, section 7).
 Var RemoveVddCheckbox
 Var RemoveVddCheckboxState
+; Padboard: "Retirer aussi le pilote de manette" (ViGEmBus, #41), likewise.
+Var RemoveVigemCheckbox
+Var RemoveVigemCheckboxState
 !define /ifndef WS_EX_LAYOUTRTL         0x00400000
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.ConfirmShow
 Function un.ConfirmShow ; Add add a `Delete app data` check box
@@ -508,6 +511,23 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
     SendMessage $RemoveVddCheckbox ${WM_SETFONT} $8 1
     SendMessage $RemoveVddCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
+  ; Padboard: "Retirer aussi le pilote de manette", checked by default, only
+  ; when Padboard installed ViGEmBus (its marker: never another program's,
+  ; Sunshine…); below the virtual screen's when both are shown.
+  Call un.VigemInstalled
+  Pop $0
+  ${If} $0 = 1
+    ${If} $RemoveVddCheckbox <> 0
+      IntOp $5 160 * $2
+    ${Else}
+      IntOp $5 130 * $2
+    ${EndIf}
+    IntOp $5 $5 / 96
+    System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(padboardRemoveVigem)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
+    Pop $RemoveVigemCheckbox
+    SendMessage $RemoveVigemCheckbox ${WM_SETFONT} $8 1
+    SendMessage $RemoveVigemCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+  ${EndIf}
 FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.ConfirmLeave
 Function un.ConfirmLeave
@@ -516,6 +536,10 @@ Function un.ConfirmLeave
   ${If} $RemoveVddCheckbox <> 0
     SendMessage $RemoveVddCheckbox ${BM_GETCHECK} 0 0 $RemoveVddCheckboxState
   ${EndIf}
+  ; Padboard: the game controller driver's checkbox, when shown.
+  ${If} $RemoveVigemCheckbox <> 0
+    SendMessage $RemoveVigemCheckbox ${BM_GETCHECK} 0 0 $RemoveVigemCheckboxState
+  ${EndIf}
 FunctionEnd
 
 ; Padboard: 1 on the stack when Padboard installed Virtual Display Driver
@@ -523,6 +547,18 @@ FunctionEnd
 Function un.VddInstalled
   ReadEnvStr $9 "ProgramData"
   ${If} ${FileExists} "$9\Padboard\vdd\installed-by-padboard.json"
+    Push 1
+  ${Else}
+    Push 0
+  ${EndIf}
+FunctionEnd
+
+; Padboard: 1 on the stack when Padboard installed ViGEmBus (the elevated
+; install's marker, written only on a PC without ViGEmBus, removed by its
+; removal).
+Function un.VigemInstalled
+  ReadEnvStr $9 "ProgramData"
+  ${If} ${FileExists} "$9\Padboard\vigem\installed-by-padboard.json"
     Push 1
   ${Else}
     Push 0
@@ -563,6 +599,10 @@ LangString padboardChooseHowToInstall ${LANG_FRENCH} "Choisissez comment install
 LangString padboardRemoveVdd ${LANG_ENGLISH} "Also remove the virtual screen (Virtual Display Driver)"
 LangString padboardRemoveVdd ${LANG_FRENCH} "Retirer aussi l'écran virtuel (Virtual Display Driver)"
 LangString padboardRemoveVddFailed ${LANG_ENGLISH} "The virtual screen (Virtual Display Driver) was not removed: the administrator prompt was refused, or the removal failed. To remove it later, install Padboard again and use $\"Remove the virtual screen$\" (Connections, Extended screen card), or in Device Manager: Display adapters, Virtual Display Driver, Uninstall device, ticking the driver's removal."
+LangString padboardRemoveVigem ${LANG_ENGLISH} "Also remove the game controller driver (ViGEmBus)"
+LangString padboardRemoveVigem ${LANG_FRENCH} "Retirer aussi le pilote de manette (ViGEmBus)"
+LangString padboardRemoveVigemFailed ${LANG_ENGLISH} "The game controller driver (ViGEmBus) was not removed: the administrator prompt was refused, or the removal failed. To remove it later: Settings, Apps, $\"ViGEm Bus Driver$\", Uninstall."
+LangString padboardRemoveVigemFailed ${LANG_FRENCH} "Le pilote de manette (ViGEmBus) n'a pas été retiré : l'invite administrateur a été refusée, ou le retrait a échoué. Pour le retirer plus tard : Paramètres, Applications, « ViGEm Bus Driver », Désinstaller."
 LangString padboardRemoveVddFailed ${LANG_FRENCH} "L'écran virtuel (Virtual Display Driver) n'a pas été retiré : l'invite administrateur a été refusée, ou le retrait a échoué. Pour le retirer plus tard, réinstalle Padboard et utilise « Retirer l'écran virtuel » (Connexions, carte Écran étendu), ou dans le Gestionnaire de périphériques : Cartes graphiques, Virtual Display Driver, Désinstaller l'appareil, en cochant la suppression du pilote."
 LangString padboardWebview2AbortError ${LANG_ENGLISH} "Failed to install WebView2! The app can't run without it. Try restarting the installer."
 LangString padboardWebview2AbortError ${LANG_FRENCH} "L'installation de WebView2 a échoué ! L'application ne peut s'exécuter sans WebView2. Veuillez essayer de redémarrer l'installation."
@@ -900,6 +940,20 @@ Section Uninstall
     Pop $0
     ${If} $0 = 1
       MessageBox MB_OK|MB_ICONEXCLAMATION "$(padboardRemoveVddFailed)" /SD IDOK
+    ${EndIf}
+  ${EndIf}
+
+  ; Padboard: removes ViGEmBus the same way ("Retirer le pilote de manette":
+  ; an elevated padboard-desktop.exe, which refuses without the marker);
+  ; never during an update. Windows may finish at the next restart: not a
+  ; failure (the marker is gone). A refused prompt leaves the marker.
+  ${If} $RemoveVigemCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--remove-gamepad-driver" SW_HIDE
+    Call un.VigemInstalled
+    Pop $0
+    ${If} $0 = 1
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(padboardRemoveVigemFailed)" /SD IDOK
     ${EndIf}
   ${EndIf}
 
