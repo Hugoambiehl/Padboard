@@ -3534,9 +3534,9 @@ Get-ChildItem "$env:ProgramData\Padboard\vigem" -ErrorAction SilentlyContinue
 |---|---|---|
 | Restart pending | If the PC has not restarted since section 37's removal: open *Connexions* | Card *Manette virtuelle*: « Pilote de manette retiré : Windows finira de le supprimer au prochain redémarrage… », no install button; `DeleteFlag` = 1. Then restart the PC (Hugo) and start the test app again. Already restarted: note it and go on |
 | Card | *Connexions* | « Pilote de manette non installé… », *Installer le pilote de manette…*; `Get-PnpDevice` lists nothing |
-| Library | Editor → library, group *Manette de jeu* | *Bouton de manette* greyed out, tooltip « Indisponible sur ce PC : installe le pilote de manette… »; it cannot be dragged nor clicked in |
+| Library | Editor → library, group *Manette de jeu* | *Bouton de manette* greyed out, the reason in orange under it (as *Second écran* when it cannot run): « Indisponible sur ce PC : installe le pilote de manette… »; it cannot be dragged nor clicked in |
 | Inspector | A button whose action is set to *Bouton de manette* (*Action* list of any button) | The kind is offered; the orange line says the driver is missing |
-| Press | *Tester l'action* on it | An error saying ViGEmBus is not installed (`app.log` too); nothing else happens |
+| Press | *Tester l'action* on it | « Pilote de manette non installé : voir la carte « Manette virtuelle » (vue Connexions) » (not « Fonction système indisponible »); `app.log` says ViGEmBus is not installed; nothing else happens |
 
 ### 39.2 Install
 
@@ -3547,7 +3547,7 @@ Get-ChildItem "$env:ProgramData\Padboard\vigem" -ErrorAction SilentlyContinue
 | Install | *Installer* again, accept the prompt (note the publisher it shows: Padboard is unsigned) | No other window (silent install); the dialog closes within ~30 s; the card says « Pilote de manette installé (ViGEmBus)… » with *Retirer le pilote de manette*. Note the time taken and any Bitdefender alert |
 | Driver | The checks above | `Status : OK`, service `RUNNING`; *Paramètres → Applications* lists « ViGEm Bus Driver »; `%ProgramData%\Padboard\vigem` holds `installed-by-padboard.json` and `elevated.log`, **not** the installer; note whether Windows asks to restart (expected: no) |
 | Library follows | Back to the editor (no restart of the app) | *Bouton de manette* is no longer greyed out; the inspector's orange line is gone |
-| Licences | *À propos* → *Licences* | ViGEmBus 1.22.0 · Nefarius Software Solutions, BSD-3-Clause, with its text and link, in the « téléchargé à la demande » box |
+| Licences | *À propos* → *Licences* | ViGEmBus 1.22.0 · Nefarius Software Solutions, BSD-3-Clause, with its text, *Page du projet* (github.com/nefarius/ViGEmBus) and *Lire la licence*, in the « téléchargé à la demande » box (*Virtual Display Driver* has both links too) |
 
 ### 39.3 The pad
 
@@ -3567,7 +3567,8 @@ Get-ChildItem "$env:ProgramData\Padboard\vigem" -ErrorAction SilentlyContinue
 |---|---|---|
 | Prompt refused | Start the test app, one press (the pad exists), *Retirer le pilote de manette*, **Non** | « L'invite administrateur a été refusée : le pilote de manette est toujours installé… »; driver still `OK` |
 | Remove | *Retirer le pilote de manette*, accept the prompt | No error. The card says either « Le pilote de manette a été retiré. » or the restart text (note which, and `DeleteFlag`); `joy.cpl` lists no pad; *Paramètres → Applications* no longer lists « ViGEm Bus Driver »; `installed-by-padboard.json` gone |
-| Library | Editor | *Bouton de manette* greyed out again; *Tester l'action* says ViGEmBus is not installed |
+| Library | Editor | *Bouton de manette* greyed out again; *Tester l'action* says « Pilote de manette non installé… » |
+| Restart pending | Only if the restart text showed (`DeleteFlag` = 1): editor, then *Tester l'action* on *Bouton de manette*, `joy.cpl` open | Library: greyed out, « Indisponible jusqu'au redémarrage : … redémarre le PC pour finir le retrait. » in orange; inspector: the same in its orange line; *Tester l'action*: « Pilote de manette retiré : redémarre le PC pour finir le retrait »; **no pad** in `joy.cpl` (the bus still runs until the restart, Padboard no longer uses it). The card keeps the restart text (never « installé par un autre programme ») |
 | Install while pending | Only if the restart text showed: *Installer le pilote de manette…* is not offered; restart the PC (Hugo), start the test app | Card « non installé »; `DeleteFlag` gone |
 
 ### 39.5 A ViGEmBus that is not Padboard's
@@ -3578,16 +3579,48 @@ download `ViGEmBus_1.22.0_x64_x86_arm64.exe` (section 37) into
 
 | Check | Do | Expect / note |
 |---|---|---|
-| Card | Test app, *Connexions* | « Pilote de manette installé par un autre programme… »; **no** *Retirer* button |
+| Card | Test app on *Connexions* **before** running the installer, left open | Within ~3 s of the installer ending, without leaving the view: « Pilote de manette installé par un autre programme… »; **no** *Retirer* button. Switching to another window and back also reads it again. The library (editor) is no longer greyed out |
 | Pad | *Tester l'action* on *Bouton de manette* A with `joy.cpl` open | Works as in 39.3 |
 | Never removed | `%ProgramData%\Padboard\vigem` | No `installed-by-padboard.json` |
 | Clean up | *Paramètres → Applications* → ViGEm Bus Driver → *Désinstaller* (Hugo), restart if asked | Nothing left (`Get-PnpDevice` empty) |
+
+### 39.6 Padboard's uninstaller (with 0.7.0-rc.1)
+
+The extracted `padboard-desktop.exe` has no uninstaller: checked with
+the rc.1 installer. ViGEmBus installed by Padboard (39.2: the marker in
+`%ProgramData%\Padboard\vigem` is the PC's, whichever Padboard wrote it).
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Update | Install rc.1 over the installed version (*Désinstaller avant d'installer*) | No checkbox, no administrator prompt for ViGEmBus; driver `OK` and `installed-by-padboard.json` still there afterwards |
+| Uninstall (only with Hugo's OK: Padboard reinstalled afterwards, *Supprimer les données* left unticked) | *Paramètres → Applications → Padboard → Désinstaller* | The confirmation page offers *Retirer aussi le pilote de manette (ViGEmBus)*, ticked (below *Retirer aussi l'écran virtuel* when VDD is Padboard's too). Kept ticked: one administrator prompt, then « ViGEm Bus Driver » gone from *Applications*, marker gone, no error (a restart may be needed: no message). Prompt refused: the message « Le pilote de manette (ViGEmBus) n'a pas été retiré… », driver and marker kept |
+| Another program's | With 39.5's ViGEmBus (no marker) | No ViGEmBus checkbox |
 
 Afterwards, with Hugo's OK: delete `$env:TEMP\padboard-test-gamepad`,
 `C:\PadboardTest` and the installer in `Downloads`;
 `%ProgramData%\Padboard\vigem` should hold at most `elevated.log` and
 `result.json` (delete it too). Hugo starts the installed Padboard again.
 Report the elevated log of any failure.
+
+### 39 results, Release run 48129890183 (2026-12-08, on site)
+
+Installer SHA-256 `c3839c5c…149a` (main `33cb953`). Result: **the pad
+works end to end**: ViGEmBus installed from the card, the pad made at
+the first press, removed from the card. Five findings, fixed after the
+run (branch `fix/vigem-section-39`):
+
+| Finding | Fix |
+|---|---|
+| Removal waiting for the restart: the card said « retiré » while *Bouton de manette* still worked (the bus runs until the restart) | `DeleteFlag` (or the removal's 3010 / 1641) = `RestartPending`: the pad is refused (« redémarre le PC pour finir le retrait »), the library and the inspector say why, the card keeps the restart text (39.4 *Restart pending*) |
+| A ViGEmBus installed by another program showed on the card only after opening *Connexions* again | The card reads the state every 3 s while shown and on window focus; the library follows (39.5 *Card*) |
+| *Tester l'action* without the driver said only « Fonction système indisponible » | Own codes: « Pilote de manette non installé : voir la carte « Manette virtuelle » » / « … retiré : redémarre le PC… » (39.1 *Press*) |
+| The library's reason was an orange line, the plan said a tooltip | Kept (the same as *Second écran*); the plan now says so (39.1 *Library*) |
+| The gamepad's administrator prompt was logged under `vdd::elevated`; *Licences* had no link to the project | Logged under `vigem`; *Page du projet* beside *Lire la licence* (VDD too) |
+
+Not tested: refusing the administrator prompt (39.2 *Prompt refused*,
+39.4 *Prompt refused*). No game was started: the pad was checked in
+Steam only (39.3 *Game*). The uninstaller's checkbox, decided before
+this run and added with these fixes, is 39.6 (with rc.1).
 
 ## Known Windows limits
 

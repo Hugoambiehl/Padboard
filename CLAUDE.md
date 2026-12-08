@@ -224,7 +224,15 @@ add/adjust round-trip serialization tests.
   3010 / 1641 or the service's `DeleteFlag` = removed, Windows finishes
   at the next restart (`GamepadDriverInfo.restart_pending`, said in the
   card, install refused until then). Card « Manette virtuelle »
-  (`GamepadDriverCard.vue`); the Padboard uninstaller leaves it. Trial
+  (`GamepadDriverCard.vue`, read again every 3 s while shown and on
+  window focus: another program may install it). A removal waiting for
+  the restart (`DeleteFlag`, or the elevated removal's 3010 / 1641,
+  `set_gamepad_removal_pending`) makes `padboard_actions::gamepad_driver()`
+  `RestartPending`: the bus may still run, the pad is refused
+  (`ActionError::GamepadDriver`, codes `gamepadNoDriver` /
+  `gamepadRestart`), the library says why (`Preset.gamepad_unavailable`).
+  The uninstaller offers « Retirer aussi le pilote de manette » like the
+  virtual screen (only with the marker, never on `/UPDATE`). Trial
   tool before the code: `examples/vigem-trial.rs` (section 37); Windows
   test plan section 39.
 - An action with no Linux equivalent must **log clearly and return an error**,
