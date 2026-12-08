@@ -3,6 +3,7 @@
 //! - Keyboard: uinput (below).
 //! - Volume and microphone: PulseAudio protocol, served by PipeWire too ([`pulse`]).
 //! - Media: MPRIS players ([`mpris`]), media keys as a fallback.
+//! - Game controller: a uinput virtual pad ([`gamepad`]), made at first use.
 //! - Open and lock: `xdg-open` / `gio launch` / direct start, `loginctl` ([`launch`]).
 //!
 //! Keyboard injection goes through a uinput virtual keyboard: it works the same
@@ -20,13 +21,14 @@ use evdev::uinput::VirtualDevice;
 use evdev::{AttributeSet, EventType, InputEvent, KeyCode};
 
 use crate::{
-    Action, ActionError, ActionExecutor, HOTKEY_HOLD, Hotkey, Key, KeyInjector, MediaAction,
-    MediaCommand, MicrophoneAction, MicrophoneCommand, VolumeAction, VolumeCommand, log_outcome,
-    not_yet, run_hotkey,
+    Action, ActionError, ActionExecutor, GamepadAction, GamepadButton, HOTKEY_HOLD, Hotkey, Key,
+    KeyInjector, MediaAction, MediaCommand, MicrophoneAction, MicrophoneCommand, PAD_TAP,
+    VolumeAction, VolumeCommand, log_outcome, not_yet, run_hotkey,
 };
 
 pub mod apps;
 pub mod foreground;
+mod gamepad;
 pub mod launch;
 pub mod mpris;
 pub mod pulse;
@@ -44,6 +46,7 @@ const DEVICE_SETTLE: Duration = Duration::from_millis(300);
 /// require restarting the app.
 pub struct LinuxExecutor {
     keyboard: Mutex<Option<VirtualDevice>>,
+    gamepad: Mutex<Option<gamepad::Gamepad>>,
 }
 
 impl LinuxExecutor {
@@ -61,6 +64,7 @@ impl LinuxExecutor {
         };
         Self {
             keyboard: Mutex::new(keyboard),
+            gamepad: Mutex::new(None),
         }
     }
 
@@ -86,6 +90,33 @@ impl LinuxExecutor {
 }
 
 impl LinuxExecutor {
+    /// Runs `f` on the virtual game controller, created first if needed.
+    fn with_gamepad(
+        &self,
+        f: impl FnOnce(&mut gamepad::Gamepad) -> Result<(), ActionError>,
+    ) -> Result<(), ActionError> {
+        let mut guard = self.gamepad.lock().unwrap_or_else(PoisonError::into_inner);
+        if guard.is_none() {
+            *guard = Some(gamepad::Gamepad::create()?);
+            tracing::info!("uinput virtual game controller created");
+            // Games notice a new controller after a moment, like the keyboard.
+            thread::sleep(DEVICE_SETTLE);
+        }
+        let Some(pad) = guard.as_mut() else {
+            unreachable!("game controller was just created");
+        };
+        f(pad)
+    }
+
+    /// A tap: down, [`PAD_TAP`], up (up even if the wait was cut short).
+    fn gamepad_tap(&self, action: &GamepadAction) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| {
+            pad.set(action.button, true)?;
+            thread::sleep(PAD_TAP);
+            pad.set(action.button, false)
+        })
+    }
+
     /// MPRIS when a player is there, else the media key (some players only
     /// listen to keys).
     fn media(&self, media: &MediaAction) -> Result<(), ActionError> {
@@ -168,6 +199,7 @@ impl ActionExecutor for LinuxExecutor {
             Action::Microphone(mic) => microphone(mic),
             Action::Open(open) => action.validate().and_then(|()| launch::open(&open.target)),
             Action::Lock => launch::lock(),
+            Action::Gamepad(pad) => self.gamepad_tap(pad),
             other => not_yet(other),
         };
         log_outcome(action, &result);
@@ -182,6 +214,16 @@ impl ActionExecutor for LinuxExecutor {
     fn key_up(&self, key: Key) -> Result<(), ActionError> {
         self.with_keyboard(|keyboard| keyboard.key_up(key))
             .inspect_err(|e| tracing::error!(%key, "key up: {e}"))
+    }
+
+    fn pad_down(&self, button: GamepadButton) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| pad.set(button, true))
+            .inspect_err(|e| tracing::error!(?button, "pad down: {e}"))
+    }
+
+    fn pad_up(&self, button: GamepadButton) -> Result<(), ActionError> {
+        self.with_gamepad(|pad| pad.set(button, false))
+            .inspect_err(|e| tracing::error!(?button, "pad up: {e}"))
     }
 }
 

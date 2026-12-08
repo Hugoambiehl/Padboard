@@ -4,9 +4,9 @@
 //! Only actions that work are listed; the library grows with phase 4.
 
 use padboard_actions::{
-    Action, Hotkey, Key, MediaAction, MediaCommand, MicrophoneAction, MicrophoneCommand,
-    MultiAction, NavigateAction, NavigateTo, ObsAction, ObsCommand, OpenAction, VolumeAction,
-    VolumeCommand,
+    Action, GamepadAction, GamepadButton, Hotkey, Key, MediaAction, MediaCommand, MicrophoneAction,
+    MicrophoneCommand, MultiAction, NavigateAction, NavigateTo, ObsAction, ObsCommand, OpenAction,
+    VolumeAction, VolumeCommand,
 };
 use padboard_protocol::Category;
 use serde::Serialize;
@@ -20,6 +20,8 @@ pub enum PresetGroup {
     Media,
     Navigation,
     Obs,
+    /// The virtual game controller (#41), Linux only for now.
+    Gamepad,
 }
 
 /// Why this PC cannot show a second screen (the library shows the action
@@ -283,6 +285,20 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             Grey,
             "Terminal",
             &[ControlLeft, AltLeft, Key::KeyT],
+        ));
+    }
+    if cfg!(target_os = "linux") {
+        // A button of the virtual game controller (#41); Windows needs a
+        // driver, not chosen yet: not listed there.
+        list.push(with_action(
+            "gamepad",
+            PresetGroup::Gamepad,
+            Blue,
+            "Gamepad2",
+            Action::Gamepad(GamepadAction {
+                button: GamepadButton::A,
+                hold: false,
+            }),
         ));
     }
     if let Some(support) = second_screen {

@@ -60,6 +60,8 @@ export type Action =
 	 * app once approved on the PC.
 	 */
 	| { type: "command", params: CommandAction }
+	/** Press a button of the virtual game controller (#41). */
+	| { type: "gamepad", params: GamepadAction }
 	/**
 	 * Show the PC on the tablet that pressed it (second screen, #20). Run
 	 * by the desktop app; never a step of a multi action.
@@ -291,6 +293,42 @@ export interface Folder {
 	name: string;
 	/** Buttons of the folder, on the profile's grid. Empty cells are absent. */
 	buttons: ButtonView[];
+}
+
+/**
+ * A button of the virtual game controller (#41), laid out like the
+ * common Xbox-style pad. Linux only for now (uinput); Windows needs a
+ * driver, not chosen yet.
+ */
+export enum GamepadButton {
+	A = "a",
+	B = "b",
+	X = "x",
+	Y = "y",
+	LeftBumper = "leftBumper",
+	RightBumper = "rightBumper",
+	/** An axis on the pad, pushed all the way while pressed. */
+	LeftTrigger = "leftTrigger",
+	RightTrigger = "rightTrigger",
+	Back = "back",
+	Start = "start",
+	Guide = "guide",
+	LeftStick = "leftStick",
+	RightStick = "rightStick",
+	DpadUp = "dpadUp",
+	DpadDown = "dpadDown",
+	DpadLeft = "dpadLeft",
+	DpadRight = "dpadRight",
+}
+
+/** Press a button of the virtual game controller (#41). */
+export interface GamepadAction {
+	button: GamepadButton;
+	/**
+	 * Hold mode, as for hotkeys (#36): down while the tablet's button is
+	 * pressed. Written only when on.
+	 */
+	hold?: boolean;
 }
 
 export interface Heartbeat {
@@ -596,6 +634,8 @@ export enum PresetGroup {
 	Media = "media",
 	Navigation = "navigation",
 	Obs = "obs",
+	/** The virtual game controller (#41), Linux only for now. */
+	Gamepad = "gamepad",
 }
 
 /**

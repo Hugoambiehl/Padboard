@@ -1091,10 +1091,11 @@ where
                     let layout = Arc::clone(&feeds.layouts.borrow());
                     release_holds(ctx, move |holds, executor| {
                         holds.up_unless(executor, id, |button, keys| {
-                            matches!(
-                                layout.actions.get(button),
-                                Some(Action::Hotkey(h)) if h.hold && h.keys == keys
-                            )
+                            layout
+                                .actions
+                                .get(button)
+                                .and_then(Action::held_inputs)
+                                .is_some_and(|held| held == keys)
                         })
                     })
                     .await;
@@ -1152,7 +1153,7 @@ where
                 let kinds = {
                     let layout = ctx.layout.borrow();
                     layout.actions.get(&button_id).map(|action| Kinds {
-                        hold: action.is_held_hotkey(),
+                        hold: action.is_held(),
                         long_press: layout.long_presses.contains_key(&button_id),
                         double_tap: layout.double_taps.contains_key(&button_id),
                     })
@@ -1522,11 +1523,14 @@ where
             run_gesture(ws, client_id, ctx, outbox, button_id, gesture).await
         }
         Fire::HoldDown(button_id) => {
-            let keys = match ctx.layout.borrow().actions.get(&button_id) {
-                Some(Action::Hotkey(h)) if h.hold => Some(h.keys.clone()),
-                _ => None,
-            };
-            let Some(keys) = keys else {
+            let held = ctx
+                .layout
+                .borrow()
+                .actions
+                .get(&button_id)
+                .filter(|action| action.is_held())
+                .cloned();
+            let Some((action, keys)) = held.and_then(|a| a.held_inputs().map(|k| (a, k))) else {
                 return Ok(()); // changed since the press
             };
             let Some(executor) = ctx.executor.get().map(Arc::clone) else {
@@ -1536,7 +1540,7 @@ where
                 finish(ctx, outbox, client_id, button_id, Gesture::Hold, outcome);
                 return Ok(());
             };
-            if let Err(e) = Action::Hotkey(padboard_actions::Hotkey::new(keys.clone())).validate() {
+            if let Err(e) = action.validate() {
                 let outcome = ActionOutcome::from_error(&e);
                 finish(ctx, outbox, client_id, button_id, Gesture::Hold, outcome);
                 return Ok(());

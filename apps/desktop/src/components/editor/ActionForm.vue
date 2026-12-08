@@ -52,11 +52,35 @@ const secondScreen = computed(
 const secondScreenNote = computed(() =>
   screenNote((presets.value ?? []).find((p) => p.id === "secondScreen")?.screen),
 );
+/** The virtual game controller exists on Linux only for now (#41). */
+const gamepad = computed(() => props.action.type === "gamepad" || !isWindows);
 const kinds = computed(() =>
   ACTION_KINDS.filter(
-    (k) => (props.allowMulti || k !== "multi") && (k !== "secondScreen" || secondScreen.value),
+    (k) =>
+      (props.allowMulti || k !== "multi") &&
+      (k !== "secondScreen" || secondScreen.value) &&
+      (k !== "gamepad" || gamepad.value),
   ),
 );
+const padButtons = [
+  "a",
+  "b",
+  "x",
+  "y",
+  "leftBumper",
+  "rightBumper",
+  "leftTrigger",
+  "rightTrigger",
+  "dpadUp",
+  "dpadDown",
+  "dpadLeft",
+  "dpadRight",
+  "start",
+  "back",
+  "guide",
+  "leftStick",
+  "rightStick",
+] as const;
 
 function change(action: Action, commit = true) {
   emit("change", action, commit);
@@ -203,6 +227,25 @@ function delay(event: Event): number {
         </option>
       </select>
     </label>
+
+    <template v-else-if="action.type === 'gamepad'">
+      <label class="flex flex-col gap-1.5 text-xs text-muted">
+        {{ t("actions.form.padButton") }}
+        <select
+          class="control"
+          :value="action.params.button"
+          data-field="button"
+          @change="params({ button: ($event.target as HTMLSelectElement).value })"
+        >
+          <option v-for="b in padButtons" :key="b" :value="b">
+            {{ t(`actions.form.padButtons.${b}`) }}
+          </option>
+        </select>
+      </label>
+      <p class="text-sm text-muted-2">
+        {{ t(isWindows ? "actions.form.gamepadWindows" : "actions.form.gamepadHint") }}
+      </p>
+    </template>
 
     <template v-else-if="action.type === 'volume'">
       <label class="flex flex-col gap-1.5 text-xs text-muted">

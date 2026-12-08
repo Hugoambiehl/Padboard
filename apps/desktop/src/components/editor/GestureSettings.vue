@@ -21,17 +21,25 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { edit, checkpoint } = useEditor();
 
-const hotkey = computed(() => (props.button.action.type === "hotkey" ? props.button.action : null));
-const held = computed(() => !!hotkey.value?.params.hold);
+/** A hotkey or a game controller button (#41): both can be held. */
+const holdable = computed(() =>
+  props.button.action.type === "hotkey" || props.button.action.type === "gamepad"
+    ? props.button.action
+    : null,
+);
+const held = computed(() => !!holdable.value?.params.hold);
 const hasSecond = computed(() => !!props.button.longPress || !!props.button.doubleTap);
 
 function setHold(on: boolean) {
-  const action = hotkey.value;
+  const action = holdable.value;
   if (!action) return;
   // `hold` is left out when off (never `false` in the file).
+  const hold = on || undefined;
   emit(
     "action",
-    { type: "hotkey", params: { keys: action.params.keys, hold: on || undefined } },
+    action.type === "hotkey"
+      ? { type: "hotkey", params: { keys: action.params.keys, hold } }
+      : { type: "gamepad", params: { button: action.params.button, hold } },
     true,
   );
 }
@@ -87,7 +95,7 @@ function testable(action: Action) {
     </span>
 
     <label
-      v-if="hotkey"
+      v-if="holdable"
       class="flex items-start gap-2.5 text-sm"
       :class="hasSecond && 'opacity-50'"
     >
@@ -100,9 +108,13 @@ function testable(action: Action) {
         @change="setHold(($event.target as HTMLInputElement).checked)"
       />
       <span class="flex flex-col gap-1">
-        {{ t("gestures.hold") }}
+        {{ t(holdable?.type === "gamepad" ? "gestures.holdPad" : "gestures.hold") }}
         <span class="text-xs leading-relaxed text-muted">
-          {{ hasSecond ? t("gestures.holdExcluded") : t("gestures.holdHint") }}
+          {{
+            hasSecond
+              ? t("gestures.holdExcluded")
+              : t(holdable?.type === "gamepad" ? "gestures.holdPadHint" : "gestures.holdHint")
+          }}
         </span>
       </span>
     </label>

@@ -4,6 +4,7 @@
 import { hotkeyLabel } from "./keys";
 import type {
   Action,
+  GamepadButton,
   HttpMethod,
   MediaCommand,
   MicrophoneCommand,
@@ -25,6 +26,7 @@ export const ACTION_KINDS = [
   "http",
   "command",
   "secondScreen",
+  "gamepad",
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
@@ -54,6 +56,8 @@ export function defaultAction(kind: ActionKind): Action {
       return { type: "http", params: { method: "POST" as HttpMethod, url: "" } };
     case "command":
       return { type: "command", params: { program: "" } };
+    case "gamepad":
+      return { type: "gamepad", params: { button: "a" as GamepadButton } };
   }
 }
 

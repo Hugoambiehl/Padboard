@@ -217,10 +217,10 @@ fn validate_button(button: &ButtonConfig) -> Result<(), ConfigError> {
         ("double tap", &button.double_tap),
     ] {
         let Some(second) = second else { continue };
-        if button.action.is_held_hotkey() {
-            return Err(invalid(format!("a held hotkey cannot have a {name}")));
+        if button.action.is_held() {
+            return Err(invalid(format!("a held button cannot have a {name}")));
         }
-        if matches!(second, Action::SecondScreen) || second.is_held_hotkey() {
+        if matches!(second, Action::SecondScreen) || second.is_held() {
             return Err(invalid(format!("{name}: not a second action")));
         }
         second

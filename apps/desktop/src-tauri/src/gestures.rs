@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use padboard_actions::{ActionError, ActionExecutor, Key};
+use padboard_actions::{ActionError, ActionExecutor, HeldInput};
 use serde::Serialize;
 use tokio::time::Instant;
 
@@ -207,10 +207,10 @@ impl Gestures {
     }
 }
 
-/// One held button.
+/// One held button: its keys or game controller button.
 #[derive(Debug)]
 struct Held {
-    keys: Vec<Key>,
+    keys: Vec<HeldInput>,
     since: std::time::Instant,
 }
 
@@ -218,7 +218,7 @@ struct Held {
 struct HoldsInner {
     /// How many held buttons press each key: down at the first, up after
     /// the last.
-    counts: HashMap<Key, u32>,
+    counts: HashMap<HeldInput, u32>,
     /// By (session, button).
     held: HashMap<(u64, String), Held>,
 }
@@ -240,7 +240,7 @@ impl Holds {
         executor: &dyn ActionExecutor,
         client: u64,
         button: &str,
-        keys: &[Key],
+        keys: &[HeldInput],
     ) -> Result<(), ActionError> {
         let mut inner = self.lock();
         let id = (client, button.to_owned());
@@ -251,7 +251,7 @@ impl Holds {
         for &key in keys {
             let count = inner.counts.entry(key).or_insert(0);
             if *count == 0
-                && let Err(e) = executor.key_down(key)
+                && let Err(e) = executor.input_down(key)
             {
                 inner.counts.remove(&key);
                 Self::let_go(&mut inner, executor, &pressed);
@@ -286,7 +286,7 @@ impl Holds {
         &self,
         executor: &dyn ActionExecutor,
         client: u64,
-        keep: impl Fn(&str, &[Key]) -> bool,
+        keep: impl Fn(&str, &[HeldInput]) -> bool,
     ) -> bool {
         let stale: Vec<String> = {
             let inner = self.lock();
@@ -332,7 +332,7 @@ impl Holds {
 
     /// Releases `keys` in reverse order; a key still held by another
     /// button stays down.
-    fn let_go(inner: &mut HoldsInner, executor: &dyn ActionExecutor, keys: &[Key]) {
+    fn let_go(inner: &mut HoldsInner, executor: &dyn ActionExecutor, keys: &[HeldInput]) {
         for &key in keys.iter().rev() {
             let Some(count) = inner.counts.get_mut(&key) else {
                 continue;
@@ -340,8 +340,8 @@ impl Holds {
             *count -= 1;
             if *count == 0 {
                 inner.counts.remove(&key);
-                if let Err(e) = executor.key_up(key) {
-                    tracing::error!(?key, "could not release a held key: {e}");
+                if let Err(e) = executor.input_up(key) {
+                    tracing::error!(%key, "could not release a held key: {e}");
                 }
             }
         }
@@ -370,6 +370,11 @@ pub fn on_blocking(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use padboard_actions::{GamepadButton, Key};
+
+    fn k(keys: &[Key]) -> Vec<HeldInput> {
+        keys.iter().copied().map(HeldInput::Key).collect()
+    }
 
     fn kinds(hold: bool, long_press: bool, double_tap: bool) -> Kinds {
         Kinds {
@@ -529,6 +534,17 @@ mod tests {
             self.log.lock().unwrap().push(format!("up {key:?}"));
             Ok(())
         }
+        fn pad_down(&self, button: GamepadButton) -> Result<(), ActionError> {
+            self.log
+                .lock()
+                .unwrap()
+                .push(format!("down pad {button:?}"));
+            Ok(())
+        }
+        fn pad_up(&self, button: GamepadButton) -> Result<(), ActionError> {
+            self.log.lock().unwrap().push(format!("up pad {button:?}"));
+            Ok(())
+        }
     }
 
     impl Keys {
@@ -543,7 +559,7 @@ mod tests {
         let holds = Holds::default();
         let start = std::time::Instant::now();
         holds
-            .down(&keys, 1, "a", &[Key::ShiftLeft, Key::KeyH])
+            .down(&keys, 1, "a", &k(&[Key::ShiftLeft, Key::KeyH]))
             .unwrap();
         assert!(holds.holding(1));
         holds.up(&keys, 1, "a");
@@ -561,9 +577,9 @@ mod tests {
     fn a_key_held_twice_goes_up_after_the_last() {
         let keys = Keys::default();
         let holds = Holds::default();
-        holds.down(&keys, 1, "a", &[Key::ShiftLeft]).unwrap();
+        holds.down(&keys, 1, "a", &k(&[Key::ShiftLeft])).unwrap();
         holds
-            .down(&keys, 2, "b", &[Key::ShiftLeft, Key::KeyB])
+            .down(&keys, 2, "b", &k(&[Key::ShiftLeft, Key::KeyB]))
             .unwrap();
         assert_eq!(keys.take(), ["down ShiftLeft", "down KeyB"]);
         assert!(holds.up_client(&keys, 1));
@@ -582,13 +598,13 @@ mod tests {
         let holds = Holds::default();
         assert!(
             holds
-                .down(&keys, 1, "a", &[Key::ControlLeft, Key::KeyX])
+                .down(&keys, 1, "a", &k(&[Key::ControlLeft, Key::KeyX]))
                 .is_err()
         );
         assert_eq!(keys.take(), ["down ControlLeft", "up ControlLeft"]);
         assert!(!holds.holding(1));
         // Nothing left counted: the next hold presses Control again.
-        holds.down(&keys, 1, "b", &[Key::ControlLeft]).unwrap();
+        holds.down(&keys, 1, "b", &k(&[Key::ControlLeft])).unwrap();
         assert_eq!(keys.take(), ["down ControlLeft"]);
     }
 
@@ -596,11 +612,28 @@ mod tests {
     fn stale_holds_are_released_others_kept() {
         let keys = Keys::default();
         let holds = Holds::default();
-        holds.down(&keys, 1, "a", &[Key::KeyA]).unwrap();
-        holds.down(&keys, 1, "b", &[Key::KeyB]).unwrap();
+        holds.down(&keys, 1, "a", &k(&[Key::KeyA])).unwrap();
+        holds.down(&keys, 1, "b", &k(&[Key::KeyB])).unwrap();
         keys.take();
         assert!(holds.up_unless(&keys, 1, |button, _| button == "a"));
         assert_eq!(keys.take(), ["up KeyB"]);
         assert!(holds.holding(1));
+    }
+
+    #[test]
+    fn a_game_controller_button_is_held_like_a_key() {
+        let keys = Keys::default();
+        let holds = Holds::default();
+        let pad = [HeldInput::Pad(GamepadButton::A)];
+        holds.down(&keys, 1, "a", &pad).unwrap();
+        holds.down(&keys, 2, "b", &pad).unwrap();
+        assert!(holds.up_client(&keys, 1));
+        assert_eq!(
+            keys.take(),
+            ["down pad A"],
+            "the other tablet still holds it"
+        );
+        assert!(holds.up_all(&keys));
+        assert_eq!(keys.take(), ["up pad A"]);
     }
 }

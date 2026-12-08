@@ -136,6 +136,17 @@ pub struct RecordingExecutor {
 }
 
 impl RecordingExecutor {
+    fn record_pad(
+        &self,
+        kind: &str,
+        button: padboard_actions::GamepadButton,
+    ) -> Result<(), ActionError> {
+        let path = self.file.lock().unwrap_or_else(PoisonError::into_inner);
+        tracing::info!(kind, ?button, "test mode: game controller button recorded");
+        let entry = serde_json::json!({ "type": kind, "params": { "button": button } });
+        Self::append(&path, &entry).map_err(|e| ActionError::Failed(format!("cannot record: {e}")))
+    }
+
     #[must_use]
     pub fn new(file: impl Into<PathBuf>) -> Self {
         Self {
@@ -172,6 +183,15 @@ impl ActionExecutor for RecordingExecutor {
 
     fn key_up(&self, key: padboard_actions::Key) -> Result<(), ActionError> {
         self.record_key("keyUp", key)
+    }
+
+    /// Recorded as `{"type": "padDown", "params": {"button": "a"}}`.
+    fn pad_down(&self, button: padboard_actions::GamepadButton) -> Result<(), ActionError> {
+        self.record_pad("padDown", button)
+    }
+
+    fn pad_up(&self, button: padboard_actions::GamepadButton) -> Result<(), ActionError> {
+        self.record_pad("padUp", button)
     }
 }
 

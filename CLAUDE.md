@@ -194,6 +194,13 @@ add/adjust round-trip serialization tests.
   else a paused one, else the media key; `open`: URLs and documents with
   `xdg-open`, `.desktop` entries with `gio launch`, programs started directly
   (no shell, own process group); lock with `loginctl lock-session`.
+- **Game controller** (#41, `Action::Gamepad`, `GamepadButton`): Linux
+  only for now, a uinput pad made at the first press
+  (`linux/gamepad.rs`: `xpad`'s Xbox 360 codes and ids, so SDL, Steam
+  and Proton map it), tap = `PAD_TAP` 50 ms, `hold` like held hotkeys
+  (`HeldInput` in `Holds`, `pad_down` / `pad_up`). Listed in the library
+  on Linux only; Windows needs a driver (proposal on #41), the executor
+  refuses it there.
 - An action with no Linux equivalent must **log clearly and return an error**,
   never panic.
 - Executors are **blocking** (a hotkey holds keys ~20 ms): call them from
