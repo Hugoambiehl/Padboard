@@ -1029,8 +1029,19 @@ fn set_obs(
 #[tauri::command]
 async fn get_trucks(
     backend: tauri::State<'_, Backend>,
+    from_event: Option<bool>,
 ) -> Result<integrations::trucks::setup::TrucksView, ()> {
-    Ok(backend.trucks.view())
+    let view = backend.trucks.view();
+    // The other end of "trucks event sent to the window" (Windows test
+    // plan 38.6): the window got it and asked.
+    if from_event == Some(true) {
+        let game = view.connected.as_ref().map(|c| c.game);
+        tracing::debug!(
+            ?game,
+            "the window read the ETS2 / ATS games after the event"
+        );
+    }
+    Ok(view)
 }
 
 /// Installs (or updates) the game module in a listed game's folder.
@@ -1717,9 +1728,15 @@ pub fn run() {
                 trucks_setup.set_trucks(Arc::clone(&trucks));
                 let mut connected = trucks.connected();
                 let trucks_handle = app.handle().clone();
+                // Logged at DEBUG: on Windows the card once missed the
+                // end of a connection (Windows test plan 38.6).
                 tauri::async_runtime::spawn(async move {
                     while connected.changed().await.is_ok() {
-                        let _ = trucks_handle.emit(TRUCKS_EVENT, ());
+                        let game = connected.borrow().as_ref().map(|c| c.game);
+                        match trucks_handle.emit(TRUCKS_EVENT, ()) {
+                            Ok(()) => tracing::debug!(?game, "trucks event sent to the window"),
+                            Err(e) => tracing::warn!(?game, "cannot emit the trucks event: {e}"),
+                        }
                     }
                 });
                 running_integrations.add(trucks);

@@ -3488,6 +3488,23 @@ game by Padboard.
 | Remove | Quit the game, *Retirer le module* | *Module non installé*; `padboard.dll`, `padboard-version.txt` gone; `plugins` gone if it held nothing else |
 | Game clean | Start ETS2 again | No SDK message, no `[padboard]` line; quit |
 
+### 38.6 The card at the game's end (0.7.0-rc.1, issue #104)
+
+The card once kept « Connecté » 40 s after the game quit. The card now
+reads the games every 2 s as a fallback: this checks whether the event
+itself arrives. Start the test app with the log at DEBUG for Padboard
+(the default already; to be sure: `$env:PADBOARD_LOG =
+'info,padboard_desktop_lib=debug'` before starting it), *Connexions*
+open.
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Behind the game | Game running and connected, Padboard's window behind it; quit the game from its menu | `app.log`, within ~1 s of *ETS2 / ATS connection ended*: `trucks event sent to the window` (`game=None`), then `the window read the ETS2 / ATS games after the event` (`game=None`). Note both times. Only the first: the window did not get it (#104). Neither: not emitted |
+| In front | Start the game again, wait for *Connecté*; bring Padboard's window in front (game still running), quit the game with Alt+Tab → its menu, or from the Task Manager | The same two lines; the card says *Lance le jeu…* within ~2 s at worst |
+| Connect | At each game start | The same two lines with `game=Some(Ets2)` |
+
+Report the lines (or their absence) in #104.
+
 ### 38 results, Release run 48065375463 (2026-12-08, on site)
 
 Windows 11, ETS2 1.62.3.3s (Steam), Padboard 0.7.0-dev in system test

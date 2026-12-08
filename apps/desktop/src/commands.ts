@@ -109,7 +109,8 @@ export type ObsInfo =
 export const getObs = () => invoke<ObsInfo>("get_obs");
 
 // ETS2 / ATS (#93). Errors are `InstallError`s (types/trucks.ts).
-export const getTrucks = () => invoke<TrucksView>("get_trucks");
+/** `fromEvent`: read because of the `trucks` event (logged by the PC). */
+export const getTrucks = (fromEvent = false) => invoke<TrucksView>("get_trucks", { fromEvent });
 export const installTrucksModule = (folder: string) =>
   invoke<TrucksView>("install_trucks_module", { folder });
 export const removeTrucksModule = (folder: string) =>
