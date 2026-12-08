@@ -574,7 +574,32 @@ fn remove(dir: &Path) -> Result<(), VddError> {
 /// elevated process wrote.
 pub fn run_elevated(arg: &str) -> Result<(), VddError> {
     let failed = |detail: String| VddError::Install { detail };
-    let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
+    if let Some(dir) = super::program_data_dir() {
+        let _ = std::fs::remove_file(dir.join(RESULT));
+    }
+    let code = match start_elevated(arg) {
+        Ok(code) => code,
+        Err(None) => return Err(VddError::Refused),
+        Err(Some(detail)) => return Err(failed(detail)),
+    };
+    let written = super::program_data_dir()
+        .and_then(|dir| std::fs::read_to_string(dir.join(RESULT)).ok())
+        .and_then(|text| serde_json::from_str::<Option<VddError>>(&text).ok());
+    match (code, written) {
+        (0, _) => Ok(()),
+        (_, Some(Some(e))) => Err(e),
+        (code, _) => Err(failed(format!("exit code {code} (see {LOG})"))),
+    }
+}
+
+/// Starts this program elevated with `arg` alone (an administrator
+/// prompt, no window) and waits for its exit code. Shared by the virtual
+/// display driver and ViGEmBus (`crate::vigem`). Run on a blocking thread.
+///
+/// # Errors
+/// `None` when the prompt was refused, else why it could not start.
+pub fn start_elevated(arg: &str) -> Result<u32, Option<String>> {
+    let exe = std::env::current_exe().map_err(|e| Some(e.to_string()))?;
     let exe = os_wide(&exe);
     let params = wide(arg);
     let mut info = SHELLEXECUTEINFOW {
@@ -586,19 +611,16 @@ pub fn run_elevated(arg: &str) -> Result<(), VddError> {
         nShow: SW_HIDE.0,
         ..Default::default()
     };
-    if let Some(dir) = super::program_data_dir() {
-        let _ = std::fs::remove_file(dir.join(RESULT));
-    }
     // SAFETY: `info` and the strings it points to outlive the call.
     if let Err(e) = unsafe { ShellExecuteExW(&raw mut info) } {
         if e.code() == ERROR_CANCELLED.to_hresult() {
             tracing::info!(arg, "administrator prompt refused");
-            return Err(VddError::Refused);
+            return Err(None);
         }
-        return Err(failed(format!("ShellExecuteExW: {e}")));
+        return Err(Some(format!("ShellExecuteExW: {e}")));
     }
     let process = info.hProcess;
-    let mut code = 0u32;
+    let mut code = u32::MAX;
     // SAFETY: the process handle is ours until closed.
     unsafe {
         if WaitForSingleObject(process, INFINITE) == WAIT_OBJECT_0 {
@@ -606,13 +628,6 @@ pub fn run_elevated(arg: &str) -> Result<(), VddError> {
         }
         let _ = CloseHandle(process);
     }
-    let written = super::program_data_dir()
-        .and_then(|dir| std::fs::read_to_string(dir.join(RESULT)).ok())
-        .and_then(|text| serde_json::from_str::<Option<VddError>>(&text).ok());
     tracing::info!(arg, code, "elevated Padboard finished");
-    match (code, written) {
-        (0, _) => Ok(()),
-        (_, Some(Some(e))) => Err(e),
-        (code, _) => Err(failed(format!("exit code {code} (see {LOG})"))),
-    }
+    Ok(code)
 }

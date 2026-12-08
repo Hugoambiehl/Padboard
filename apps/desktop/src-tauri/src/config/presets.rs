@@ -20,7 +20,8 @@ pub enum PresetGroup {
     Media,
     Navigation,
     Obs,
-    /// The virtual game controller (#41), Linux only for now.
+    /// The virtual game controller (#41): Linux, and Windows with the
+    /// ViGEmBus driver.
     Gamepad,
     /// An integration's actions (#40): one library group per integration,
     /// named by [`Preset::integration`].
@@ -105,6 +106,10 @@ pub struct Preset {
     /// the active look).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stateful: Option<bool>,
+    /// The game controller's entry on a Windows PC without the ViGEmBus
+    /// driver (#41): greyed out, the card « Manette virtuelle » installs it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gamepad_driver_missing: Option<bool>,
 }
 
 fn preset(id: &str, group: PresetGroup, color: Category, icon: &str, keys: &[Key]) -> Preset {
@@ -128,6 +133,7 @@ fn with_action(
         integration: None,
         holdable: None,
         stateful: None,
+        gamepad_driver_missing: None,
     }
 }
 
@@ -182,8 +188,9 @@ fn volume(id: &str, icon: &str, command: VolumeCommand) -> Preset {
 /// The library for this operating system.
 #[must_use]
 /// The library; `second_screen`: what the PC's second screen source can
-/// do (`None`: no source here, the entry is left out).
-pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
+/// do (`None`: no source here, the entry is left out); `gamepad_ready`:
+/// the virtual game controller can be made (Windows: ViGEmBus installed).
+pub fn presets(second_screen: Option<ScreenSupport>, gamepad_ready: bool) -> Vec<Preset> {
     use Category::{Blue, Grey, Red, Teal, Violet};
     use Key::{AltLeft, ControlLeft, KeyC, KeyD, KeyV, KeyX, KeyZ, MetaLeft, ShiftLeft};
     use PresetGroup::{Media, System};
@@ -305,19 +312,22 @@ pub fn presets(second_screen: Option<ScreenSupport>) -> Vec<Preset> {
             &[ControlLeft, AltLeft, Key::KeyT],
         ));
     }
-    if cfg!(target_os = "linux") {
-        // A button of the virtual game controller (#41); Windows needs a
-        // driver, not chosen yet: not listed there.
-        list.push(with_action(
-            "gamepad",
-            PresetGroup::Gamepad,
-            Blue,
-            "Gamepad2",
-            Action::Gamepad(GamepadAction {
-                button: GamepadButton::A,
-                hold: false,
-            }),
-        ));
+    if cfg!(any(target_os = "linux", windows)) {
+        // A button of the virtual game controller (#41); on Windows listed
+        // even without its driver, greyed out with the reason.
+        list.push(Preset {
+            gamepad_driver_missing: (!gamepad_ready).then_some(true),
+            ..with_action(
+                "gamepad",
+                PresetGroup::Gamepad,
+                Blue,
+                "Gamepad2",
+                Action::Gamepad(GamepadAction {
+                    button: GamepadButton::A,
+                    hold: false,
+                }),
+            )
+        });
     }
     if let Some(support) = second_screen {
         // Shows the PC on the tablet that pressed it (#20); listed even
@@ -455,7 +465,7 @@ mod tests {
 
     #[test]
     fn presets_are_valid_and_unique() {
-        let list = presets(Some(crate::screen::ScreenSupport::ready(false)));
+        let list = presets(Some(crate::screen::ScreenSupport::ready(false)), true);
         let ids: HashSet<_> = list.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids.len(), list.len());
         for p in &list {
@@ -487,7 +497,7 @@ mod tests {
     fn the_second_screen_is_listed_with_its_support_when_there_is_a_source() {
         use crate::screen::{ScreenSupport, ScreenUnavailable};
         let entry = |support: Option<ScreenSupport>| {
-            presets(support)
+            presets(support, true)
                 .into_iter()
                 .find(|p| p.id == "secondScreen")
         };
@@ -505,9 +515,24 @@ mod tests {
     }
 
     #[test]
+    fn the_gamepad_says_when_its_driver_is_missing() {
+        let entry = |ready| {
+            presets(None, ready)
+                .into_iter()
+                .find(|p| p.id == "gamepad")
+                .unwrap()
+        };
+        assert_eq!(entry(true).gamepad_driver_missing, None);
+        assert_eq!(entry(false).gamepad_driver_missing, Some(true));
+    }
+
+    #[test]
     fn shortcuts_follow_the_operating_system() {
         let keys = |id: &str| {
-            let p = presets(None).into_iter().find(|p| p.id == id).unwrap();
+            let p = presets(None, true)
+                .into_iter()
+                .find(|p| p.id == id)
+                .unwrap();
             let Action::Hotkey(h) = p.action else {
                 unreachable!()
             };
@@ -521,7 +546,10 @@ mod tests {
         } else {
             assert_eq!(keys("screenshot"), [Key::PrintScreen]);
         }
-        let lock = presets(None).into_iter().find(|p| p.id == "lock").unwrap();
+        let lock = presets(None, true)
+            .into_iter()
+            .find(|p| p.id == "lock")
+            .unwrap();
         assert_eq!(lock.action, Action::Lock);
     }
 }

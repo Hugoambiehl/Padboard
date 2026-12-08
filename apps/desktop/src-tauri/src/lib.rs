@@ -44,6 +44,7 @@ mod tray;
 pub mod updates;
 mod usb_peer;
 mod vdd;
+mod vigem;
 mod wifi;
 
 use std::path::{Path, PathBuf};
@@ -723,6 +724,110 @@ async fn remove_vdd(backend: tauri::State<'_, Backend>) -> Result<vdd::VddInfo, 
     Ok(vdd::info(backend.screen_side()))
 }
 
+/// The game controller driver's state (ViGEmBus, Windows, #41).
+#[tauri::command]
+fn gamepad_driver_info() -> vigem::GamepadDriverInfo {
+    vigem::info()
+}
+
+/// Installs ViGEmBus (Windows): the pinned installer is checked here
+/// first, then an elevated Padboard (one administrator prompt) downloads,
+/// checks and runs it.
+#[tauri::command]
+async fn install_gamepad_driver(
+    backend: tauri::State<'_, Backend>,
+) -> Result<vigem::GamepadDriverInfo, vigem::VigemError> {
+    if !vigem::offered() {
+        return Err(vigem::VigemError::Unsupported);
+    }
+    if vigem::service_marked_for_deletion() {
+        return Err(vigem::VigemError::RestartPending);
+    }
+    let Some(http) = updates::client() else {
+        return Err(vigem::VigemError::Network {
+            detail: "TLS unavailable".into(),
+        });
+    };
+    tracing::info!(
+        version = vigem::VERSION,
+        "the user asked for the game controller driver: checking it"
+    );
+    let scratch = backend.config.root().join("vigem-check");
+    #[cfg(windows)]
+    let verify = vigem::verify_signature;
+    #[cfg(not(windows))]
+    let verify = |_: &Path| Err::<(), String>("Windows only".into());
+    vigem::precheck(&http, &vigem::Installer::pinned(), &scratch, verify).await?;
+    #[cfg(windows)]
+    let restart_needed =
+        tokio::task::spawn_blocking(|| run_vigem_elevated(vigem::elevated::INSTALL_ARG))
+            .await
+            .map_err(|e| vigem::VigemError::Install {
+                detail: e.to_string(),
+            })??
+            .restart_needed;
+    #[cfg(not(windows))]
+    let restart_needed = false;
+    let mut info = vigem::info();
+    info.restart_pending |= restart_needed && !info.installed;
+    Ok(info)
+}
+
+/// Removes ViGEmBus when Padboard installed it (one administrator
+/// prompt); the virtual pad is unplugged first. Windows may finish at the
+/// next restart: `restartPending`, not an error.
+#[tauri::command]
+async fn remove_gamepad_driver(
+    backend: tauri::State<'_, Backend>,
+) -> Result<vigem::GamepadDriverInfo, vigem::VigemError> {
+    if !vigem::offered() {
+        return Err(vigem::VigemError::Unsupported);
+    }
+    if !vigem::info().by_padboard {
+        return Err(vigem::VigemError::NotOurs);
+    }
+    if let Some(executor) = backend.server.executor.get() {
+        executor.release_gamepad();
+    }
+    #[cfg(windows)]
+    let restart_needed =
+        tokio::task::spawn_blocking(|| run_vigem_elevated(vigem::elevated::REMOVE_ARG))
+            .await
+            .map_err(|e| vigem::VigemError::Install {
+                detail: e.to_string(),
+            })??
+            .restart_needed;
+    #[cfg(not(windows))]
+    let restart_needed = false;
+    let mut info = vigem::info();
+    info.restart_pending |= restart_needed;
+    Ok(info)
+}
+
+/// Starts the elevated Padboard for ViGEmBus and reads its answer.
+#[cfg(windows)]
+fn run_vigem_elevated(arg: &str) -> Result<vigem::Done, vigem::VigemError> {
+    let failed = |detail: String| vigem::VigemError::Install { detail };
+    let result_file = vigem::program_data_dir().map(|dir| dir.join(vigem::RESULT));
+    if let Some(file) = &result_file {
+        let _ = std::fs::remove_file(file);
+    }
+    let code = match vdd::elevated::start_elevated(arg) {
+        Ok(code) => code,
+        Err(None) => return Err(vigem::VigemError::Refused),
+        Err(Some(detail)) => return Err(failed(detail)),
+    };
+    let written = result_file
+        .and_then(|file| std::fs::read_to_string(file).ok())
+        .and_then(|text| {
+            serde_json::from_str::<Result<vigem::Done, vigem::VigemError>>(&text).ok()
+        });
+    match written {
+        Some(answer) => answer,
+        None => Err(failed(format!("exit code {code} (see {})", vigem::LOG))),
+    }
+}
+
 /// Left or right of the PC's monitors (read at the next start).
 #[tauri::command]
 fn set_screen_side(
@@ -879,7 +984,11 @@ fn stop_second_screen(backend: tauri::State<'_, Backend>) -> bool {
 /// screen only where a picture source exists).
 #[tauri::command]
 fn library(backend: tauri::State<'_, Backend>) -> Vec<config::presets::Preset> {
-    config::presets::presets(backend.server.screen_source.as_ref().map(|s| (s.support)()))
+    config::presets::presets(
+        backend.server.screen_source.as_ref().map(|s| (s.support)()),
+        // Simulated test mode records presses: nothing to install.
+        backend.server.simulated || padboard_actions::gamepad_driver_present(),
+    )
 }
 
 /// OBS settings (password left out) and connection status.
@@ -1337,6 +1446,11 @@ pub fn run() {
     if let Some(what) = vdd::elevated::requested() {
         std::process::exit(vdd::elevated::main(what));
     }
+    // … or the game controller driver (ViGEmBus, #41).
+    #[cfg(windows)]
+    if let Some(what) = vigem::elevated::requested() {
+        std::process::exit(vigem::elevated::main(what));
+    }
     let test_mode = TestMode::from_env();
     init_tracing(test_mode.as_ref().ok().and_then(Option::as_ref));
 
@@ -1458,6 +1572,9 @@ pub fn run() {
             vdd_info,
             install_vdd,
             remove_vdd,
+            gamepad_driver_info,
+            install_gamepad_driver,
+            remove_gamepad_driver,
             set_screen_side
         ])
         .setup(move |app| {
