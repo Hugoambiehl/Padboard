@@ -372,6 +372,23 @@ fn button_mut<'a>(c: &'a mut Config, button_id: &str) -> Result<&'a mut ButtonCo
     Ok(&mut grid_mut(&mut c.profiles[p], g).buttons[b])
 }
 
+/// `name` if nothing has it yet, else the first free « name (N) » from 2
+/// (an imported « Aeternum (2) » that is taken becomes « Aeternum (3) »).
+fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    if !taken(name) {
+        return name.to_owned();
+    }
+    let base = name
+        .strip_suffix(')')
+        .and_then(|s| s.rsplit_once(" ("))
+        .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(name, |(base, _)| base);
+    (2u32..)
+        .map(|n| format!("{base} ({n})"))
+        .find(|candidate| !taken(candidate))
+        .expect("a free name")
+}
+
 /// New ids for a copied profile, and its navigation buttons pointed at the
 /// copies of their pages and folders.
 pub(crate) fn renew_ids(profile: &mut ProfileConfig) {
@@ -485,6 +502,7 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
         Edit::ImportProfile { mut profile } => {
             renew_ids(&mut profile);
             profile.id = new_id();
+            profile.name = free_name(&profile.name, |n| c.profiles.iter().any(|p| p.name == n));
             created = Some(profile.id.clone());
             c.profiles.push(profile);
         }
@@ -495,6 +513,8 @@ fn apply(c: &mut Config, edit: Edit) -> Result<EditOutcome, EditError> {
             folders,
         } => {
             let target = profile_mut(c, &profile_id)?;
+            let mut page = page;
+            page.name = free_name(&page.name, |n| target.pages.iter().any(|p| p.name == n));
             let mut part = ProfileConfig {
                 id: String::new(),
                 name: String::new(),

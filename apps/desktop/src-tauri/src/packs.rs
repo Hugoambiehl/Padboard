@@ -680,6 +680,63 @@ mod tests {
     }
 
     #[test]
+    fn imports_under_a_free_name() {
+        let config = config();
+        let pack = export(&config, "demo", None).unwrap();
+        let name = config.profiles[0].name.clone();
+        let mut editor = Editor::new(config);
+        let mut names = Vec::new();
+        for _ in 0..3 {
+            let id = editor
+                .apply(edit_for(&pack, true, "demo", None))
+                .unwrap()
+                .created_id
+                .unwrap();
+            let p = editor
+                .config()
+                .profiles
+                .iter()
+                .find(|p| p.id == id)
+                .unwrap();
+            names.push(p.name.clone());
+        }
+        assert_eq!(
+            names,
+            [
+                format!("{name} (2)"),
+                format!("{name} (3)"),
+                format!("{name} (4)")
+            ]
+        );
+        // A chosen name that is taken gets the next free number too.
+        let id = editor
+            .apply(edit_for(&pack, true, "demo", Some(format!("{name} (3)"))))
+            .unwrap()
+            .created_id
+            .unwrap();
+        let p = editor
+            .config()
+            .profiles
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap();
+        assert_eq!(p.name, format!("{name} (5)"));
+
+        // A page into a profile that has a page of that name.
+        let page_pack = export(editor.config(), "demo", Some("page-1")).unwrap();
+        let page_name = editor.config().profiles[0].pages[0].name.clone();
+        for expected in [format!("{page_name} (2)"), format!("{page_name} (3)")] {
+            let page = editor
+                .apply(edit_for(&page_pack, true, "demo", None))
+                .unwrap()
+                .created_id
+                .unwrap();
+            let pages = &editor.config().profiles[0].pages;
+            assert_eq!(pages.iter().find(|p| p.id == page).unwrap().name, expected);
+        }
+    }
+
+    #[test]
     fn refuses_newer_or_foreign_files() {
         assert!(matches!(
             parse("{\"padboardPack\": 9}"),
