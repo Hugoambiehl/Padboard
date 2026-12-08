@@ -618,6 +618,9 @@
     },
     "integrationHints": {
       "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state."
+    },
+    "gamepad": {
+      "noDriver": "Unavailable on this PC: install the game controller driver (« Virtual game controller » card, Connections view)."
     }
   },
   "inspector": {
@@ -871,9 +874,9 @@
         "rightStick": "Right stick click"
       },
       "gamepadHint": "Padboard adds a virtual game controller to the PC (seen as an Xbox 360 controller) the first time it is used. For a game that ignores the keyboard: bind this button in the game's controls.",
-      "gamepadWindows": "The virtual game controller does not exist on Windows yet: this button does nothing on this PC.",
       "integration": "Integration",
-      "integrationAction": "Action"
+      "integrationAction": "Action",
+      "gamepadNoDriver": "The game controller driver is not installed on this PC: this button does nothing until you install it (« Virtual game controller » card, Connections view)."
     }
   },
   "folders": {
@@ -969,7 +972,9 @@
       "license": "Android SDK License (not free)",
       "text": "On Windows only, and only when you ask for it (“Install adb”, USB devices card), after you accept Google's license. Optional: Wi-Fi does not need it, and on Linux adb comes from your distribution's free package (Apache-2.0).",
       "vdd": "MIT and MS-PL (free software)",
-      "vddText": "On Windows only and only if you ask (“Install the virtual screen…”, Extended screen card): downloaded from the official signed release, never included in Padboard. Optional: without it, the second screen is a mirror."
+      "vddText": "On Windows only and only if you ask (“Install the virtual screen…”, Extended screen card): downloaded from the official signed release, never included in Padboard. Optional: without it, the second screen is a mirror.",
+      "vigem": "BSD-3-Clause (free software)",
+      "vigemText": "On Windows only and only if you ask (« Install the game controller driver… », Virtual game controller card): downloaded from the official signed release, never included in Padboard. Archived since 2023. Optional: without it, only the « Game controller button » action is unavailable."
     }
   },
   "obs": {
@@ -1191,6 +1196,49 @@
       "driverDeclined": "The driver's installation was cancelled in “Windows Security”: nothing was left on the PC. The second screen is still available as a mirror.",
       "install": "Failed: {detail}",
       "removeRefused": "The administrator prompt was refused: the virtual screen is still installed. You can remove it later here, or in Device Manager (Display adapters → Virtual Display Driver → Uninstall device, ticking the driver's removal)."
+    }
+  },
+  "gamepadDriver": {
+    "title": "Virtual game controller",
+    "intro": "The « Game controller button » action presses a button of a virtual Xbox 360 controller, for games that ignore the keyboard. On Windows it needs the ViGEmBus driver, which Padboard installs when you ask.",
+    "notInstalled": "Game controller driver not installed: « Game controller button » is greyed out in the library.",
+    "installed": "Game controller driver installed (ViGEmBus). The controller only appears at the first press, and goes when Padboard quits.",
+    "installedElsewhere": "Game controller driver installed by another program (ViGEmBus): Padboard uses it as it is and never removes it.",
+    "restartPending": "Game controller driver removed: Windows finishes deleting it at the PC's next restart. You can install it again afterwards.",
+    "install": "Install the game controller driver…",
+    "remove": "Remove the game controller driver",
+    "removing": "Removing…",
+    "removeHint": "Uninstalls ViGEmBus (one administrator prompt). « Game controller button » is greyed out again.",
+    "removed": "The game controller driver was removed.",
+    "help": "Help",
+    "dialog": {
+      "title": "Install the game controller driver",
+      "what": "Padboard will download ViGEmBus {version}, a virtual game controller driver from a separate project (nefarius/ViGEmBus), then install it. It is not made by Padboard nor included in Padboard.",
+      "license": "Free software: BSD-3-Clause license. Installer signed by Nefarius Software Solutions e.U. (the certificate has expired since, but the signature is timestamped: it stays valid).",
+      "archived": "Archived by its author since November 2023: it gets no more updates. It still installs and works on Windows 11 with « Memory integrity » on, without a restart.",
+      "changes": "What is installed: the ViGEmBus driver (a « Nefarius Virtual Gamepad Emulation Bus » device and its service), listed in Settings → Apps as « ViGEm Bus Driver ». No scheduled task.",
+      "access": "Any program on the PC can use this driver to create virtual controllers, without administrator rights (this is how it works).",
+      "next": "Next: one administrator prompt, then the install runs without any other window.",
+      "pad": "The controller (seen as an Xbox 360 controller) only appears at the first press of a game controller button, and goes when Padboard quits.",
+      "remove": "To take it away: « Remove the game controller driver » in this card. Uninstalling Padboard leaves it in place.",
+      "checks": "Padboard checks the installer's SHA-256 fingerprint (pinned for this version) and its signature (Nefarius Software Solutions e.U., certificate issued by DigiCert) before installing, then again as administrator.",
+      "project": "Project page",
+      "readLicense": "Read the license",
+      "cancel": "Cancel",
+      "install": "Install",
+      "installing": "Checking and installing…"
+    },
+    "error": {
+      "unsupported": "The virtual game controller is offered on Windows only on a 64-bit PC (x64).",
+      "unavailable": "GitHub no longer serves ViGEmBus {version}, the version Padboard can check: nothing was installed.",
+      "network": "Download failed: {detail}",
+      "checksum": "The file received is not the expected installer ({received} of {expected} bytes): nothing was installed. If a Wi-Fi portal or a proxy is the cause, open a page in your browser, then try again.",
+      "signature": "The installer is not signed as expected (Nefarius Software Solutions e.U.): nothing was installed.",
+      "refused": "The administrator prompt was refused: nothing was installed.",
+      "notOurs": "This driver was installed by another program: Padboard does not remove it.",
+      "restartPending": "Windows must restart first to finish removing the previous driver: restart the PC, then try again.",
+      "install": "Failed: {detail}",
+      "removeRefused": "The administrator prompt was refused: the game controller driver is still installed. You can remove it later here, or in Settings → Apps (« ViGEm Bus Driver »)."
     }
   }
 }

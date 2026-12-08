@@ -618,6 +618,9 @@
     },
     "integrationHints": {
       "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion."
+    },
+    "gamepad": {
+      "noDriver": "Indisponible sur ce PC : installe le pilote de manette (carte « Manette virtuelle », vue Connexions)."
     }
   },
   "inspector": {
@@ -871,9 +874,9 @@
         "rightStick": "Clic du stick droit"
       },
       "gamepadHint": "Padboard ajoute une manette virtuelle au PC (vue comme une manette Xbox 360) à la première utilisation. Pour un jeu qui n’écoute pas le clavier : associe ce bouton dans les commandes du jeu.",
-      "gamepadWindows": "La manette virtuelle n’existe pas encore sous Windows : ce bouton ne fait rien sur ce PC.",
       "integration": "Intégration",
-      "integrationAction": "Action"
+      "integrationAction": "Action",
+      "gamepadNoDriver": "Le pilote de manette n’est pas installé sur ce PC : ce bouton ne fait rien tant que tu ne l’as pas installé (carte « Manette virtuelle », vue Connexions)."
     }
   },
   "folders": {
@@ -969,7 +972,9 @@
       "license": "Licence du SDK Android (non libre)",
       "text": "Sous Windows uniquement et seulement si tu le demandes (« Installer adb », carte Appareils USB), après acceptation de la licence de Google. Facultatif : la connexion Wi-Fi n’en a pas besoin, et sous Linux adb vient du paquet libre de ta distribution (Apache-2.0).",
       "vdd": "MIT et MS-PL (logiciel libre)",
-      "vddText": "Sous Windows uniquement et seulement si tu le demandes (« Installer l’écran virtuel… », carte Écran étendu) : téléchargé depuis la release officielle signée, jamais inclus dans Padboard. Facultatif : sans lui, le second écran est un miroir."
+      "vddText": "Sous Windows uniquement et seulement si tu le demandes (« Installer l’écran virtuel… », carte Écran étendu) : téléchargé depuis la release officielle signée, jamais inclus dans Padboard. Facultatif : sans lui, le second écran est un miroir.",
+      "vigem": "BSD-3-Clause (logiciel libre)",
+      "vigemText": "Sous Windows uniquement et seulement si tu le demandes (« Installer le pilote de manette… », carte Manette virtuelle) : téléchargé depuis la release officielle signée, jamais inclus dans Padboard. Projet archivé depuis 2023. Facultatif : sans lui, seule l’action « Bouton de manette » est indisponible."
     }
   },
   "obs": {
@@ -1191,6 +1196,49 @@
       "driverDeclined": "L’installation du pilote a été annulée dans « Sécurité de Windows » : rien n’est resté sur le PC. Le second écran reste disponible en miroir.",
       "install": "Échec : {detail}",
       "removeRefused": "L’invite administrateur a été refusée : l’écran virtuel est toujours installé. Tu peux le retirer plus tard ici, ou dans le Gestionnaire de périphériques (Cartes graphiques → Virtual Display Driver → Désinstaller l’appareil, en cochant la suppression du pilote)."
+    }
+  },
+  "gamepadDriver": {
+    "title": "Manette virtuelle",
+    "intro": "L’action « Bouton de manette » appuie sur un bouton d’une manette Xbox 360 virtuelle, pour les jeux qui n’écoutent pas le clavier. Sous Windows, elle a besoin du pilote ViGEmBus, que Padboard installe à ta demande.",
+    "notInstalled": "Pilote de manette non installé : « Bouton de manette » est grisé dans la bibliothèque.",
+    "installed": "Pilote de manette installé (ViGEmBus). La manette n’apparaît qu’au premier appui, et disparaît quand Padboard se ferme.",
+    "installedElsewhere": "Pilote de manette installé par un autre programme (ViGEmBus) : Padboard l’utilise tel quel et ne le retire jamais.",
+    "restartPending": "Pilote de manette retiré : Windows finira de le supprimer au prochain redémarrage du PC. Tu pourras le réinstaller ensuite.",
+    "install": "Installer le pilote de manette…",
+    "remove": "Retirer le pilote de manette",
+    "removing": "Retrait…",
+    "removeHint": "Désinstalle ViGEmBus (une invite administrateur). « Bouton de manette » redevient grisé.",
+    "removed": "Le pilote de manette a été retiré.",
+    "help": "Aide",
+    "dialog": {
+      "title": "Installer le pilote de manette",
+      "what": "Padboard va télécharger ViGEmBus {version}, un pilote de manette virtuelle d’un projet séparé (nefarius/ViGEmBus), puis l’installer. Il n’est pas fait par Padboard ni inclus dans Padboard.",
+      "license": "Logiciel libre : licence BSD-3-Clause. Installeur signé par Nefarius Software Solutions e.U. (certificat expiré depuis, mais la signature est horodatée : elle reste valide).",
+      "archived": "Projet archivé par son auteur depuis novembre 2023 : il ne reçoit plus de mises à jour. Il s’installe et fonctionne encore sous Windows 11, « Intégrité de la mémoire » activée, sans redémarrage.",
+      "changes": "Ce qui est installé : le pilote ViGEmBus (un appareil « Nefarius Virtual Gamepad Emulation Bus » et son service), listé dans Paramètres → Applications sous « ViGEm Bus Driver ». Aucune tâche planifiée.",
+      "access": "Tout programme du PC peut utiliser ce pilote pour créer des manettes virtuelles, sans droits administrateur (c’est ainsi qu’il fonctionne).",
+      "next": "Ensuite : une invite administrateur, puis l’installation se fait sans autre fenêtre.",
+      "pad": "La manette (vue comme une manette Xbox 360) n’apparaît qu’au premier appui d’un bouton de manette, et disparaît quand Padboard se ferme.",
+      "remove": "Pour l’enlever : « Retirer le pilote de manette » dans cette carte. La désinstallation de Padboard le laisse en place.",
+      "checks": "Padboard vérifie l’empreinte SHA-256 de l’installeur (figée pour cette version) et sa signature (Nefarius Software Solutions e.U., certificat émis par DigiCert) avant d’installer, puis de nouveau en mode administrateur.",
+      "project": "Page du projet",
+      "readLicense": "Lire la licence",
+      "cancel": "Annuler",
+      "install": "Installer",
+      "installing": "Vérification et installation…"
+    },
+    "error": {
+      "unsupported": "La manette virtuelle n’est proposée sous Windows que sur un PC 64 bits (x64).",
+      "unavailable": "GitHub ne propose plus ViGEmBus {version}, la version que Padboard sait vérifier : rien n’a été installé.",
+      "network": "Téléchargement impossible : {detail}",
+      "checksum": "Le fichier reçu n’est pas l’installeur attendu ({received} octets sur {expected}) : rien n’a été installé. Si un portail Wi-Fi ou un proxy est en cause, ouvre une page dans ton navigateur, puis réessaie.",
+      "signature": "L’installeur n’est pas signé comme prévu (Nefarius Software Solutions e.U.) : rien n’a été installé.",
+      "refused": "L’invite administrateur a été refusée : rien n’a été installé.",
+      "notOurs": "Ce pilote a été installé par un autre programme : Padboard ne le retire pas.",
+      "restartPending": "Windows doit d’abord redémarrer pour finir de retirer l’ancien pilote : redémarre le PC, puis réessaie.",
+      "install": "Échec : {detail}",
+      "removeRefused": "L’invite administrateur a été refusée : le pilote de manette est toujours installé. Tu peux le retirer plus tard ici, ou dans Paramètres → Applications (« ViGEm Bus Driver »)."
     }
   }
 }

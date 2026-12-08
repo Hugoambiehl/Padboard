@@ -12,6 +12,7 @@ import type {
 import type { UpdatePreferences, UpdatesView } from "./types/updates";
 import type { PlatformToolsInfo } from "./types/platformTools";
 import type { ScreenSide, VddInfo } from "./types/vdd";
+import type { GamepadDriverInfo } from "./types/gamepadDriver";
 import type { TrucksView } from "./types/trucks";
 
 export const startPairing = () => invoke<PairingView>("start_pairing");
@@ -149,7 +150,10 @@ export type HelpTopic =
   | "platformTools"
   | "vddProject"
   | "vddLicense"
-  | "extendedScreen";
+  | "extendedScreen"
+  | "vigemProject"
+  | "vigemLicense"
+  | "gamepadDriver";
 export const openHelp = (topic: HelpTopic) => invoke<void>("open_help", { topic });
 
 /** Google's Platform-Tools, downloaded on request (Windows). */
@@ -166,6 +170,13 @@ export const installVdd = () => invoke<VddInfo>("install_vdd");
 /** One administrator prompt; rejects with a `VddError`. */
 export const removeVdd = () => invoke<VddInfo>("remove_vdd");
 export const setScreenSide = (side: ScreenSide) => invoke<VddInfo>("set_screen_side", { side });
+
+/** ViGEmBus, the virtual game controller's driver (Windows, #41). */
+export const gamepadDriverInfo = () => invoke<GamepadDriverInfo>("gamepad_driver_info");
+/** One administrator prompt; rejects with a `GamepadDriverError`. */
+export const installGamepadDriver = () => invoke<GamepadDriverInfo>("install_gamepad_driver");
+/** One administrator prompt; rejects with a `GamepadDriverError`. */
+export const removeGamepadDriver = () => invoke<GamepadDriverInfo>("remove_gamepad_driver");
 
 /** A sensitive action of a pack (`packs::PackSensitive`, by hand). */
 export interface PackSensitive {

@@ -53,8 +53,14 @@ const secondScreen = computed(
 const secondScreenNote = computed(() =>
   screenNote((presets.value ?? []).find((p) => p.id === "secondScreen")?.screen),
 );
-/** The virtual game controller exists on Linux only for now (#41). */
-const gamepad = computed(() => props.action.type === "gamepad" || !isWindows);
+/** The virtual game controller, where the library lists it (#41). */
+const gamepad = computed(
+  () => props.action.type === "gamepad" || (presets.value ?? []).some((p) => p.id === "gamepad"),
+);
+/** Windows without ViGEmBus: the button does nothing until it is installed. */
+const gamepadDriverMissing = computed(
+  () => (presets.value ?? []).find((p) => p.id === "gamepad")?.gamepadDriverMissing === true,
+);
 const kinds = computed(() =>
   ACTION_KINDS.filter(
     (k) =>
@@ -300,7 +306,10 @@ function delay(event: Event): number {
         </select>
       </label>
       <p class="text-sm text-muted-2">
-        {{ t(isWindows ? "actions.form.gamepadWindows" : "actions.form.gamepadHint") }}
+        {{ t("actions.form.gamepadHint") }}
+      </p>
+      <p v-if="gamepadDriverMissing" class="text-sm text-cat-orange" data-gamepad-no-driver>
+        {{ t("actions.form.gamepadNoDriver") }}
       </p>
     </template>
 

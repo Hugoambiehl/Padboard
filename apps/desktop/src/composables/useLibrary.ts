@@ -17,3 +17,10 @@ export function useLibrary() {
     });
   return { presets, loaded: loading };
 }
+
+/** Reads the library again (the game controller's driver was installed
+ *  or removed: its entry changes). */
+export async function reloadLibrary() {
+  loading = null;
+  await useLibrary().loaded;
+}
