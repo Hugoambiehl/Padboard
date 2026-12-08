@@ -1,4 +1,4 @@
-import type { GamepadDriverError } from "./types/gamepadDriver";
+import type { GamepadDriverError, GamepadDriverInfo } from "./types/gamepadDriver";
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -29,4 +29,18 @@ export function asGamepadDriverError(e: unknown): GamepadDriverError {
   return typeof e === "object" && e !== null && "code" in e
     ? (e as GamepadDriverError)
     : { code: "install", detail: String(e) };
+}
+
+/** How often the card reads the driver's state while it is shown: another
+ * program (Sunshine…) may install or remove ViGEmBus meanwhile. */
+export const DRIVER_POLL_MS = 3000;
+
+/** Did what the card and the library show change? */
+export function driverChanged(before: GamepadDriverInfo | null, after: GamepadDriverInfo): boolean {
+  return (
+    before === null ||
+    before.installed !== after.installed ||
+    before.byPadboard !== after.byPadboard ||
+    before.restartPending !== after.restartPending
+  );
 }
