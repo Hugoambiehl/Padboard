@@ -1,0 +1,32 @@
+# Checks every week that the ViGEmBus installer pinned for the Windows
+# virtual game controller (#41) is still the one GitHub serves: the
+# release, the asset's size, and the download's SHA-256. A replaced or
+# removed asset would make every install fail; a failed run says so before
+# users do (GitHub mails the failure of a scheduled run). Also runs when the
+# pin or the script changes.
+name: ViGEmBus pin
+
+on:
+  schedule:
+    # Mondays, 06:41 UTC.
+    - cron: "41 6 * * 1"
+  push:
+    paths:
+      - scripts/vigem-pin.sh
+      - apps/desktop/src-tauri/src/vigem/mod.rs
+      - .github/workflows/vigem.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Pin is GitHub's current asset
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/vigem-pin.sh --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
