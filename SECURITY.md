@@ -76,6 +76,15 @@ to the tablet
   uses that channel (it attaches and detaches the screen through Windows'
   display settings) and can remove the driver.
 
+**Virtual game controller on Windows (from Padboard 0.7).** The *Bouton de
+manette* action needs [ViGEmBus](https://github.com/nefarius/ViGEmBus)
+1.22.0, downloaded on request (pinned SHA-256, installer signed by Nefarius
+Software Solutions e.U.) and installed after one administrator prompt. Its
+author archived the project in November 2023: it receives no security fixes.
+Like every ViGEmBus install, any local program can use it to create virtual
+controllers without administrator rights. Padboard removes it only if it
+installed it.
+
 **Euro Truck Simulator 2 / American Truck Simulator (from Padboard 0.7).**
 Padboard installs its own module (built from `crates/scs-plugin`, downloaded
 from the release and checked against the signed `SHA256SUMS`) into the

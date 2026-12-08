@@ -3492,6 +3492,103 @@ Afterwards: quit the test app, delete `$env:TEMP\padboard-test-trucks`
 and `C:\PadboardTest` (with Hugo's OK), Hugo starts the installed
 Padboard again (it takes the tablet back).
 
+## 39. Before 0.7.0-rc.1, on site: the virtual game controller in Padboard (#41)
+
+Padboard now installs ViGEmBus itself (card *Manette virtuelle* in
+*Connexions*) and drives the pad (*Bouton de manette*), as the trial
+tool did in section 37. **On site**: administrator prompts, `joy.cpl`,
+a game; about 40 min. The tablet is optional (*Tester l'action* in the
+inspector runs the action on the PC; hold mode needs the tablet).
+
+**Builds**: the `windows` artifact of the *Release* workflow run the
+prompt names (installer `Padboard_<version>_x64-setup.exe`, kept 7
+days). Extract `padboard-desktop.exe` from it with 7-Zip into
+`C:\PadboardTest` (never run the installer). Note its SHA-256.
+
+**Test mode with real actions** (configuration in the test folder,
+never `%APPDATA%`; simulated test mode only records presses):
+`PADBOARD_TEST_SYSTEM=1` drives adb, so **ask Hugo to quit the installed
+Padboard first** (tray → *Quitter*), and to start it again at the end.
+ViGEmBus itself is system-wide: what the card shows is the PC's real
+state. `app.log` of the test folder is the log; the elevated process logs
+to `%ProgramData%\Padboard\vigem\elevated.log`.
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-gamepad"
+$env:PADBOARD_TEST_SYSTEM = '1'
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+Useful checks (normal PowerShell):
+
+```powershell
+Get-PnpDevice | Where-Object FriendlyName -like '*Virtual Gamepad*' | Format-List FriendlyName, Status, InstanceId
+sc.exe query ViGEmBus
+Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus -ErrorAction SilentlyContinue | Select-Object DeleteFlag
+Get-ChildItem "$env:ProgramData\Padboard\vigem" -ErrorAction SilentlyContinue
+```
+
+### 39.1 Without the driver
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Restart pending | If the PC has not restarted since section 37's removal: open *Connexions* | Card *Manette virtuelle*: « Pilote de manette retiré : Windows finira de le supprimer au prochain redémarrage… », no install button; `DeleteFlag` = 1. Then restart the PC (Hugo) and start the test app again. Already restarted: note it and go on |
+| Card | *Connexions* | « Pilote de manette non installé… », *Installer le pilote de manette…*; `Get-PnpDevice` lists nothing |
+| Library | Editor → library, group *Manette de jeu* | *Bouton de manette* greyed out, tooltip « Indisponible sur ce PC : installe le pilote de manette… »; it cannot be dragged nor clicked in |
+| Inspector | A button whose action is set to *Bouton de manette* (*Action* list of any button) | The kind is offered; the orange line says the driver is missing |
+| Press | *Tester l'action* on it | An error saying ViGEmBus is not installed (`app.log` too); nothing else happens |
+
+### 39.2 Install
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Dialog | *Installer le pilote de manette…* | Version 1.22.0, BSD-3-Clause, signed by Nefarius (expired certificate, timestamped signature), **archived since November 2023**, what is installed, any program may use the bus, one administrator prompt, removal; *Page du projet* and *Lire la licence* open github.com/nefarius/ViGEmBus and its LICENSE |
+| Prompt refused | *Installer*, then **Non** at the administrator prompt | « L'invite administrateur a été refusée : rien n'a été installé. »; `Get-PnpDevice` lists nothing; `%ProgramData%\Padboard\vigem` holds no installer |
+| Install | *Installer* again, accept the prompt (note the publisher it shows: Padboard is unsigned) | No other window (silent install); the dialog closes within ~30 s; the card says « Pilote de manette installé (ViGEmBus)… » with *Retirer le pilote de manette*. Note the time taken and any Bitdefender alert |
+| Driver | The checks above | `Status : OK`, service `RUNNING`; *Paramètres → Applications* lists « ViGEm Bus Driver »; `%ProgramData%\Padboard\vigem` holds `installed-by-padboard.json` and `elevated.log`, **not** the installer; note whether Windows asks to restart (expected: no) |
+| Library follows | Back to the editor (no restart of the app) | *Bouton de manette* is no longer greyed out; the inspector's orange line is gone |
+| Licences | *À propos* → *Licences* | ViGEmBus 1.22.0 · Nefarius Software Solutions, BSD-3-Clause, with its text and link, in the « téléchargé à la demande » box |
+
+### 39.3 The pad
+
+| Check | Do | Expect / note |
+|---|---|---|
+| No pad at rest | `joy.cpl` before any press | No « Controller (XBOX 360 For Windows) » |
+| First press | Button *Bouton de manette* A; *Tester l'action* with `joy.cpl` → the pad → *Propriétés* open | The pad appears at the first press (`app.log`: *ViGEmBus virtual game controller plugged in*, its serial); the next presses light button 1 briefly |
+| Buttons | Change the button to B, X, Y, LB, RB, LT, RT, Back, Start, sticks, each D-pad direction; *Tester l'action* each | Each lights its own button / trigger axis / POV direction in `joy.cpl`; note any that does nothing (Guide is not shown by `joy.cpl`: note it in a game or Steam) |
+| Hold (tablet) | With the tablet connected, a *Bouton de manette* A in hold mode; hold it 2 s on the tablet | Button 1 stays lit while held, goes off at release |
+| Game | A game that reads XInput (the one of section 37), or Steam's *Paramètres → Manette* | The game shows Xbox prompts and reacts to A from the tablet or *Tester l'action*; note the game |
+| Quit | Close the test app (window, test mode quits) | Within a few seconds `joy.cpl` lists no pad |
+| Killed | Start it again, one press, then end `padboard-desktop.exe` in the Task Manager | Within a few seconds `joy.cpl` lists no pad (the bus unplugs a closed handle's pads) |
+
+### 39.4 Removal
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Prompt refused | Start the test app, one press (the pad exists), *Retirer le pilote de manette*, **Non** | « L'invite administrateur a été refusée : le pilote de manette est toujours installé… »; driver still `OK` |
+| Remove | *Retirer le pilote de manette*, accept the prompt | No error. The card says either « Le pilote de manette a été retiré. » or the restart text (note which, and `DeleteFlag`); `joy.cpl` lists no pad; *Paramètres → Applications* no longer lists « ViGEm Bus Driver »; `installed-by-padboard.json` gone |
+| Library | Editor | *Bouton de manette* greyed out again; *Tester l'action* says ViGEmBus is not installed |
+| Install while pending | Only if the restart text showed: *Installer le pilote de manette…* is not offered; restart the PC (Hugo), start the test app | Card « non installé »; `DeleteFlag` gone |
+
+### 39.5 A ViGEmBus that is not Padboard's
+
+Like Sunshine or DS4Windows installing it. **With Hugo's OK**:
+download `ViGEmBus_1.22.0_x64_x86_arm64.exe` (section 37) into
+`Downloads` and run it by hand (default options).
+
+| Check | Do | Expect / note |
+|---|---|---|
+| Card | Test app, *Connexions* | « Pilote de manette installé par un autre programme… »; **no** *Retirer* button |
+| Pad | *Tester l'action* on *Bouton de manette* A with `joy.cpl` open | Works as in 39.3 |
+| Never removed | `%ProgramData%\Padboard\vigem` | No `installed-by-padboard.json` |
+| Clean up | *Paramètres → Applications* → ViGEm Bus Driver → *Désinstaller* (Hugo), restart if asked | Nothing left (`Get-PnpDevice` empty) |
+
+Afterwards, with Hugo's OK: delete `$env:TEMP\padboard-test-gamepad`,
+`C:\PadboardTest` and the installer in `Downloads`;
+`%ProgramData%\Padboard\vigem` should hold at most `elevated.log` and
+`result.json` (delete it too). Hugo starts the installed Padboard again.
+Report the elevated log of any failure.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
