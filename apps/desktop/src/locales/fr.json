@@ -607,6 +607,16 @@
           "label": "Destination",
           "desc": "Affiche la distance et le temps restants"
         }
+      },
+      "discord": {
+        "mute": {
+          "label": "Micro Discord",
+          "desc": "Coupe ou rétablit ton micro dans Discord ; allumé quand il est coupé"
+        },
+        "deafen": {
+          "label": "Son Discord",
+          "desc": "Coupe ou rétablit le son de Discord (et ton micro, comme Discord) ; allumé quand il est coupé"
+        }
       }
     },
     "screen": {
@@ -616,10 +626,12 @@
       "mirror": "Miroir : la tablette montre un écran existant du PC, car ce PC ne sait pas encore en ajouter un."
     },
     "integrations": {
-      "trucks": "Euro Truck Simulator 2 / ATS"
+      "trucks": "Euro Truck Simulator 2 / ATS",
+      "discord": "Discord"
     },
     "integrationHints": {
-      "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion."
+      "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion.",
+      "discord": "Commande directe de Discord par son API locale, avec ta propre application Discord (carte « Discord », vue Connexions) : aucun raccourci. Les boutons montrent l’état réel."
     },
     "gamepad": {
       "noDriver": "Indisponible sur ce PC : installe le pilote de manette (carte « Manette virtuelle », vue Connexions).",
@@ -1000,6 +1012,47 @@
       "unreachable": "OBS injoignable : il est fermé ou son serveur WebSocket est désactivé. Nouvel essai automatique.",
       "authFailed": "Mot de passe refusé par OBS."
     }
+  },
+  "discord": {
+    "title": "Discord",
+    "intro": "Les actions « Discord » de la bibliothèque coupent ton micro et le son de Discord sans aucun raccourci, et montrent leur état réel. Discord demande pour cela une application à ton nom : elle se crée une fois, en deux minutes.",
+    "status": {
+      "notSetUp": "Application à créer",
+      "closed": "Discord n’est pas lancé",
+      "needsAuthorization": "À autoriser dans Discord",
+      "authorizing": "Réponds dans la fenêtre de Discord…",
+      "connected": "Connecté à Discord"
+    },
+    "steps": {
+      "create": "Crée une application dans le portail des développeurs de Discord (« New Application », le nom que tu veux, par exemple Padboard).",
+      "portal": "Ouvrir le portail",
+      "redirect": "Dans son onglet « OAuth2 », ajoute cette redirection (« Add Redirect »), puis « Save Changes » :",
+      "copy": "Toujours dans « OAuth2 », copie le « Client ID » et le « Client Secret » (« Reset Secret » s’il n’est pas affiché) dans les champs ci-dessous."
+    },
+    "clientId": "Client ID (identifiant de l’application)",
+    "secret": "Client Secret",
+    "secretSaved": "Secret enregistré (laisse vide pour le garder)",
+    "secretNote": "Padboard garde le secret sur ce PC, dans un fichier que toi seul peux lire, et ne l’affiche plus jamais. Ne le donne à personne.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "badId": "Ce n’est pas un Client ID : copie le nombre affiché dans « OAuth2 ».",
+    "badSecret": "Ce secret n’est pas valide : copie-le à nouveau depuis « OAuth2 ».",
+    "authorizeHint": "Discord étant ouvert, clique sur « Autoriser » puis accepte dans la fenêtre de Discord. Il ne le redemandera plus.",
+    "authorize": "Autoriser",
+    "problems": {
+      "cancelled": "Autorisation refusée ou fenêtre fermée dans Discord.",
+      "secret": "Discord refuse le secret : copie-le à nouveau (« Modifier l’application »).",
+      "clientId": "Discord ne connaît pas ce Client ID : vérifie-le (« Modifier l’application »).",
+      "network": "discord.com injoignable : vérifie la connexion à Internet, puis réessaie.",
+      "expired": "L’autorisation enregistrée n’est plus valable : autorise Padboard à nouveau.",
+      "refused": "Discord a refusé l’autorisation (détails dans le journal)."
+    },
+    "closedHint": "Lance Discord : Padboard s’y connecte tout seul (nouvel essai toutes les 3 secondes). Les boutons Discord restent grisés en attendant.",
+    "simulated": "Mode test : aucune connexion à Discord.",
+    "readyHint": "Les boutons Discord de la tablette suivent ton micro et ton son, même changés dans Discord. Comme dans Discord, le micro est coupé tant que le son l’est, et le rétablir rétablit aussi le son.",
+    "edit": "Modifier l’application",
+    "forget": "Oublier l’application",
+    "guide": "Guide détaillé"
   },
   "trucks": {
     "title": "Euro Truck Simulator 2 / American Truck Simulator",

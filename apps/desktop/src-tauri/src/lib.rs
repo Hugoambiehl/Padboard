@@ -78,6 +78,8 @@ const EDITOR_EVENT: &str = "editor";
 const UPDATES_EVENT: &str = "updates";
 /// Emitted when the ETS2 / ATS game connects or leaves (#93).
 const TRUCKS_EVENT: &str = "trucks";
+/// Discord's status changed (the card reads `get_discord` again).
+const DISCORD_EVENT: &str = "discord";
 
 type SharedSnapshot = Arc<Mutex<Snapshot>>;
 
@@ -111,6 +113,8 @@ struct Backend {
     usb_updating: Mutex<std::collections::HashSet<String>>,
     /// The ETS2 / ATS games and our module in them (#93).
     trucks: Arc<integrations::trucks::setup::Setup>,
+    /// Discord's microphone and sound (#92).
+    discord: Arc<integrations::discord::Discord>,
 }
 
 impl Backend {
@@ -1025,6 +1029,36 @@ fn set_obs(
     Ok(())
 }
 
+/// Discord's application and status (never the secret nor the tokens).
+#[tauri::command]
+fn get_discord(backend: tauri::State<'_, Backend>) -> integrations::discord::DiscordView {
+    backend.discord.view()
+}
+
+/// Saves the Discord application. `secret: None` keeps the saved one.
+#[tauri::command]
+fn set_discord(
+    backend: tauri::State<'_, Backend>,
+    client_id: String,
+    secret: Option<String>,
+) -> Result<integrations::discord::DiscordView, String> {
+    backend.discord.set(&client_id, secret.as_deref())?;
+    Ok(backend.discord.view())
+}
+
+/// Opens Discord's dialog to authorize Padboard.
+#[tauri::command]
+fn authorize_discord(backend: tauri::State<'_, Backend>) {
+    backend.discord.authorize();
+}
+
+/// Forgets the Discord application, its secret and the authorization.
+#[tauri::command]
+fn forget_discord(backend: tauri::State<'_, Backend>) -> integrations::discord::DiscordView {
+    backend.discord.forget();
+    backend.discord.view()
+}
+
 /// The ETS2 / ATS games found and our module in each (#93).
 #[tauri::command]
 async fn get_trucks(
@@ -1548,6 +1582,10 @@ pub fn run() {
             get_obs,
             set_obs,
             get_trucks,
+            get_discord,
+            set_discord,
+            authorize_discord,
+            forget_discord,
             install_trucks_module,
             remove_trucks_module,
             add_trucks_folder,
@@ -1741,6 +1779,42 @@ pub fn run() {
                 });
                 running_integrations.add(trucks);
             }
+            // Discord (#92): never the real one in simulated test mode
+            // (states from state.json, presses recorded); the card still
+            // saves its settings there.
+            let discord = {
+                use integrations::discord;
+                let save_config = config.clone();
+                let discord = discord::Discord::start(
+                    config.load_or_init(discord::DiscordSettings::default),
+                    integrations::StatePublisher::new(discord::ID, state_tx.clone()),
+                    Arc::new(discord::oauth::Discord {
+                        http: updates::client(),
+                    }),
+                    (!simulated_mode).then(|| -> discord::Connect {
+                        Arc::new(|| Box::pin(discord::ipc::connect()))
+                    }),
+                    Box::new(move |settings: &discord::DiscordSettings| {
+                        if let Err(e) = save_config.save(settings) {
+                            tracing::error!("cannot save the Discord settings: {e}");
+                        }
+                    }),
+                );
+                let mut status = discord.status();
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    while status.changed().await.is_ok() {
+                        let now = status.borrow_and_update().clone();
+                        tracing::debug!(?now, "discord event sent to the window");
+                        let _ = handle.emit(DISCORD_EVENT, ());
+                    }
+                });
+                if !simulated_mode {
+                    running_integrations
+                        .add(Arc::clone(&discord) as Arc<dyn integrations::Integration>);
+                }
+                discord
+            };
             let ctx = Arc::new(ServerContext {
                 server_name,
                 server_id: identity.server_id,
@@ -1973,6 +2047,7 @@ pub fn run() {
                 apks,
                 usb_updating: Mutex::default(),
                 trucks: Arc::new(trucks_setup),
+                discord,
             });
 
             // Quitting from a signal (session logout, Ctrl+C in a terminal)

@@ -85,7 +85,9 @@ trait Integration: Send {
 ```
 
 - Discord: IPC client (Unix socket / named pipe `discord-ipc-0`), our
-  own small JSON framing, like the OBS client.
+  own small JSON framing, like the OBS client. Done in 0.7
+  (`integrations/discord/`, guide `docs/discord.md`): mute and deafen
+  as toggles only for now.
 - F1: a UDP socket, the packet structs of EA's spec (only the packets we
   use), the optional relay to local ports (#40 research: the game has one
   destination; relaying untouched packets to Aeternum costs a few µs

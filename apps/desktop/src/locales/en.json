@@ -607,6 +607,16 @@
           "label": "Destination",
           "desc": "Shows the distance and time left"
         }
+      },
+      "discord": {
+        "mute": {
+          "label": "Discord mic",
+          "desc": "Mutes or unmutes your microphone in Discord; lit while muted"
+        },
+        "deafen": {
+          "label": "Discord sound",
+          "desc": "Deafens or undeafens Discord (and your microphone, as Discord does); lit while deafened"
+        }
       }
     },
     "screen": {
@@ -616,10 +626,12 @@
       "mirror": "Mirror: the tablet shows one of the PC's existing screens, as this PC cannot add one yet."
     },
     "integrations": {
-      "trucks": "Euro Truck Simulator 2 / ATS"
+      "trucks": "Euro Truck Simulator 2 / ATS",
+      "discord": "Discord"
     },
     "integrationHints": {
-      "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state."
+      "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state.",
+      "discord": "Drives Discord through its local API, with your own Discord application (« Discord » card, Connections view): no shortcut. Buttons show the real state."
     },
     "gamepad": {
       "noDriver": "Unavailable on this PC: install the game controller driver (« Virtual game controller » card, Connections view).",
@@ -1000,6 +1012,47 @@
       "unreachable": "OBS unreachable: it is closed or its WebSocket server is off. Retrying automatically.",
       "authFailed": "Password refused by OBS."
     }
+  },
+  "discord": {
+    "title": "Discord",
+    "intro": "The library’s « Discord » actions mute your microphone and Discord’s sound without any shortcut, and show their real state. Discord needs an application in your name for that: you create it once, in two minutes.",
+    "status": {
+      "notSetUp": "Application to create",
+      "closed": "Discord is not running",
+      "needsAuthorization": "To authorize in Discord",
+      "authorizing": "Answer in Discord’s window…",
+      "connected": "Connected to Discord"
+    },
+    "steps": {
+      "create": "Create an application in Discord’s developer portal (« New Application », any name, Padboard for instance).",
+      "portal": "Open the portal",
+      "redirect": "In its « OAuth2 » tab, add this redirect (« Add Redirect »), then « Save Changes »:",
+      "copy": "Still in « OAuth2 », copy the « Client ID » and the « Client Secret » (« Reset Secret » if it is not shown) into the fields below."
+    },
+    "clientId": "Client ID (the application’s id)",
+    "secret": "Client Secret",
+    "secretSaved": "Secret saved (leave empty to keep it)",
+    "secretNote": "Padboard keeps the secret on this PC, in a file only you can read, and never shows it again. Never give it to anyone.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "badId": "This is not a Client ID: copy the number shown in « OAuth2 ».",
+    "badSecret": "This secret is not valid: copy it again from « OAuth2 ».",
+    "authorizeHint": "With Discord open, click « Authorize », then accept in Discord’s window. It will not ask again.",
+    "authorize": "Authorize",
+    "problems": {
+      "cancelled": "Authorization refused, or the window closed in Discord.",
+      "secret": "Discord refuses the secret: copy it again (« Edit the application »).",
+      "clientId": "Discord does not know this Client ID: check it (« Edit the application »).",
+      "network": "discord.com cannot be reached: check the Internet connection, then try again.",
+      "expired": "The saved authorization is no longer valid: authorize Padboard again.",
+      "refused": "Discord refused the authorization (details in the log)."
+    },
+    "closedHint": "Start Discord: Padboard connects to it by itself (tried again every 3 seconds). The Discord buttons stay greyed out meanwhile.",
+    "simulated": "Test mode: no connection to Discord.",
+    "readyHint": "The tablet’s Discord buttons follow your microphone and sound, even when changed in Discord. As in Discord, the microphone is muted while the sound is, and unmuting it also turns the sound back on.",
+    "edit": "Edit the application",
+    "forget": "Forget the application",
+    "guide": "Detailed guide"
   },
   "trucks": {
     "title": "Euro Truck Simulator 2 / American Truck Simulator",

@@ -336,9 +336,29 @@ add/adjust round-trip serialization tests.
   behind its window; speeds cut like its speedometer; *Feux* = parking
   lights or low beams). The card reads the games every 2 s while shown,
   besides the `trucks` event.
-- Discord: through its local RPC API with each user's own Discord
-  application, **never** keyboard shortcuts (decided by Hugo, #92); the
-  `discord` shortcut pack stays only until that replaces it.
+- **Discord** (#92, `integrations/discord/`): its local RPC API with
+  each user's **own** Discord application, **never** keyboard shortcuts
+  (decided by Hugo). `ipc.rs`: frames (op + length LE + JSON), socket
+  `discord-ipc-0..9` in `XDG_RUNTIME_DIR` / `TMPDIR`… and their
+  `snap.discord`, `app/com.discordapp.Discord`, `.flatpak/…/xdg-run`
+  subfolders (Hugo's Discord is a snap), `\\.\pipe\discord-ipc-N` on
+  Windows; `Conn::call` matches answers by nonce, events read meanwhile
+  kept. `oauth.rs`: code / refresh token exchange at discord.com
+  (`TokenEndpoint`, faked in tests). `discord.json` (owner-only, `Debug`
+  redacted): client id, secret (never sent back to the page), tokens
+  (kept and renewed: Discord's dialog once). One task like OBS: looks
+  for Discord every 3 s (buttons unavailable meanwhile), handshake,
+  AUTHENTICATE with the saved token (renewed once if refused), else
+  waits for « Autoriser » (AUTHORIZE, 120 s), then GET_VOICE_SETTINGS +
+  SUBSCRIBE VOICE_SETTINGS_UPDATE (no polling). Discord's link
+  (trial): the mic cannot be muted while deafened, unmuting undeafens;
+  states `muted` = mute || deaf, `deafened`; *mute* while deafened sends
+  `{mute: false, deaf: false}`; every field asked is checked in the
+  answer (a change not made = error). Card `DiscordCard.vue` (guided:
+  portal, redirect `http://localhost`, id + secret, Autoriser), event
+  `discord`, read every 3 s and on focus. Pack `discord` has no
+  shortcut. Simulated test mode: no connection, settings only. Guide
+  `docs/discord.md`; Windows test plan section 40.
 
 ## Design
 

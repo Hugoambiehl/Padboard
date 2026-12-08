@@ -25,11 +25,12 @@ use tokio::sync::watch;
 
 use crate::appearance::{Observed, SystemState};
 
+pub mod discord;
 pub mod trucks;
 
 /// Every integration this version knows, for the library and the button
 /// looks (whether it runs or not).
-pub const ALL: &[&Declaration] = &[&trucks::DECLARATION];
+pub const ALL: &[&Declaration] = &[&discord::DECLARATION, &trucks::DECLARATION];
 
 /// The declaration of `id`, if this version knows it.
 #[must_use]
