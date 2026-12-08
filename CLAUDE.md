@@ -331,7 +331,11 @@ add/adjust round-trip serialization tests.
   newer; `scripts/check-glibc.sh` refuses more than 2.31 (CI job
   « ETS2 / ATS module »; a 22.04 build needed 2.34). Not tried in the
   real game on Linux (Hugo does not play there); Windows: test plan
-  section 38.
+  section 38 (the game ignores its controls, Padboard's device included,
+  while not in front: presses are lost; its SDK confirmation may open
+  behind its window; speeds cut like its speedometer; *Feux* = parking
+  lights or low beams). The card reads the games every 2 s while shown,
+  besides the `trucks` event.
 - Discord: through its local RPC API with each user's own Discord
   application, **never** keyboard shortcuts (decided by Hugo, #92); the
   `discord` shortcut pack stays only until that replaces it.
@@ -614,7 +618,10 @@ SM-T580, always measure in release builds.
   without moving past the touch slop (tap), or after 120 ms held still (hold).
   A touch that moves first belongs to the pager and sends nothing.
   `button:release` follows on lift or when the pager takes over, in a
-  `finally`, so a cancelled gesture never leaves a key held.
+  `finally`, so a cancelled gesture never leaves a key held. The takeover
+  is read in the `Final` pointer pass: in `Main` the tile sees each move
+  before the pager consumes it (a horn stayed held through a swipe,
+  Windows test plan 38.4; `ButtonTileSwipeTest`).
 - **Button gestures** (#36, `gestures.rs`; no protocol or APK change):
   each session runs a `Gestures` machine on `button:press` /
   `button:release`. A button with neither second action runs on press,
