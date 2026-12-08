@@ -9,6 +9,7 @@ are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 |---|---|
 | `crates/protocol` | Wire protocol: the source of truth, TypeScript and Kotlin types generated with typeshare |
 | `crates/actions` | Action execution (`ActionExecutor`, Linux and Windows implementations) |
+| `crates/scs-plugin` | The ETS2 / ATS game module (SCS SDK, loaded by the game), `crates/scs-wire` what it and Padboard say |
 | `apps/desktop` | Desktop app (Tauri 2: Rust in `src-tauri`, Vue 3 + TypeScript in `src`) |
 | `apps/android` | Tablet app (Kotlin, Jetpack Compose) |
 | `assets/icon` | The app icon (`padboard.svg`); `node scripts/icons.mjs` generates every size |
@@ -155,6 +156,26 @@ then gives 45 s to put something moving on the new, invisible monitor,
 e.g. a window pushed past the right edge and maximized with Super+Up;
 then frames per second and the CPU of Padboard and gnome-shell per
 encoder, `PADBOARD_BENCH_SECS` each).
+
+### ETS2 / ATS game module (#93)
+
+`crates/scs-plugin` builds `libpadboard_scs.so` (`padboard_scs.dll` on
+Windows); its test drives it as the game would
+(`cargo test -p padboard-scs-plugin`), and
+`integrations::trucks::tests` runs Padboard's side against the module's
+link code. A development version has no release to download the module
+from: point Padboard at a local build instead,
+
+```bash
+cargo build --release -p padboard-scs-plugin
+PADBOARD_SCS_MODULE="$PWD/target/release/libpadboard_scs.so" scripts/desktop-dev.sh
+```
+
+then **Install the module** in the card. With the game running, its log
+(`~/.local/share/Euro Truck Simulator 2/game.log.txt`, or the ATS one) has
+the module's `[padboard]` lines. The release workflow builds the module
+on Ubuntu 22.04 and Windows and publishes it with the release
+(`padboard-scs-<version>-linux-x64.so`, `…-windows-x64.dll`).
 
 ### End-to-end tests (real window, local only)
 

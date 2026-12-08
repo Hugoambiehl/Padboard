@@ -275,6 +275,23 @@ add/adjust round-trip serialization tests.
   `library.presets.<id>.<action>`). Simulated test mode records them
   (`integration`, `integrationDown/Up`), states from `state.json`
   `integrations`; e2e: `e2e/integrations`.
+- **ETS2 / ATS module** (#93): `crates/scs-plugin` (cdylib `padboard_scs`,
+  SDK 1.17 structs translated by hand in `ffi.rs`, size-checked; every
+  exported function catches panics; semantical input device, its inputs
+  = `scs-wire::INPUTS` = the game's mix names; at most one change per
+  input per frame) listens on `127.0.0.1:0` and writes `{port, token,
+  pid}` to `padboard-session.json` beside itself (current exe's
+  `plugins`, 0600); line JSON (`crates/scs-wire`, `WIRE_VERSION`).
+  Padboard side `integrations/trucks/`: `Trucks` looks every 2 s in the
+  installs holding the module, publishes formatted states (km/h or mph
+  by game), tap = down, 100 ms, up; `games.rs` Steam libraries
+  (`libraryfolders.vdf`, `appmanifest_227300/270880.acf`) + folders
+  chosen in `trucks.json`, install / remove (`padboard.so|dll`,
+  `padboard-version.txt`); `setup.rs` the card (`TrucksCard.vue`), the
+  module from the release (`Apks::release_file`, signed `SHA256SUMS`)
+  or `PADBOARD_SCS_MODULE` (dev, e2e). Never started in simulated test
+  mode; e2e `e2e/trucks` (fake game folder). Release workflow builds it
+  on 22.04 and Windows. Not yet tried in a real game (Hugo).
 - Discord: through its local RPC API with each user's own Discord
   application, **never** keyboard shortcuts (decided by Hugo, #92); the
   `discord` shortcut pack stays only until that replaces it.
