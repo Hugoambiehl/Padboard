@@ -3187,6 +3187,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "padboard-scs-plugin"
+version = "0.7.0-dev"
+dependencies = [
+ "getrandom 0.3.4",
+ "padboard-scs-wire",
+ "serde_json",
+]
+
+[[package]]
+name = "padboard-scs-wire"
+version = "0.7.0-dev"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pango"
 version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

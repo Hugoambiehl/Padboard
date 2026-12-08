@@ -1,0 +1,24 @@
+[package]
+name = "padboard-scs-plugin"
+description = "Padboard's game module for Euro Truck Simulator 2 and American Truck Simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "padboard_scs"
+# cdylib: the module the game loads; rlib: the tests call it as a game
+# would.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+padboard-scs-wire = { path = "../scs-wire" }
+serde_json.workspace = true
+# The session token, from the system's random generator.
+getrandom = "0.3.4"
+
+[lints]
+workspace = true
