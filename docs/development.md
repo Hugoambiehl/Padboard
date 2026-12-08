@@ -173,8 +173,23 @@ PADBOARD_SCS_MODULE="$PWD/target/release/libpadboard_scs.so" scripts/desktop-dev
 
 then **Install the module** in the card. With the game running, its log
 (`~/.local/share/Euro Truck Simulator 2/game.log.txt`, or the ATS one) has
-the module's `[padboard]` lines. The release workflow builds the module
-on Ubuntu 22.04 and Windows and publishes it with the release
+the module's `[padboard]` lines.
+
+**glibc on Linux.** Steam runs ETS2 and ATS (scout games) in « Steam
+Linux Runtime 1.0 (scout) » by default since November 2024: a soldier
+container whose glibc is 2.31, the host's being used only when newer.
+A module linked on a newer system (22.04 and later: `pthread_*` moved
+to `GLIBC_2.34`) does not load on a PC whose glibc is older than its own.
+Released modules are therefore built in Valve's soldier SDK (Docker
+image pinned by digest in the script), and `scripts/check-glibc.sh`
+refuses one that needs more than 2.31:
+
+```bash
+scripts/scs-module-linux.sh          # target/soldier/release/libpadboard_scs.so, checked
+scripts/scs-module-linux.sh --test   # also runs its tests in the SDK (CI does)
+```
+
+The release workflow publishes that build and the Windows one
 (`padboard-scs-<version>-linux-x64.so`, `…-windows-x64.dll`).
 
 ### End-to-end tests (real window, local only)

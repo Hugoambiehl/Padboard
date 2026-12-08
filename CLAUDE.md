@@ -291,7 +291,13 @@ add/adjust round-trip serialization tests.
   module from the release (`Apks::release_file`, signed `SHA256SUMS`)
   or `PADBOARD_SCS_MODULE` (dev, e2e). Never started in simulated test
   mode; e2e `e2e/trucks` (fake game folder). Release workflow builds it
-  on 22.04 and Windows. Not yet tried in a real game (Hugo).
+  on Windows and, for Linux, in Valve's soldier SDK
+  (`scripts/scs-module-linux.sh`, image pinned by digest): Steam runs
+  scout games in a soldier container, glibc 2.31 unless the host's is
+  newer; `scripts/check-glibc.sh` refuses more than 2.31 (CI job
+  « ETS2 / ATS module »; a 22.04 build needed 2.34). Not tried in the
+  real game on Linux (Hugo does not play there); Windows: test plan
+  section 38.
 - Discord: through its local RPC API with each user's own Discord
   application, **never** keyboard shortcuts (decided by Hugo, #92); the
   `discord` shortcut pack stays only until that replaces it.
