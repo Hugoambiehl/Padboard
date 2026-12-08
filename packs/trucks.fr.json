@@ -1,8 +1,8 @@
 {
   "padboardPack": 1,
   "name": "Euro Truck Simulator 2 / American Truck Simulator",
-  "description": "Les commandes du camion avec les touches par défaut des deux jeux : clignotants, feux, klaxon, régulateur, moteur, frein de parking, remorque.",
-  "setup": "Les boutons envoient les touches par défaut du jeu. Si tu les as changées, vérifie-les dans Options → Commandes, puis corrige le raccourci du bouton dans Padboard.\nLe klaxon et le klaxon pneumatique restent enfoncés tant que tu appuies.\nLe profil passe sur la tablette quand le jeu est devant (eurotrucks2, amtrucks).",
+  "description": "Les commandes du camion à travers le module de jeu de Padboard : clignotants, feux, klaxon, régulateur, moteur, frein de parking, remorque, et un tableau de bord (vitesse, limitation, carburant, navigation).",
+  "setup": "Installe d'abord le module dans le jeu : vue Connexions → carte « Euro Truck Simulator 2 / American Truck Simulator ». Aucun raccourci à régler : les boutons utilisent les commandes du jeu et s'allument avec le camion.\nLe klaxon et le klaxon pneumatique restent enfoncés tant que tu appuies.\nLe profil passe sur la tablette quand le jeu est devant (eurotrucks2, amtrucks).",
   "author": "Padboard",
   "kind": "profile",
   "profile": {
@@ -22,7 +22,6 @@
             "row": 0,
             "col": 0,
             "label": "Clignotant gauche",
-            "subtitle": "Touche [",
             "icon": {
               "name": "ArrowBigLeft",
               "paths": [
@@ -31,11 +30,10 @@
             },
             "color": "orange",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "BracketLeft"
-                ]
+                "integration": "trucks",
+                "action": "lblinker"
               }
             }
           },
@@ -44,7 +42,6 @@
             "row": 0,
             "col": 1,
             "label": "Warnings",
-            "subtitle": "Touche F",
             "icon": {
               "name": "TriangleAlert",
               "paths": [
@@ -55,11 +52,10 @@
             },
             "color": "red",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyF"
-                ]
+                "integration": "trucks",
+                "action": "flasher4way"
               }
             }
           },
@@ -68,7 +64,6 @@
             "row": 0,
             "col": 2,
             "label": "Clignotant droit",
-            "subtitle": "Touche ]",
             "icon": {
               "name": "ArrowBigRight",
               "paths": [
@@ -77,11 +72,10 @@
             },
             "color": "orange",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "BracketRight"
-                ]
+                "integration": "trucks",
+                "action": "rblinker"
               }
             }
           },
@@ -90,7 +84,6 @@
             "row": 0,
             "col": 3,
             "label": "Feux",
-            "subtitle": "Touche L",
             "icon": {
               "name": "Lightbulb",
               "paths": [
@@ -101,11 +94,10 @@
             },
             "color": "blue",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyL"
-                ]
+                "integration": "trucks",
+                "action": "light"
               }
             }
           },
@@ -114,7 +106,6 @@
             "row": 0,
             "col": 4,
             "label": "Pleins phares",
-            "subtitle": "Touche K",
             "icon": {
               "name": "Sun",
               "paths": [
@@ -131,11 +122,10 @@
             },
             "color": "blue",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyK"
-                ]
+                "integration": "trucks",
+                "action": "hblight"
               }
             }
           },
@@ -144,7 +134,6 @@
             "row": 1,
             "col": 0,
             "label": "Klaxon",
-            "subtitle": "Touche H",
             "icon": {
               "name": "Megaphone",
               "paths": [
@@ -155,11 +144,10 @@
             },
             "color": "pink",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyH"
-                ],
+                "integration": "trucks",
+                "action": "horn",
                 "hold": true
               }
             }
@@ -169,7 +157,6 @@
             "row": 1,
             "col": 1,
             "label": "Klaxon pneumatique",
-            "subtitle": "Touche N",
             "icon": {
               "name": "Volume2",
               "paths": [
@@ -180,11 +167,10 @@
             },
             "color": "pink",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyN"
-                ],
+                "integration": "trucks",
+                "action": "airhorn",
                 "hold": true
               }
             }
@@ -194,7 +180,6 @@
             "row": 1,
             "col": 2,
             "label": "Essuie-glaces",
-            "subtitle": "Touche P",
             "icon": {
               "name": "CloudRain",
               "paths": [
@@ -206,11 +191,10 @@
             },
             "color": "teal",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyP"
-                ]
+                "integration": "trucks",
+                "action": "wipers"
               }
             }
           },
@@ -219,7 +203,6 @@
             "row": 1,
             "col": 3,
             "label": "Gyrophares",
-            "subtitle": "Touche O",
             "icon": {
               "name": "Siren",
               "paths": [
@@ -235,11 +218,10 @@
             },
             "color": "orange",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyO"
-                ]
+                "integration": "trucks",
+                "action": "beacon"
               }
             }
           },
@@ -248,7 +230,6 @@
             "row": 1,
             "col": 4,
             "label": "Régulateur",
-            "subtitle": "Touche C",
             "icon": {
               "name": "Gauge",
               "paths": [
@@ -258,11 +239,10 @@
             },
             "color": "violet",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyC"
-                ]
+                "integration": "trucks",
+                "action": "cruiectrl"
               }
             }
           },
@@ -271,7 +251,6 @@
             "row": 2,
             "col": 0,
             "label": "Moteur",
-            "subtitle": "Touche E",
             "icon": {
               "name": "Power",
               "paths": [
@@ -281,11 +260,10 @@
             },
             "color": "teal",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyE"
-                ]
+                "integration": "trucks",
+                "action": "engine"
               }
             }
           },
@@ -294,7 +272,6 @@
             "row": 2,
             "col": 1,
             "label": "Frein de parking",
-            "subtitle": "Espace",
             "icon": {
               "name": "CircleParking",
               "paths": [
@@ -304,11 +281,10 @@
             },
             "color": "red",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "Space"
-                ]
+                "integration": "trucks",
+                "action": "parkingbrake"
               }
             }
           },
@@ -317,7 +293,6 @@
             "row": 2,
             "col": 2,
             "label": "Remorque",
-            "subtitle": "Touche T",
             "icon": {
               "name": "Link",
               "paths": [
@@ -327,11 +302,10 @@
             },
             "color": "violet",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyT"
-                ]
+                "integration": "trucks",
+                "action": "attach"
               }
             }
           },
@@ -340,7 +314,6 @@
             "row": 2,
             "col": 3,
             "label": "Carte",
-            "subtitle": "Touche M",
             "icon": {
               "name": "Map",
               "paths": [
@@ -351,11 +324,10 @@
             },
             "color": "grey",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "KeyM"
-                ]
+                "integration": "trucks",
+                "action": "navmap"
               }
             }
           },
@@ -364,7 +336,6 @@
             "row": 2,
             "col": 4,
             "label": "Capture",
-            "subtitle": "Touche F10",
             "icon": {
               "name": "Camera",
               "paths": [
@@ -374,11 +345,102 @@
             },
             "color": "grey",
             "action": {
-              "type": "hotkey",
+              "type": "integration",
               "params": {
-                "keys": [
-                  "F10"
-                ]
+                "integration": "trucks",
+                "action": "screenshot"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "trucks-dashboard",
+        "name": "Tableau de bord",
+        "buttons": [
+          {
+            "id": "trucks-speed",
+            "row": 0,
+            "col": 0,
+            "label": "Vitesse",
+            "icon": {
+              "name": "Gauge",
+              "paths": [
+                "m12 14 4-4",
+                "M3.34 19a10 10 0 1 1 17.32 0"
+              ]
+            },
+            "color": "grey",
+            "action": {
+              "type": "integration",
+              "params": {
+                "integration": "trucks",
+                "action": "speed"
+              }
+            }
+          },
+          {
+            "id": "trucks-speed-limit",
+            "row": 0,
+            "col": 1,
+            "label": "Limitation",
+            "icon": {
+              "name": "OctagonAlert",
+              "paths": [
+                "M12 16h.01",
+                "M12 8v4",
+                "M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"
+              ]
+            },
+            "color": "red",
+            "action": {
+              "type": "integration",
+              "params": {
+                "integration": "trucks",
+                "action": "speed_limit"
+              }
+            }
+          },
+          {
+            "id": "trucks-fuel",
+            "row": 0,
+            "col": 2,
+            "label": "Carburant",
+            "icon": {
+              "name": "Fuel",
+              "paths": [
+                "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5",
+                "M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16",
+                "M2 21h13",
+                "M3 9h11"
+              ]
+            },
+            "color": "orange",
+            "action": {
+              "type": "integration",
+              "params": {
+                "integration": "trucks",
+                "action": "fuel"
+              }
+            }
+          },
+          {
+            "id": "trucks-navigation",
+            "row": 0,
+            "col": 3,
+            "label": "Navigation",
+            "icon": {
+              "name": "Navigation",
+              "paths": [
+                "M3 11L22 2L13 21L11 13L3 11z"
+              ]
+            },
+            "color": "violet",
+            "action": {
+              "type": "integration",
+              "params": {
+                "integration": "trucks",
+                "action": "navigation"
               }
             }
           }

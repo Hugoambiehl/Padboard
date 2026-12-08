@@ -77,7 +77,7 @@ describe("packs", () => {
     await app.session.click(await app.session.find("[data-builtin-pack=trucks]"));
     await app.session.find("[data-pack-summary]");
     expect(await app.session.text(await app.session.find("[data-pack-setup]"))).toContain(
-      "Options → Commandes",
+      "Euro Truck Simulator 2 / American Truck Simulator",
     );
     await app.session.find("[data-pack-apps] input:checked");
     expect(await app.session.findAll("[data-pack-approvals]")).toHaveLength(0);
@@ -96,7 +96,12 @@ describe("packs", () => {
     expect(trucks.id).not.toBe("trucks");
     expect(trucks.apps?.map((a) => a.program)).toContain("eurotrucks2.exe");
     const horn = trucks.pages[0]!.buttons.find((b) => b.label === "Klaxon")!;
-    expect(horn.action).toEqual({ type: "hotkey", params: { keys: ["KeyH"], hold: true } });
+    // Through the game module (#93), never a shortcut.
+    expect(horn.action).toEqual({
+      type: "integration",
+      params: { integration: "trucks", action: "horn", hold: true },
+    });
+    expect(trucks.pages.map((p) => p.name)).toEqual(["Conduite", "Tableau de bord"]);
   });
 
   it("exports a page, then imports it back with its program held for approval", async () => {
