@@ -28,21 +28,23 @@ const errorCode = ref<InstallError["code"] | null>(null);
 let unlisten: UnlistenFn | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(async () => {
-  unlisten = await listen("trucks", () => void refresh());
+  unlisten = await listen("trucks", () => void refresh(true));
   timer = setInterval(() => void refresh(), TRUCKS_POLL_MS);
-  window.addEventListener("focus", refresh);
+  window.addEventListener("focus", onFocus);
   await refresh();
 });
 onUnmounted(() => {
   unlisten?.();
   clearInterval(timer);
-  window.removeEventListener("focus", refresh);
+  window.removeEventListener("focus", onFocus);
 });
 
-async function refresh() {
+const onFocus = () => void refresh();
+
+async function refresh(fromEvent = false) {
   if (busy.value !== null) return;
   try {
-    const next = await getTrucks();
+    const next = await getTrucks(fromEvent === true);
     if (busy.value !== null) return;
     view.value = next;
     if (!errorStillHolds(errorCode.value, next)) {
