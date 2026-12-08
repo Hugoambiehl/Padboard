@@ -13,22 +13,42 @@ import {
 } from "../commands";
 import { pickFolder } from "../editor/fileDialog";
 import type { GameView, InstallError, TrucksView } from "../types/trucks";
+import { errorStillHolds, TRUCKS_POLL_MS } from "../trucks";
 
 const { t } = useI18n();
 const view = ref<TrucksView | null>(null);
 const busy = ref<string | null>(null);
 const error = ref<string | null>(null);
+/** The code of `error`, to drop it when it no longer holds. */
+const errorCode = ref<InstallError["code"] | null>(null);
 
+// The game's coming and going is an event; the card also reads the state
+// again while shown and on focus, so it never keeps an old one (section
+// 38: « Connecté » stayed 40 s after the game closed on Windows).
 let unlisten: UnlistenFn | undefined;
+let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(async () => {
   unlisten = await listen("trucks", () => void refresh());
+  timer = setInterval(() => void refresh(), TRUCKS_POLL_MS);
+  window.addEventListener("focus", refresh);
   await refresh();
 });
-onUnmounted(() => unlisten?.());
+onUnmounted(() => {
+  unlisten?.();
+  clearInterval(timer);
+  window.removeEventListener("focus", refresh);
+});
 
 async function refresh() {
+  if (busy.value !== null) return;
   try {
-    view.value = await getTrucks();
+    const next = await getTrucks();
+    if (busy.value !== null) return;
+    view.value = next;
+    if (!errorStillHolds(errorCode.value, next)) {
+      error.value = null;
+      errorCode.value = null;
+    }
   } catch (e) {
     console.error("cannot read the ETS2 / ATS games", e);
   }
@@ -57,10 +77,12 @@ function message(e: unknown): string {
 async function run(key: string, work: () => Promise<TrucksView>) {
   busy.value = key;
   error.value = null;
+  errorCode.value = null;
   try {
     view.value = await work();
   } catch (e) {
     error.value = message(e);
+    errorCode.value = (e as InstallError)?.code ?? null;
   } finally {
     busy.value = null;
   }
@@ -169,9 +191,12 @@ const anyModule = computed(() => view.value?.games.some((g) => g.module.kind !==
         </button>
         <span v-if="error" class="text-xs text-cat-red" data-trucks-error>{{ error }}</span>
       </div>
-      <p v-if="connected" class="text-sm text-cat-teal" data-trucks-connected>
-        {{ t("trucks.connected", { game: t(`trucks.games.${connected.game}`) }) }}
-      </p>
+      <template v-if="connected">
+        <p class="text-sm text-cat-teal" data-trucks-connected>
+          {{ t("trucks.connected", { game: t(`trucks.games.${connected.game}`) }) }}
+        </p>
+        <p class="text-xs leading-relaxed text-muted">{{ t("trucks.inFront") }}</p>
+      </template>
       <p v-else-if="anyModule" class="text-xs leading-relaxed text-muted">
         {{ t("trucks.waiting") }}
       </p>
