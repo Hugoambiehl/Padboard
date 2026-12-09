@@ -3,7 +3,7 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.7.0-rc.1 (2026-12-09)
+## 0.7.0-rc.2 (2026-12-09)
 
 ### Features
 
@@ -17,6 +17,7 @@ Notable changes of Padboard, generated from the commit history with
 - **about**: Link downloaded drivers to their project page
 - **installer**: Offer to remove ViGEmBus when uninstalling Padboard
 - **discord**: Drive Discord's microphone and sound through its local API
+- **f1**: Show F1 25's race from its telemetry and relay it to other programs
 
 ### Fixes
 
