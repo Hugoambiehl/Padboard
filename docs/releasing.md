@@ -89,12 +89,16 @@ for `apksigner`; the GitHub CLI (`gh`).
 
    **VirusTotal**, every release and release candidate, before publishing:
 
-   1. Download the signed draft's installer
-      (`gh release download vX --pattern 'Padboard_*_x64-setup.exe'`) and
-      check its SHA-256 against the draft's `SHA256SUMS`
+   1. Download the signed draft's installer and, since 0.7, the Windows
+      ETS2 / ATS module (a DLL the game loads, downloaded by Padboard on
+      request)
+      (`gh release download vX --pattern 'Padboard_*_x64-setup.exe'
+      --pattern 'padboard-scs-*-windows-x64.dll'`) and check their SHA-256
+      against the draft's `SHA256SUMS`
       (`sha256sum -c --ignore-missing SHA256SUMS`).
-   2. Upload it to [virustotal.com](https://www.virustotal.com) (*File*).
+   2. Upload both to [virustotal.com](https://www.virustotal.com) (*File*).
       Check that the SHA-256 VirusTotal shows is the same.
+      Steps 3 and 4 hold for each file, with the same limits.
    3. Expected: **Bitdefender and Microsoft *Undetected***, and only
       generic verdicts of heuristic or machine learning engines on unknown
       unsigned programs (no family name), **at most 3**: SecureAge *Malicious*,
@@ -107,8 +111,9 @@ for `apksigner`; the GitHub CLI (`gh`).
       verdicts: rebuild nothing yet, look at what changed since the
       previous clean release.
 
-   `verify-release` reads the report too, by the installer's SHA-256
-   (nothing is uploaded), when `VIRUSTOTAL_API_KEY` holds the public API
+   `verify-release` reads the reports too, by the SHA-256 of the
+   installer and of the Windows module (nothing is uploaded; a release
+   folder without that module is refused), when `VIRUSTOTAL_API_KEY` holds the public API
    key of a free VirusTotal account (*API key* in the account menu), kept
    in `~/.config/virustotal-key` (`chmod 600`, outside the repo, never
    committed or printed). Tested with a real key on 2026-11-18
@@ -125,8 +130,9 @@ for `apksigner`; the GitHub CLI (`gh`).
    It prints the detections and engines (with the names of VirusTotal's
    site: the API calls SecureAge `APEX`, shown `SecureAge (APEX)`), and
    `STOP:` lines for Bitdefender, Microsoft or more than 3 detections;
-   whether a verdict is generic stays your call. Informative only (exit status unchanged): in
-   `sign-release.sh` it says the installer is not on VirusTotal yet.
+   whether a verdict is generic stays your call. Each file's lines come
+   under its name. Informative only (exit status unchanged): in
+   `sign-release.sh` it says the files are not on VirusTotal yet.
 
    **False positive reports to Bitdefender and Microsoft**, only when one
    of them detects the installer (Bitdefender or Microsoft on VirusTotal,
@@ -242,6 +248,13 @@ for `apksigner`; the GitHub CLI (`gh`).
    | 0.6.0-rc.3 | 3/69 | SecureAge (`Malicious`), DeepInstinct (`MALICIOUS`), CrowdStrike Falcon (`Win/grayware_confidence_60% (D)`) | SHA-256 `3e5cdde364efe0c7666d1c5690f2b8f2040229b06ce25938e1ccb3cb05d71709` ([report](https://www.virustotal.com/gui/file/3e5cdde364efe0c7666d1c5690f2b8f2040229b06ce25938e1ccb3cb05d71709)); generic machine learning verdicts; CrowdStrike Falcon back (last seen on 0.3.0-rc.1); Bitdefender and Microsoft undetected; nothing submitted |
    | 0.6.0 | 1/68 | SecureAge (`Malicious`) | SHA-256 `43687d4dcdc7cb0323cc02bc7598a2852b986cbbd2659f87530e0a4a610e7de9` ([report](https://www.virustotal.com/gui/file/43687d4dcdc7cb0323cc02bc7598a2852b986cbbd2659f87530e0a4a610e7de9)); generic machine learning verdict; CrowdStrike Falcon and DeepInstinct no longer detect it; Bitdefender and Microsoft undetected; nothing submitted |
    | 0.7.0-rc.1 | 1/68 | SecureAge (`Malicious`) | SHA-256 `549ed8a999f4099af0bca9e671cdea2a88ce856167a6ab8c4d83291c0abe11d3` ([report](https://www.virustotal.com/gui/file/549ed8a999f4099af0bca9e671cdea2a88ce856167a6ab8c4d83291c0abe11d3)); generic machine learning verdict; first release with the ViGEmBus and ETS2 / ATS module downloads; Bitdefender and Microsoft undetected; nothing submitted |
+
+   VirusTotal by version (the ETS2 / ATS module,
+   `padboard-scs-X-windows-x64.dll`, since 0.7):
+
+   | Version | Result | Engines | Notes |
+   |---|---|---|---|
+   | 0.7.0-rc.1 | 1/68 | Cynet (`Malicious (score: 100)`) | SHA-256 `e20aef9c166a7dd0bcf908b2d4fd935ec4775562fe01c01237ffa2dd17cd15fc` ([report](https://www.virustotal.com/gui/file/e20aef9c166a7dd0bcf908b2d4fd935ec4775562fe01c01237ffa2dd17cd15fc)); generic machine learning verdict; first module released; Bitdefender and Microsoft undetected; nothing submitted |
 
    And on Windows, Bitdefender active with no exception for Padboard
    (`docs/windows-test-plan.md`, section 7): nothing detected during the

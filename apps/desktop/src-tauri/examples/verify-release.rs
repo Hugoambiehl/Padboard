@@ -17,7 +17,8 @@
 //!
 //! With `VIRUSTOTAL_API_KEY` set (a free VirusTotal account's public API key,
 //! never committed or printed), it then shows VirusTotal's latest analysis of
-//! the installer, looked up by its SHA-256 (the file is never uploaded): the
+//! the installer and of the Windows ETS2 / ATS module (a DLL loaded by the
+//! game), each looked up by its SHA-256 (files are never uploaded): the
 //! number of detections and the engines, and a warning when one of the
 //! limits of `docs/releasing.md` is passed. Informative only: it never
 //! changes the exit status (the file may not be on VirusTotal yet).
@@ -48,11 +49,14 @@ fn main() -> ExitCode {
         }
     };
     match verify(&dir, &version, key.as_deref()) {
-        Ok(installer_sha256) => {
+        Ok(checked) => {
             println!("release {version}: signatures, checksums and latest.json are consistent");
             match std::env::var(VIRUSTOTAL_KEY_VARIABLE) {
                 Ok(api_key) if !api_key.trim().is_empty() => {
-                    virustotal(&installer_sha256, api_key.trim());
+                    for (name, sha256) in &checked {
+                        println!("{name}:");
+                        virustotal(sha256, api_key.trim());
+                    }
                 }
                 _ => println!("VirusTotal: not checked ({VIRUSTOTAL_KEY_VARIABLE} not set)"),
             }
@@ -65,8 +69,9 @@ fn main() -> ExitCode {
     }
 }
 
-/// Checks the folder; returns the installer's SHA-256 (hex).
-fn verify(dir: &Path, version: &str, key: Option<&Path>) -> Result<String, String> {
+/// Checks the folder; returns the files VirusTotal is asked about, with
+/// their SHA-256 (hex): the installer and the Windows ETS2 / ATS module.
+fn verify(dir: &Path, version: &str, key: Option<&Path>) -> Result<Vec<(String, String)>, String> {
     let key = match key {
         Some(path) => UpdateKey::from_tauri(&read_text(path)?).map_err(|e| e.to_string())?,
         None => UpdateKey::embedded().ok_or("this build has no update key (updater-key.pub)")?,
@@ -129,10 +134,19 @@ fn verify(dir: &Path, version: &str, key: Option<&Path>) -> Result<String, Strin
             return Err(format!("{platform}: not the installer's signature"));
         }
     }
-    let sha256 = sums
-        .get(&installer)
-        .ok_or_else(|| format!("{installer} is not in {CHECKSUMS}"))?;
-    Ok(sha256.iter().map(|b| format!("{b:02x}")).collect())
+    let module = assets::scs_module_windows(version);
+    if !names.contains(&module) {
+        return Err(format!("{module} is missing"));
+    }
+    [installer, module]
+        .into_iter()
+        .map(|name| {
+            let sha256 = sums
+                .get(&name)
+                .ok_or_else(|| format!("{name} is not in {CHECKSUMS}"))?;
+            Ok((name, sha256.iter().map(|b| format!("{b:02x}")).collect()))
+        })
+        .collect()
 }
 
 const VIRUSTOTAL_KEY_VARIABLE: &str = "VIRUSTOTAL_API_KEY";
@@ -164,7 +178,7 @@ fn virustotal(sha256: &str, api_key: &str) {
             }
             Err(e) => eprintln!("VirusTotal: unreadable answer ({e})"),
         },
-        Ok(None) => println!("VirusTotal: the installer is not there yet; upload it ({link})"),
+        Ok(None) => println!("VirusTotal: not there yet; upload the file ({link})"),
         Err(e) => eprintln!("VirusTotal: not checked ({e})"),
     }
 }

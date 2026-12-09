@@ -36,9 +36,16 @@ pub fn apk(version: &str) -> String {
 #[must_use]
 pub fn scs_module(version: &str) -> String {
     #[cfg(windows)]
-    return format!("padboard-scs-{version}-windows-x64.dll");
+    return scs_module_windows(version);
     #[cfg(not(windows))]
     return format!("padboard-scs-{version}-linux-x64.so");
+}
+
+/// The Windows ETS2 / ATS module of `version`, whatever the system
+/// (`verify-release` checks it on VirusTotal).
+#[must_use]
+pub fn scs_module_windows(version: &str) -> String {
+    format!("padboard-scs-{version}-windows-x64.dll")
 }
 
 /// Where `file` of `version` is downloaded from, under `base` (normally
