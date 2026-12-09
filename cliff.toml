@@ -197,6 +197,18 @@ commit_parsers = [
     { sha = "d1513d555f32eced96a1aed78f2c01828f6a997d", skip = true },
     # 0.6.0: an editor fix for the end-to-end tests, nothing users see.
     { sha = "8276bb47f7e3dadc33f246ea01ffbec37f05530e", skip = true },
+    # 0.7.0: internal changes (integration interface, build fixes, a
+    # dependency) and fixes to the controller, ETS2 / ATS and Discord parts
+    # never released.
+    { sha = "50d8e8f8e19ed08149b12d308e4f192a70c98c3b", skip = true },
+    { sha = "805cedbceca061cca7ec3ebf90e28061057b40f1", skip = true },
+    { sha = "ff8ff88748f5622dcc515a384984776ff05706cd", skip = true },
+    { sha = "ea384cfa6fa767184cff994060a279044298dd19", skip = true },
+    { sha = "bbf9b52a75558f4a37c7f15e327dabec53338ae8", skip = true },
+    { sha = "4bbbd2a8eeda8db9bd98598a816dc8a4f2731c05", skip = true },
+    { sha = "f0eaee5ec649e5d9c3adc9462fc4b54068b6bc91", skip = true },
+    { sha = "b408797745434d06c5400dbc0e7849479c2d62f3", skip = true },
+    { sha = "8f82dc274b8c3ff7948271d74f207d1acff819ba", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
