@@ -284,7 +284,8 @@ export function install() {
             enabled: true,
             port: 20777,
             forward: [20778],
-            status: { state: "receiving", format: 2025, supported: true },
+            broadcast: false,
+            status: { state: "receiving", format: 2026, supported: true },
           };
         case "get_trucks":
           return {

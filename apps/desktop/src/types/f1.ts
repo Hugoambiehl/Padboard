@@ -12,6 +12,8 @@ export interface F1Settings {
   port: number;
   /** Local ports every packet is relayed to. */
   forward: number[];
+  /** Receives the game's broadcast too (listens on every address). */
+  broadcast: boolean;
 }
 
 export interface F1View extends F1Settings {

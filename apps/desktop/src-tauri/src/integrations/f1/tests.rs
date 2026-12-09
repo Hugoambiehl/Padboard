@@ -49,11 +49,17 @@ fn the_buttons_show_the_players_race() {
     assert_eq!(text(&s, "position"), "—");
     assert_eq!(text(&s, "fuel"), "—");
 
-    take(&mut car, &fake::lap(9, 2, 4, 12));
+    take(&mut car, &fake::lap(&packets::FORMAT_2025, 9, 2, 4, 12));
     assert_eq!(text(&car.states(fr()), "lap"), "12");
-    take(&mut car, &fake::session(9, 58, 2));
-    take(&mut car, &fake::status(9, 2, 3, true, 1.24));
-    take(&mut car, &fake::telemetry(9, 2, true));
+    take(&mut car, &fake::session(&packets::FORMAT_2025, 9, 58, 2));
+    take(
+        &mut car,
+        &fake::status(&packets::FORMAT_2025, 9, 2, 3, true, 1.24),
+    );
+    take(
+        &mut car,
+        &fake::telemetry(&packets::FORMAT_2025, 9, 2, true),
+    );
     let s = car.states(fr());
     assert_eq!(text(&s, "lap"), "12/58");
     assert_eq!(text(&s, "position"), "P4");
@@ -66,19 +72,28 @@ fn the_buttons_show_the_players_race() {
         "+1.2 laps"
     );
 
-    take(&mut car, &fake::session(9, 58, 3)); // formation lap
-    take(&mut car, &fake::status(9, 2, 4, false, -0.42));
+    take(&mut car, &fake::session(&packets::FORMAT_2025, 9, 58, 3)); // formation lap
+    take(
+        &mut car,
+        &fake::status(&packets::FORMAT_2025, 9, 2, 4, false, -0.42),
+    );
     let s = car.states(fr());
     assert!(on(&s, "safety_car") && !on(&s, "vsc"));
     assert!(on(&s, "red_flag") && !on(&s, "yellow_flag"));
     assert_eq!(text(&s, "fuel"), "-0,4 tours");
-    take(&mut car, &fake::status(9, 2, 2, false, -0.01));
+    take(
+        &mut car,
+        &fake::status(&packets::FORMAT_2025, 9, 2, 2, false, -0.01),
+    );
     let s = car.states(fr());
     assert!(on(&s, "blue_flag"));
     assert_eq!(text(&s, "fuel"), "+0,0 tours");
 
     // Another session starts from nothing.
-    take(&mut car, &fake::telemetry(10, 2, false));
+    take(
+        &mut car,
+        &fake::telemetry(&packets::FORMAT_2025, 10, 2, false),
+    );
     let s = car.states(fr());
     assert_eq!(text(&s, "lap"), "—");
     assert!(!on(&s, "blue_flag"));
@@ -90,12 +105,14 @@ fn settings_are_checked() {
         enabled: true,
         port: 20777,
         forward: vec![20778, 20779],
+        broadcast: false,
     };
     assert_eq!(ok.check(), Ok(()));
     let with = |port, forward: Vec<u16>| F1Settings {
         enabled: true,
         port,
         forward,
+        broadcast: false,
     };
     assert_eq!(with(80, vec![]).check(), Err(SettingsError::Port));
     assert_eq!(with(20777, vec![0]).check(), Err(SettingsError::Port));
@@ -115,6 +132,7 @@ fn settings_are_checked() {
     let read: F1Settings = serde_json::from_str("{}").unwrap();
     assert_eq!(read, F1Settings::default());
     assert!(!read.enabled);
+    assert!(!read.broadcast, "broadcast off by default");
 }
 
 /// A free local UDP port (taken and given back).
@@ -129,6 +147,17 @@ struct Running {
     state: watch::Receiver<SystemState>,
 }
 
+/// Ports « another program » holds, for [`fake_others`].
+static OTHERS: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+
+fn fake_others(port: u16) -> Option<String> {
+    OTHERS
+        .lock()
+        .unwrap()
+        .contains(&port)
+        .then(|| "Project Aeternum.exe".to_owned())
+}
+
 fn start(settings: F1Settings) -> Running {
     let (settings_tx, settings_rx) = watch::channel(settings);
     let (status_tx, status) = watch::channel(F1Status::Off);
@@ -138,7 +167,7 @@ fn start(settings: F1Settings) -> Running {
         status_tx,
         StatePublisher::new(ID, state_tx),
         fr(),
-        Ipv4Addr::LOCALHOST,
+        fake_others,
     ));
     Running {
         settings: settings_tx,
@@ -176,11 +205,12 @@ async fn packets_are_relayed_untouched_and_read() {
         enabled: true,
         port,
         forward: vec![overlay.local_addr().unwrap().port()],
+        broadcast: false,
     });
     until(&mut r.status, |s| *s == F1Status::Waiting).await;
 
     let game = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
-    let lap = fake::lap(3, 0, 2, 7);
+    let lap = fake::lap(&packets::FORMAT_2025, 3, 0, 2, 7);
     game.send_to(&lap, (Ipv4Addr::LOCALHOST, port))
         .await
         .unwrap();
@@ -202,7 +232,7 @@ async fn packets_are_relayed_untouched_and_read() {
     );
 
     // Another format: relayed, said, never read.
-    let mut old = fake::lap(3, 0, 9, 9);
+    let mut old = fake::lap(&packets::FORMAT_2025, 3, 0, 9, 9);
     old[0..2].copy_from_slice(&2024_u16.to_le_bytes());
     game.send_to(&old, (Ipv4Addr::LOCALHOST, port))
         .await
@@ -242,13 +272,17 @@ async fn a_relay_to_a_closed_port_never_stops_the_listener() {
         enabled: true,
         port,
         forward: vec![closed],
+        broadcast: false,
     });
     until(&mut r.status, |s| *s == F1Status::Waiting).await;
     let game = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     for lap in 1..=3 {
-        game.send_to(&fake::lap(1, 0, 1, lap), (Ipv4Addr::LOCALHOST, port))
-            .await
-            .unwrap();
+        game.send_to(
+            &fake::lap(&packets::FORMAT_2025, 1, 0, 1, lap),
+            (Ipv4Addr::LOCALHOST, port),
+        )
+        .await
+        .unwrap();
         let state = until(&mut r.state, |s| {
             known(s).is_some_and(|k| text(k, "lap") == lap.to_string())
         })
@@ -265,8 +299,128 @@ async fn a_port_in_use_is_said_and_tried_again() {
         enabled: true,
         port,
         forward: vec![],
+        broadcast: false,
     });
     until(&mut r.status, |s| *s == F1Status::PortBusy).await;
     drop(taken);
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+}
+
+#[tokio::test]
+async fn the_real_games_2026_packets_show_the_race() {
+    let port = free_port().await;
+    let mut r = start(F1Settings {
+        enabled: true,
+        port,
+        forward: vec![],
+        broadcast: false,
+    });
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+    let game = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let packets = packets::real_2026();
+    // Up to the last yellow Car Status packet.
+    for (_, bytes) in &packets[..6] {
+        game.send_to(bytes, (Ipv4Addr::LOCALHOST, port))
+            .await
+            .unwrap();
+    }
+    let state = until(&mut r.state, |s| {
+        known(s).is_some_and(|k| on(k, "yellow_flag") && text(k, "lap") == "2/5")
+    })
+    .await;
+    let k = known(&state).unwrap();
+    assert_eq!(text(k, "position"), "P22");
+    assert_eq!(text(k, "fuel"), "+0,6 tours");
+    assert!(!on(k, "drs_allowed") && !on(k, "safety_car"));
+    assert_eq!(
+        *r.status.borrow(),
+        F1Status::Receiving {
+            format: 2026,
+            supported: true
+        }
+    );
+    // The first one after: green.
+    game.send_to(&packets[6].1, (Ipv4Addr::LOCALHOST, port))
+        .await
+        .unwrap();
+    until(&mut r.state, |s| {
+        known(s).is_some_and(|k| !on(k, "yellow_flag"))
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn another_program_on_the_port_is_never_shared() {
+    let port = free_port().await;
+    let mut r = start(F1Settings {
+        enabled: true,
+        port,
+        forward: vec![],
+        broadcast: false,
+    });
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+    // Another program comes on the port (Windows: on 0.0.0.0, beside
+    // Padboard's 127.0.0.1): Padboard leaves it.
+    OTHERS.lock().unwrap().push(port);
+    until(&mut r.status, |s| *s == F1Status::PortBusy).await;
+    until(&mut r.state, |s| {
+        s.integrations.get(ID) == Some(&Observed::Unavailable)
+    })
+    .await;
+    UdpSocket::bind((Ipv4Addr::LOCALHOST, port))
+        .await
+        .expect("the port is given back");
+    // Gone: Padboard listens again.
+    OTHERS.lock().unwrap().retain(|&p| p != port);
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+}
+
+#[tokio::test]
+async fn a_program_already_on_the_port_is_said_before_binding() {
+    let port = free_port().await;
+    OTHERS.lock().unwrap().push(port);
+    let mut r = start(F1Settings {
+        enabled: true,
+        port,
+        forward: vec![],
+        broadcast: false,
+    });
+    until(&mut r.status, |s| *s == F1Status::PortBusy).await;
+    // Nothing bound meanwhile.
+    UdpSocket::bind((Ipv4Addr::LOCALHOST, port))
+        .await
+        .expect("never bound");
+    OTHERS.lock().unwrap().retain(|&p| p != port);
+}
+
+#[tokio::test]
+async fn broadcast_listens_on_every_address() {
+    let port = free_port().await;
+    let mut r = start(F1Settings {
+        enabled: true,
+        port,
+        forward: vec![],
+        broadcast: true,
+    });
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+    // Bound to 0.0.0.0: the wildcard address is taken.
+    assert!(
+        UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port))
+            .await
+            .is_err()
+    );
+    let game = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    game.send_to(
+        &fake::lap(&packets::FORMAT_2026, 1, 0, 3, 1),
+        (Ipv4Addr::LOCALHOST, port),
+    )
+    .await
+    .unwrap();
+    until(&mut r.state, |s| {
+        known(s).is_some_and(|k| text(k, "position") == "P3")
+    })
+    .await;
+    // Back to 127.0.0.1 only.
+    r.settings.send_modify(|s| s.broadcast = false);
     until(&mut r.status, |s| *s == F1Status::Waiting).await;
 }
