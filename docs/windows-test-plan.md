@@ -3477,7 +3477,8 @@ game by Padboard.
 | Toggles | Tablet: *Moteur*, *Frein de parking*, *Feux*, *Pleins phares*, *Clignotant gauche/droit*, *Warnings*, *Gyrophares*, *Essuie-glaces*, *Régulateur* (driving) | The game does it once per press (never twice), the button follows |
 | Held | Hold *Klaxon* 2 s, then *Klaxon pneumatique* | Sounds while held, stops at release. Held, then swiped to the next page before lifting: `held keys released` as the page starts to move, **before** the lift (tablet 0.7.0-rc.1 or later) |
 | Others | *Remorque* (near a trailer), *Carte*, *Capture* | Hook / unhook, map opens / closes, screenshot taken (`Documents\Euro Truck Simulator 2\screenshot`) |
-| Window not in front | Alt+Tab to Padboard, press *Feux* | The game does nothing and does not do it later (it ignores its controls while not in front, as for the keyboard; said in the card and the pack). `game.log.txt`: note whether `[padboard] the game stopped reading Padboard's controls` appears |
+| Window not in front | Alt+Tab to Padboard, press *Feux*, wait 10 s, Alt+Tab back to the game | The game does nothing, **not even when it comes back** (module 0.7.0-rc.3 or later: a press the game asks for more than 0.5 s late is dropped with its release; rc.2 performed it on return). `game.log.txt`: `[padboard] 1 press(es) dropped: the game asked for them more than 500 ms later`. ETS2 never writes `the game stopped reading Padboard's controls` (rc.2) |
+| Held, then behind | Hold *Klaxon*, Alt+Tab away while holding, release, come back | The horn never stays on: a release whose press reached the game always does |
 | Game quits | Quit ETS2, with *Connexions* open (and after a *Retirer* refused while it ran) | Within ~2 s: the card shows *Lance le jeu…* again, the red « Le jeu est lancé… » gone, every button unavailable; a press on a dimmed button sends nothing and shows nothing (as with OBS closed); `app.log`: *ETS2 / ATS connection ended* |
 
 ### 38.5 Remove the module
@@ -3540,6 +3541,32 @@ release, the `input_active` log lines.
 Afterwards: quit the test app, delete `$env:TEMP\padboard-test-trucks`
 and `C:\PadboardTest` (with Hugo's OK), Hugo starts the installed
 Padboard again (it takes the tablet back).
+
+### 38 results with 0.7.0-rc.2 (2026-12-09, remote)
+
+Remote session (Sunshine / Moonlight), the module of the rc.2 release
+(`padboard-scs-0.7.0-rc.2-windows-x64.dll`, hash checked), system test
+mode, the tablet in rc.2 over USB. The game ignores synthetic keys and
+clicks (the remote tool's): keyboard checks were done with the tablet's
+buttons.
+
+| Part | Result |
+|---|---|
+| 38.1 | **OK.** Installed from the release in 2 s, no administrator prompt, no Bitdefender alert; pack imported, linked apps ticked, buttons dimmed while the game is closed |
+| 38.2 | **OK.** `[padboard] 0.7.0-rc.2 ready`, `the game reads Padboard's controls`, `Padboard connected`; no error, no `no channel`. The SDK confirmation needed Hugo's click (synthetic clicks ignored) |
+| 38.3 | **OK, partly.** Engine, cruise control (50+ km/h), parking brake followed; dashboard stopped: *Vitesse* 0 km/h, *Limitation* « — » then « 80 km/h » (the GPS's sign), *Carburant*, *Navigation* = the game's GPS. Speed while driving not watched |
+| 38.4 | **OK, one finding.** *Moteur*; *Feux* ×4 = parking lights then low beams, one position per press (lit with both, no `no channel`); *Klaxon* and *Klaxon pneumatique* held then swiped: `held keys released` 0.13–0.14 s after the swipe began, 2.3–2.5 s before the lift. **A press while the game was behind was performed when it came back** (13–15 s later), and the game never called `input_active(0)` (also with a real Alt+Tab). Inspector: *Feux* = « Intégration », action « Phares », horns marked held |
+| 38.6 | **OK.** Connect and quit, the window behind the game on *Connexions*: `the window read the ETS2 / ATS games after the event` 4 ms after `trucks event sent to the window`, both ways (#104 closed) |
+
+| Finding | Fix (0.7.0-rc.3) |
+|---|---|
+| A press made while the game was behind performed on its return | The module stamps each press: one the game asks for more than 0.5 s late is dropped with its release, logged; a release whose press was given is always given (#110) |
+
+**Still to do on site**: the horns' sound, *Vitesse* while driving, the
+toggles one by one from the tablet (high beams, blinkers, hazards,
+beacon, wipers, parking brake), *Remorque* / *Carte* / *Capture*, 38.5
+(removal), and 38.4 *Window not in front* / *Held, then behind* with
+rc.3 and a real Alt+Tab.
 
 ## 39. Before 0.7.0-rc.1, on site: the virtual game controller in Padboard (#41)
 
@@ -3645,6 +3672,16 @@ the rc.1 installer. ViGEmBus installed by Padboard (39.2: the marker in
 | Uninstall (only with Hugo's OK: Padboard reinstalled afterwards, *Supprimer les données* left unticked) | *Paramètres → Applications → Padboard → Désinstaller* | The confirmation page offers *Retirer aussi le pilote de manette (ViGEmBus)*, ticked (below *Retirer aussi l'écran virtuel* when VDD is Padboard's too). Kept ticked: one administrator prompt, then « ViGEm Bus Driver » gone from *Applications*, marker gone, no error (a restart may be needed: no message). Prompt refused: the message « Le pilote de manette (ViGEmBus) n'a pas été retiré… », driver and marker kept |
 | Another program's | With 39.5's ViGEmBus (no marker) | No ViGEmBus checkbox |
 
+**Result (2026-12-09, remote): *Update* OK** on the real path: 0.6.0
+→ rc.1 by its installer, ViGEmBus installed from the rc.1 card (15 s,
+3.6 s of it the installer), then rc.1 → rc.2 by *Rechercher* /
+*Télécharger* / *Quitter Padboard* and the downloaded installer: no
+ViGEmBus checkbox, no administrator prompt, driver `OK`, marker and
+`Run` value unchanged (#41 closed). *Uninstall* not done. Finding: the
+finish page of an update offered « Créer un raccourci sur le bureau »
+ticked; since rc.3 it is ticked in an update only when the desktop
+already has Padboard's shortcut (#112).
+
 Afterwards, with Hugo's OK: delete `$env:TEMP\padboard-test-gamepad`,
 `C:\PadboardTest` and the installer in `Downloads`;
 `%ProgramData%\Padboard\vigem` should hold at most `elevated.log` and
@@ -3713,6 +3750,7 @@ not make the change`). Never copy `discord.json` into a report.
 |---|---|---|
 | Discord started | Start Discord | Within ~3 s: « À autoriser dans Discord », orange dot, *Autoriser* |
 | Refuse | *Autoriser*, then *Cancel* in Discord's window | « Réponds dans la fenêtre de Discord… » then a red line « Autorisation refusée… » |
+| No answer | *Autoriser*, leave Discord's window alone 2 min | Red « Délai dépassé (2 minutes sans réponse…) : recommence avec « Autoriser » » (rc.3), not « refusée »; `app.log` INFO `authorization not answered within 120 s` |
 | Accept | *Autoriser*, accept in Discord | « Connecté à Discord », teal dot, the ready text |
 | Kept | Quit Padboard (in the test window: close it), start it again | « Connecté à Discord » without Discord's window |
 | Wrong secret | *Modifier l'application*, a wrong secret, *Enregistrer*, *Autoriser*, accept in Discord | Red « Discord refuse le secret… »; put the right secret back, *Autoriser*: connected |
@@ -3741,7 +3779,8 @@ left) are the reference.
 |---|---|---|
 | Quit | Quit Discord fully (tray → *Quit Discord*) | Card « Discord n'est pas lancé »; both buttons greyed out on the tablet |
 | Press | Press *Micro* on the tablet | Nothing happens on the PC (greyed button) |
-| Restart | Start Discord | Within ~3 s after Discord is ready: connected again without the dialog; buttons show Discord's state |
+| Restart | Start Discord | Within ~3 s after Discord is ready: connected again without the dialog; buttons show Discord's state. `Discord closed the connection: "User logged out"` while it starts is normal; never `no answer to the handshake` over and over (rc.2: 2 min 30 until Padboard restarted) |
+| Settings | *Modifier l'application*, *Enregistrer* unchanged, or *Oublier l'application* | Never « Discord n'est pas lancé » in between (rc.2: half a second) |
 | Update | If Discord updates itself on start (« Checking for updates »), wait | Connected once Discord is up |
 
 ### 40.5 Forget
@@ -3752,7 +3791,28 @@ left) are the reference.
 | File | `Get-Content "$env:TEMP\padboard-test-discord\config\discord.json"` | No `secret`, no `tokens` (do not paste it otherwise) |
 | Discord side | Discord → User Settings → Authorized Apps | « Padboard test » still listed: *Deauthorize* by hand (Padboard says so in the guide) |
 
-## 41. With 0.7.0-rc.2, on site: F1 25 telemetry (#40)
+### 40 results, 0.7.0-rc.2 (2026-12-09, remote)
+
+Test app in system test mode, the tablet in rc.2 over USB, Discord on
+`\\.\pipe\discord-ipc-0`. **OK** except one finding: 40.1 all; 40.2
+connect, refuse (`access_denied`), accept, kept after a restart (0.6 s,
+no window), wrong secret (`invalid_client`, the red line), right secret
+back; 40.3 every row (pack imported, Discord's own rule on mute while
+deafened, Discord's buttons followed within ~1 s, *Tester l'action*),
+*Another app* not tried (none on this PC); 40.4 quit (dimmed, a press
+does nothing), restart OK at the second try; 40.5 forget (no `secret`
+nor `tokens` left), « Padboard test » removed on Discord's side by Hugo.
+
+| Finding | Fix (0.7.0-rc.3, #111) |
+|---|---|
+| After Discord's restart (three « User logged out » closes while it started), `no answer to the handshake` every ~10 s for 2 min 30, until the test app was restarted; not seen at the second restart | Each unanswered connection stayed open (its reading task held the pipe) and Discord ignored that process meanwhile: a connection now closes its pipe when it ends, the next attempt waits 3 s. Reproduced by a fake Discord that serves one connection at a time (`discord_starting_then_answering_a_new_connection`, fails without the fix) |
+| ~0.5 s of « Discord n'est pas lancé » after new settings or *Oublier* | New settings reconnect at once, the card goes straight to the new state |
+| The 120 s wait for Discord's window ended as « refusée », DEBUG only | Own message « Délai dépassé… », INFO line |
+
+To redo with rc.3: 40.2 *No answer*, 40.4 *Restart* (several times,
+watching for `no answer to the handshake`) and *Settings*.
+
+## 41. With 0.7.0-rc.2 / rc.3, on site: F1 25 telemetry (#40)
 
 Padboard reads F1 25's UDP telemetry and relays it untouched to other
 local ports, so Project Aeternum keeps working (guide: [f1.md](f1.md)).
@@ -3774,10 +3834,13 @@ $env:PADBOARD_TEST_SYSTEM = '1'
 
 `app.log` of the test folder: lines with `F1` (`listening to F1
 telemetry`, `F1 telemetry received`, `no F1 telemetry for 5 s`,
-`cannot listen to F1 telemetry`, `another format than 2025`).
+`cannot listen to F1 telemetry`, `in a format this version does not
+read`).
 
-Note Aeternum's own telemetry settings first (port, relay if it has
-one, format) in the report: Padboard's docs do not know them yet.
+Aeternum's settings (`%APPDATA%\ProjectAeternum\general.settings.json`,
+read at rc.2): `TelemetryPort` 20777, a built-in relay
+`UdpForwardingEnabled` (false), `UdpForwardingHost` `127.0.0.1`,
+`UdpForwardingPort` 20778; no format setting.
 
 ### 41.1 Alone (Aeternum closed)
 
@@ -3786,7 +3849,7 @@ one, format) in the report: Padboard's docs do not know them yet.
 | Card | *Connexions*, card *F1 25* | « Télémétrie non écoutée », grey dot; port 20777, no relay; the game settings line |
 | On | Tick « Écouter la télémétrie de F1 25 » | « En attente du jeu sur le port 20777 », orange dot |
 | Firewall | Watch for a Windows Firewall prompt | None expected (`127.0.0.1` only); note it if one comes |
-| Game settings | F1 25: Telemetry Settings: UDP on, broadcast off, IP `127.0.0.1`, port 20777, send rate 60 Hz, format 2025 | Note the exact menu names (the guide uses them) |
+| Game settings | F1 25: *Paramètres de télémétrie*, *Télémétrie UDP*: « Télémétrie UDP » Oui, « Mode Diffusion UDP » **Non**, « Adresse IP UDP » `127.0.0.1`, « Port UDP » 20777, « Taux d'envoi UDP » 60 Hz, « Format UDP » 2026 (Hugo's game, « 2026 Season Edition ») | The card's line uses these names |
 | Pack | Import the *F1 25* pack, show its page on the tablet | Ten buttons, greyed out |
 | Drive | A Grand Prix or a quick race, on track | Card « Télémétrie reçue », teal dot; buttons lit up within a second |
 | Position, lap | Compare with the game's HUD | *Position* `P..` and *Tour* `n/total` the same as the game, changing at the line |
@@ -3795,14 +3858,17 @@ one, format) in the report: Padboard's docs do not know them yet.
 | Flags | Yellow flag (a car off ahead), blue flag (lapped by the leader, or a long race) | *Drapeau jaune* / *Drapeau bleu* lit while the game shows it |
 | Safety car | Race with safety car on (Standard), wait for an incident or cause one | *Safety car* lit while it is out; *VSC* for a virtual one |
 | Menus | Pause, then back to the main menu | Buttons greyed out 5 s after the game stops sending (« En attente du jeu »), back when driving |
-| Format | Set the game's UDP format to 2024, drive | « Télémétrie au format 2024 : relayée, mais Padboard ne lit que le format 2025 », orange; buttons stay as they were; set 2025 again |
+| Format | « Format UDP » 2025, drive, then 2026 again | Both read (rc.3), the same values on the buttons. Another format (if the game offers one): « … ne lit que les formats 2025 et 2026 », orange |
+| Broadcast | « Mode Diffusion UDP » **Oui** (the game's default here) | Nothing received while « Recevoir aussi la diffusion » is unticked; ticked and saved (rc.3): received; note any firewall prompt (private network is enough). Back to Non, unticked |
 
 ### 41.2 With Project Aeternum
 
 | Step | Do | Expected |
 |---|---|---|
-| Busy port | Padboard off; start Aeternum on 20777 (its default); then tick « Écouter » in Padboard | « Port 20777 déjà utilisé par un autre programme », red dot; Aeternum unaffected |
-| Aeternum moved | In Aeternum's settings, set its port to 20778 (note where); in Padboard type `20778` in « Relayer vers les ports », *Enregistrer* | Padboard: « En attente » then « Télémétrie reçue » while driving |
+| Busy port | Padboard off; start Aeternum on 20777 (its default: it listens on `0.0.0.0`); then tick « Écouter » in Padboard | « Port 20777 déjà utilisé par un autre programme », red dot (rc.3; rc.2 bound `127.0.0.1` beside it silently); `app.log` names *Project Aeternum.exe*; Aeternum unaffected |
+| Busy later | Padboard listening on 20777 first, then start Aeternum | Within 3 s Padboard steps aside: « Port 20777 déjà utilisé… »; quit Aeternum: Padboard listens again within 3 s |
+| Aeternum's relay (recommended) | Aeternum on 20777 with `UdpForwardingEnabled` true to `127.0.0.1:20778` (note where its UI sets it); Padboard listening on 20778, no relay | Both live while driving; quit Padboard: Aeternum unaffected |
+| Aeternum moved | Instead: Aeternum on 20778, Padboard on 20777 relaying to `20778` | Padboard: « En attente » then « Télémétrie reçue » while driving |
 | Both | Drive with Aeternum's overlays on (Leaderboard, Delta, Track Map) | Aeternum's overlays live and smooth, like without Padboard; Padboard's buttons live |
 | Padboard closed | Quit Padboard while driving | Aeternum stops receiving (expected: nothing relays); start Padboard again: both live again |
 | Aeternum's relay | If Aeternum relays the telemetry itself (to 20778 for example): Aeternum back on 20777, Padboard listening on Aeternum's relay port, no relay in Padboard | Both live; note which setup Hugo prefers |
@@ -3810,9 +3876,32 @@ one, format) in the report: Padboard's docs do not know them yet.
 
 ### 41.3 Report
 
-The game's exact menu names, Aeternum's telemetry settings (port,
-relay, format), CPU of Padboard while driving (Task Manager, should
-stay under 1 %), anything that disagrees with the game's HUD.
+Where Aeternum's UI sets its relay, CPU of Padboard while driving (Task
+Manager, should stay under 1 %), anything that disagrees with the
+game's HUD.
+
+### 41 results, 0.7.0-rc.2 (2026-12-09, remote)
+
+F1 25 1.27.1452472 « 2026 Season Edition », its settings untouched
+(« Mode Diffusion UDP » Oui, « Format UDP » 2026). **F1 25 did not work
+with Hugo's game**; card, activation (no firewall prompt), pack (ten
+buttons, dimmed) and the relay's errors were OK. A capture beside
+Padboard (`0.0.0.0:20777`, 7 383 packets) decoded with the 2026 layout:
+5-lap race, the player (car 21) P22 on lap 2, fuel 0.61 → 0.57 lap,
+flag yellow then green. Aeternum's overlays stayed smooth with Padboard
+listening beside it.
+
+| Finding | Fix (0.7.0-rc.3, #113) |
+|---|---|
+| The game sends format 2026 (24 cars, other sizes): nothing read | Formats 2025 and 2026 read; the 2026 layout checked with the real packets (`fixtures/f1-25-format-2026.txt`) |
+| « Mode Diffusion UDP » Oui: nothing reached `127.0.0.1` | « Recevoir aussi la diffusion », off by default: ticked, Padboard listens on every address |
+| Aeternum on `0.0.0.0:20777`: Padboard bound `127.0.0.1:20777` beside it without an error, and would take its packets with the game on `127.0.0.1` | The UDP table is read before binding and every 3 s: another program on the port = « Port 20777 déjà utilisé par un autre programme », Padboard steps aside |
+| Aeternum relays itself (`UdpForwarding*`) | The card and the guide recommend it: Aeternum on 20777 forwarding to 20778, Padboard on 20778 |
+| The card said « Réglages → Télémétrie », « diffusion : désactivée », format 2025 | The game's exact names, format 2025 or 2026 |
+
+**Still to do on site, with rc.3**: every row of 41.1 against the HUD
+(position, lap, fuel, DRS, flags, safety car, menus), *Broadcast*, 41.2
+*Busy port*, *Busy later*, *Aeternum's relay*, *Padboard closed*, CPU.
 
 ## Known Windows limits
 
