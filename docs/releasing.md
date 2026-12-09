@@ -249,6 +249,7 @@ for `apksigner`; the GitHub CLI (`gh`).
    | 0.6.0 | 1/68 | SecureAge (`Malicious`) | SHA-256 `43687d4dcdc7cb0323cc02bc7598a2852b986cbbd2659f87530e0a4a610e7de9` ([report](https://www.virustotal.com/gui/file/43687d4dcdc7cb0323cc02bc7598a2852b986cbbd2659f87530e0a4a610e7de9)); generic machine learning verdict; CrowdStrike Falcon and DeepInstinct no longer detect it; Bitdefender and Microsoft undetected; nothing submitted |
    | 0.7.0-rc.1 | 1/68 | SecureAge (`Malicious`) | SHA-256 `549ed8a999f4099af0bca9e671cdea2a88ce856167a6ab8c4d83291c0abe11d3` ([report](https://www.virustotal.com/gui/file/549ed8a999f4099af0bca9e671cdea2a88ce856167a6ab8c4d83291c0abe11d3)); generic machine learning verdict; first release with the ViGEmBus and ETS2 / ATS module downloads; Bitdefender and Microsoft undetected; nothing submitted |
    | 0.7.0-rc.2 | 1/69 | SecureAge (`Malicious`) | SHA-256 `3f6b5b9d906214efe6f48065fdfb970dff6bdc36640dce7926e1d4e8e3cd4655` ([report](https://www.virustotal.com/gui/file/3f6b5b9d906214efe6f48065fdfb970dff6bdc36640dce7926e1d4e8e3cd4655)); generic machine learning verdict; first release with the F1 25 telemetry; Bitdefender and Microsoft undetected; nothing submitted |
+   | 0.7.0-rc.3 | 2/70 | SecureAge (`Malicious`), DeepInstinct (`MALICIOUS`) | SHA-256 `d81cc6a96e7407dc6ef7f86063b05a4b2da50854c5e96d6b53f2f4eff93c6d19` ([report](https://www.virustotal.com/gui/file/d81cc6a96e7407dc6ef7f86063b05a4b2da50854c5e96d6b53f2f4eff93c6d19)); generic machine learning verdicts; DeepInstinct back (last seen on 0.6.0-rc.3); first release with the 2026 F1 format and the installer's shortcut fix; Bitdefender and Microsoft undetected; nothing submitted |
 
    VirusTotal by version (the ETS2 / ATS module,
    `padboard-scs-X-windows-x64.dll`, since 0.7):
@@ -257,6 +258,7 @@ for `apksigner`; the GitHub CLI (`gh`).
    |---|---|---|---|
    | 0.7.0-rc.1 | 1/68 | Cynet (`Malicious (score: 100)`) | SHA-256 `e20aef9c166a7dd0bcf908b2d4fd935ec4775562fe01c01237ffa2dd17cd15fc` ([report](https://www.virustotal.com/gui/file/e20aef9c166a7dd0bcf908b2d4fd935ec4775562fe01c01237ffa2dd17cd15fc)); generic machine learning verdict; first module released; Bitdefender and Microsoft undetected; nothing submitted |
    | 0.7.0-rc.2 | 0/67 | none | SHA-256 `9e209b7b792e2f1b7d034446050afb4b5e528c2874c167142f7af2fc73929921` ([report](https://www.virustotal.com/gui/file/9e209b7b792e2f1b7d034446050afb4b5e528c2874c167142f7af2fc73929921)); Cynet no longer detects it; Bitdefender and Microsoft undetected |
+   | 0.7.0-rc.3 | 0/70 | none | SHA-256 `47768c41517f555a780a475f4d5c5eb1c688b460a5df4567264f2bf747d8e41d` ([report](https://www.virustotal.com/gui/file/47768c41517f555a780a475f4d5c5eb1c688b460a5df4567264f2bf747d8e41d)); first module that drops presses the game reads late; Bitdefender and Microsoft undetected |
 
    And on Windows, Bitdefender active with no exception for Padboard
    (`docs/windows-test-plan.md`, section 7): nothing detected during the
