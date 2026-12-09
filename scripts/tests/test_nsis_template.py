@@ -65,6 +65,25 @@ class NsisTemplateTest(unittest.TestCase):
             r"\$\{If\} \$DeleteAppDataCheckboxState = 1\s*\n\s*\$\{AndIf\} \$UpdateMode <> 1",
         )
 
+    def test_no_new_desktop_shortcut_in_an_update(self):
+        t = self.template
+        # Interactive: the finish page's box is unticked when Padboard was
+        # installed without a desktop shortcut.
+        self.assertEqual(
+            t.index("!define MUI_PAGE_CUSTOMFUNCTION_SHOW PadboardFinishShow"),
+            t.index("!insertmacro MUI_PAGE_FINISH") - len("!define MUI_PAGE_CUSTOMFUNCTION_SHOW PadboardFinishShow\n"),
+        )
+        show = t[t.index("Function PadboardFinishShow") :]
+        show = show[: show.index("FunctionEnd")]
+        self.assertIn("$PadboardInstalled = 1", show)
+        self.assertIn('${AndIfNot} ${FileExists} "$DESKTOP\\${PRODUCTNAME}.lnk"', show)
+        self.assertIn("$mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_UNCHECKED}", show)
+        # Passive / silent: the same rule.
+        section = t[t.index("Create desktop shortcut for silent and passive installers") :]
+        section = section[: section.index("Call CreateOrUpdateDesktopShortcut")]
+        self.assertIn("${If} $PadboardInstalled <> 1", section)
+        self.assertIn('${OrIf} ${FileExists} "$DESKTOP\\${PRODUCTNAME}.lnk"', section)
+
     def test_no_directory_page_when_installed(self):
         t = self.template
         page = t.index("!insertmacro MUI_PAGE_DIRECTORY")
