@@ -91,7 +91,8 @@ trait Integration: Send {
 - F1: a UDP socket, the packet structs of EA's spec (only the packets we
   use), the optional relay to local ports (#40 research: the game has one
   destination; relaying untouched packets to Aeternum costs a few µs
-  each).
+  each). Done for 0.7.0-rc.2 (`integrations/f1/`, guide `docs/f1.md`):
+  off by default, `127.0.0.1` only, format 2025 read, any format relayed.
 - ETS2 / ATS: the core side reads the game module's channel; the game
   module itself is the only separate binary (see « The SCS module »).
 
