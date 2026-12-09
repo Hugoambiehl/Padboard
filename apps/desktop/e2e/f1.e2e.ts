@@ -76,4 +76,13 @@ describe("the F1 25 card", () => {
     expect(await cardText()).not.toContain(t("f1.errors.port"));
     await app.shot("f1 card saved");
   });
+
+  it("receives the broadcast only when asked", async () => {
+    expect((await config()).broadcast ?? false).toBe(false);
+    expect(await cardText()).toContain(t("f1.aeternum"));
+    await app.session.click(await app.session.find("[data-f1-broadcast]"));
+    await app.session.click(await app.session.find("[data-f1-save]"));
+    await app.session.waitUntil(async () => (await config()).broadcast === true, "broadcast saved");
+    expect(await config()).toMatchObject({ enabled: true, forward: [20778, 20779] });
+  });
 });

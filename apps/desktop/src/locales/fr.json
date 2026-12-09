@@ -1106,17 +1106,20 @@
       "portBusy": "Port {port} déjà utilisé par un autre programme",
       "waiting": "En attente du jeu sur le port {port}",
       "receiving": "Télémétrie reçue",
-      "otherFormat": "Télémétrie au format {format} : relayée, mais Padboard ne lit que le format 2025"
+      "otherFormat": "Télémétrie au format {format} : relayée, mais Padboard ne lit que les formats 2025 et 2026"
     },
     "simulated": "Mode test : aucune écoute, réglages seulement.",
     "enabled": "Écouter la télémétrie de F1 25",
     "port": "Port d’écoute (celui réglé dans le jeu)",
     "forward": "Relayer vers les ports",
     "forwardPlaceholder": "Aucun, ou par exemple 20778",
-    "forwardHint": "Un autre programme lit aussi la télémétrie (Project Aeternum…) ? Règle-le sur un autre port, par exemple 20778, et ajoute ce port ici : Padboard lui renvoie chaque paquet tel quel. Sur ce PC seulement, quatre ports au plus.",
+    "forwardHint": "Un autre programme lit aussi la télémétrie ? S’il sait la relayer, laisse-le écouter le jeu et fais-la relayer vers Padboard (Project Aeternum : voir plus bas). Sinon, règle-le sur un autre port, par exemple 20778, et ajoute ce port ici : Padboard lui renvoie chaque paquet tel quel. Sur ce PC seulement, quatre ports au plus.",
+    "broadcast": "Recevoir aussi la diffusion",
+    "broadcastHint": "Seulement si « Mode Diffusion UDP » est sur Oui dans le jeu : Padboard écoute alors sur toutes les adresses du PC, et Windows peut demander d’autoriser Padboard dans son pare-feu (réseau privé).",
     "save": "Enregistrer",
     "cancel": "Annuler",
-    "gameSettings": "Dans F1 25 : Réglages → Télémétrie. Télémétrie UDP : activée, diffusion : désactivée, adresse IP : 127.0.0.1, port : {port}, format UDP : 2025.",
+    "gameSettings": "Dans F1 25 : Paramètres de télémétrie, rubrique « Télémétrie UDP ». « Télémétrie UDP » : Oui ; « Mode Diffusion UDP » : Non ; « Adresse IP UDP » : 127.0.0.1 ; « Port UDP » : {port} ; « Taux d’envoi UDP » : 60 Hz ; « Format UDP » : 2025 ou 2026.",
+    "aeternum": "Avec Project Aeternum, le plus simple : laisse Aeternum écouter le jeu sur 20777, active son relais UDP intégré vers 127.0.0.1, port 20778, et règle ici le port d’écoute sur 20778, sans relais. Aeternum garde sa télémétrie même quand Padboard est fermé.",
     "errors": {
       "port": "Un port est un nombre de 1024 à 65535.",
       "tooManyForwards": "Quatre ports de relais au plus.",

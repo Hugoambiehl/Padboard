@@ -12,6 +12,7 @@ const { t } = useI18n();
 const view = ref<F1View | null>(null);
 const port = ref(String(F1_GAME_PORT));
 const forward = ref("");
+const broadcast = ref(false);
 const busy = ref(false);
 const error = ref<string | null>(null);
 
@@ -44,6 +45,7 @@ function reset() {
   if (!view.value) return;
   port.value = String(view.value.port);
   forward.value = view.value.forward.join(", ");
+  broadcast.value = view.value.broadcast;
 }
 
 const parsedPort = computed(() => parsePort(port.value));
@@ -53,6 +55,7 @@ const changed = computed(
     view.value !== null &&
     // Something unreadable counts as a change: saving says what is wrong.
     (parsedPort.value !== view.value.port ||
+      broadcast.value !== view.value.broadcast ||
       parsedForward.value === null ||
       parsedForward.value.join(",") !== view.value.forward.join(",")),
 );
@@ -70,6 +73,7 @@ async function save(enabled: boolean) {
       enabled,
       port: parsedPort.value,
       forward: parsedForward.value,
+      broadcast: broadcast.value,
     });
     reset();
   } catch (e) {
@@ -130,6 +134,18 @@ async function save(enabled: boolean) {
           />
         </label>
         <p class="text-xs leading-relaxed text-muted-2">{{ t("f1.forwardHint") }}</p>
+        <label class="flex items-start gap-2 text-sm">
+          <input
+            v-model="broadcast"
+            type="checkbox"
+            class="mt-0.5 accent-accent"
+            data-f1-broadcast
+          />
+          <span class="flex flex-col gap-0.5">
+            {{ t("f1.broadcast") }}
+            <span class="text-xs leading-relaxed text-muted-2">{{ t("f1.broadcastHint") }}</span>
+          </span>
+        </label>
         <div v-if="changed" class="flex flex-wrap items-center gap-2">
           <button
             type="submit"
@@ -148,8 +164,11 @@ async function save(enabled: boolean) {
           </button>
         </div>
       </form>
-      <p class="text-xs leading-relaxed text-muted">
+      <p class="text-xs leading-relaxed text-muted" data-f1-game-settings>
         {{ t("f1.gameSettings", { port: view.port }) }}
+      </p>
+      <p class="text-xs leading-relaxed text-muted" data-f1-aeternum>
+        {{ t("f1.aeternum") }}
       </p>
       <span v-if="error" class="text-xs text-cat-red" data-f1-error>{{ error }}</span>
       <button

@@ -1106,17 +1106,20 @@
       "portBusy": "Port {port} already used by another program",
       "waiting": "Waiting for the game on port {port}",
       "receiving": "Telemetry received",
-      "otherFormat": "Telemetry in format {format}: relayed, but Padboard only reads format 2025"
+      "otherFormat": "Telemetry in format {format}: relayed, but Padboard only reads formats 2025 and 2026"
     },
     "simulated": "Test mode: nothing listened to, settings only.",
     "enabled": "Listen to F1 25's telemetry",
     "port": "Listening port (the one set in the game)",
     "forward": "Relay to ports",
     "forwardPlaceholder": "None, or for example 20778",
-    "forwardHint": "Another program reads the telemetry too (Project Aeternum…)? Set it to another port, for example 20778, and add that port here: Padboard sends it every packet untouched. On this PC only, four ports at most.",
+    "forwardHint": "Another program reads the telemetry too? If it can relay it, let it listen to the game and relay to Padboard (Project Aeternum: see below). Otherwise set it to another port, for example 20778, and add that port here: Padboard sends it every packet untouched. On this PC only, four ports at most.",
+    "broadcast": "Receive the broadcast too",
+    "broadcastHint": "Only if « UDP Broadcast Mode » is on in the game: Padboard then listens on every address of the PC, and Windows may ask to allow Padboard in its firewall (private network).",
     "save": "Save",
     "cancel": "Cancel",
-    "gameSettings": "In F1 25: Settings → Telemetry. UDP telemetry: on, broadcast mode: off, IP address: 127.0.0.1, port: {port}, UDP format: 2025.",
+    "gameSettings": "In F1 25: Telemetry Settings, « UDP Telemetry » section. « UDP Telemetry »: On; « UDP Broadcast Mode »: Off; « UDP IP Address »: 127.0.0.1; « UDP Port »: {port}; « UDP Send Rate »: 60 Hz; « UDP Format »: 2025 or 2026.",
+    "aeternum": "With Project Aeternum, the simplest: let Aeternum listen to the game on 20777, turn on its built-in UDP forwarding to 127.0.0.1, port 20778, and set the listening port here to 20778, without relay. Aeternum keeps its telemetry even when Padboard is closed.",
     "errors": {
       "port": "A port is a number from 1024 to 65535.",
       "tooManyForwards": "Four relay ports at most.",

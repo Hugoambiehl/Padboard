@@ -4,8 +4,13 @@
 //! commands: every action only shows a state.
 //!
 //! Off by default: the game sends to one port (20777), which another
-//! program may already listen on. Listens on `127.0.0.1` only (the game
-//! on the same PC); relays to `127.0.0.1` ports.
+//! program may already listen on. Padboard never shares the port: a
+//! program already on it (even on `0.0.0.0`, which Windows lets one bind
+//! `127.0.0.1` beside, Windows test plan 41.2) makes it « busy »
+//! ([`port_owner`]). Listens on `127.0.0.1` only (the game on the same
+//! PC), or on every address when the game broadcasts (« Mode Diffusion
+//! UDP », `broadcast`); relays to `127.0.0.1` ports. Reads the formats
+//! 2025 and 2026 ([`packets`]).
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -22,6 +27,7 @@ use crate::locale::Texts;
 use crate::storage::Document;
 
 pub mod packets;
+pub mod port_owner;
 #[cfg(test)]
 mod tests;
 
@@ -71,7 +77,8 @@ pub const MAX_FORWARDS: usize = 4;
 const SILENCE: Duration = Duration::from_secs(5);
 /// A port in use is tried again after this.
 const RETRY: Duration = Duration::from_secs(3);
-/// Larger than any F1 25 packet (Motion: 1349 bytes).
+/// Larger than any F1 25 packet (the largest: Participants, 1470 bytes
+/// in format 2026).
 const BUFFER: usize = 4096;
 
 /// `f1.json`.
@@ -83,6 +90,9 @@ pub struct F1Settings {
     pub port: u16,
     /// Local ports every packet is relayed to, untouched.
     pub forward: Vec<u16>,
+    /// Receives the game's broadcast too: listens on every address (the
+    /// game's « Mode Diffusion UDP »; Windows may ask about its firewall).
+    pub broadcast: bool,
 }
 
 impl Default for F1Settings {
@@ -91,6 +101,7 @@ impl Default for F1Settings {
             enabled: false,
             port: GAME_PORT,
             forward: Vec::new(),
+            broadcast: false,
         }
     }
 }
@@ -142,7 +153,8 @@ pub enum F1Status {
     PortBusy,
     /// Listening, no packet for 5 s.
     Waiting,
-    /// Packets arrive; `supported` = format 2025.
+    /// Packets arrive; `supported` = a format this version reads (2025,
+    /// 2026).
     #[serde(rename_all = "camelCase")]
     Receiving {
         format: u16,
@@ -205,7 +217,7 @@ impl F1 {
                 status,
                 publisher,
                 texts,
-                Ipv4Addr::LOCALHOST,
+                port_owner::other_program,
             ));
         }
         f1
@@ -237,6 +249,28 @@ impl F1 {
     }
 }
 
+/// Another program on a UDP port: its name (`port_owner`, faked in
+/// tests).
+pub(crate) type Others = fn(u16) -> Option<String>;
+
+/// How listening ended.
+enum Ended {
+    /// New settings.
+    Settings,
+    /// Padboard is quitting.
+    Gone,
+    /// Another program came on the port.
+    Busy,
+}
+
+/// Says once that `program` holds the port.
+fn busy(status: &watch::Sender<F1Status>, port: u16, why: &str) {
+    if *status.borrow() != F1Status::PortBusy {
+        tracing::warn!(port, "cannot listen to F1 telemetry: {why}");
+    }
+    status.send_replace(F1Status::PortBusy);
+}
+
 /// The listener: one socket while enabled, made again when the settings
 /// change.
 pub(crate) async fn run(
@@ -244,43 +278,57 @@ pub(crate) async fn run(
     status: watch::Sender<F1Status>,
     publisher: StatePublisher,
     texts: &'static Texts,
-    host: Ipv4Addr,
+    others: Others,
 ) {
     loop {
         let now = settings.borrow_and_update().clone();
         publisher.publish(Observed::Unavailable);
         if now.enabled {
-            match UdpSocket::bind((host, now.port)).await {
+            let host = if now.broadcast {
+                Ipv4Addr::UNSPECIFIED
+            } else {
+                Ipv4Addr::LOCALHOST
+            };
+            let bound = match others(now.port) {
+                Some(program) => Err(format!("port used by another program: {program}")),
+                None => UdpSocket::bind((host, now.port))
+                    .await
+                    .map_err(|e| e.to_string()),
+            };
+            match bound {
                 Ok(socket) => {
-                    tracing::info!(port = now.port, forward = ?now.forward, "listening to F1 telemetry");
-                    let open = listen(
+                    tracing::info!(
+                        port = now.port,
+                        forward = ?now.forward,
+                        broadcast = now.broadcast,
+                        "listening to F1 telemetry"
+                    );
+                    let ended = listen(
                         &socket,
                         &now,
                         &mut settings,
                         &status,
                         &publisher,
                         texts,
-                        host,
+                        others,
                     )
                     .await;
+                    drop(socket);
                     tracing::info!(port = now.port, "F1 telemetry listener stopped");
-                    if !open {
-                        return;
+                    match ended {
+                        Ended::Gone => return,
+                        Ended::Settings => continue,
+                        Ended::Busy => {}
                     }
-                    continue;
                 }
-                Err(e) => {
-                    if *status.borrow() != F1Status::PortBusy {
-                        tracing::warn!(port = now.port, "cannot listen to F1 telemetry: {e}");
-                    }
-                    status.send_replace(F1Status::PortBusy);
-                    tokio::select! {
-                        changed = settings.changed() => if changed.is_err() { return },
-                        () = tokio::time::sleep(RETRY) => {}
-                    }
-                    continue;
-                }
+                Err(why) => busy(&status, now.port, &why),
             }
+            publisher.publish(Observed::Unavailable);
+            tokio::select! {
+                changed = settings.changed() => if changed.is_err() { return },
+                () = tokio::time::sleep(RETRY) => {}
+            }
+            continue;
         }
         status.send_replace(F1Status::Off);
         if settings.changed().await.is_err() {
@@ -289,8 +337,8 @@ pub(crate) async fn run(
     }
 }
 
-/// Receives until the settings change; `false` when they never will
-/// again (Padboard is quitting).
+/// Receives until the settings change or another program comes on the
+/// port (looked for every [`RETRY`]).
 async fn listen(
     socket: &UdpSocket,
     settings: &F1Settings,
@@ -298,11 +346,11 @@ async fn listen(
     status: &watch::Sender<F1Status>,
     publisher: &StatePublisher,
     texts: &'static Texts,
-    host: Ipv4Addr,
-) -> bool {
+    others: Others,
+) -> Ended {
     // Relayed from another socket: on Windows a relay to a closed port
     // makes the next receive on the same socket fail (WSAECONNRESET).
-    let relay = match UdpSocket::bind((host, 0)).await {
+    let relay = match UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await {
         Ok(s) => Some(s),
         Err(e) => {
             tracing::warn!("cannot relay the F1 telemetry: {e}");
@@ -312,14 +360,24 @@ async fn listen(
     let targets: Vec<SocketAddr> = settings
         .forward
         .iter()
-        .map(|&p| SocketAddr::from((host, p)))
+        .map(|&p| SocketAddr::from((Ipv4Addr::LOCALHOST, p)))
         .collect();
     status.send_replace(F1Status::Waiting);
     let mut car = Car::default();
     let mut buf = vec![0; BUFFER];
+    let mut look = tokio::time::interval(RETRY);
+    look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tokio::select! {
-            changed = changes.changed() => return changed.is_ok(),
+            changed = changes.changed() => {
+                return if changed.is_ok() { Ended::Settings } else { Ended::Gone };
+            }
+            _ = look.tick() => {
+                if let Some(program) = others(settings.port) {
+                    busy(status, settings.port, &format!("another program came on the port: {program}"));
+                    return Ended::Busy;
+                }
+            }
             got = tokio::time::timeout(SILENCE, socket.recv_from(&mut buf)) => match got {
                 Err(_) => {
                     if *status.borrow() != F1Status::Waiting {
@@ -338,7 +396,7 @@ async fn listen(
                         }
                     }
                     let Some(header) = packets::header(bytes) else { continue };
-                    let supported = header.format == packets::FORMAT;
+                    let supported = packets::layout(header.format).is_some();
                     status.send_if_modified(|s| {
                         let now = F1Status::Receiving { format: header.format, supported };
                         if *s == now {
@@ -347,7 +405,7 @@ async fn listen(
                         if supported {
                             tracing::info!(format = header.format, "F1 telemetry received");
                         } else {
-                            tracing::warn!(format = header.format, "F1 telemetry in another format than 2025: relayed, not read");
+                            tracing::warn!(format = header.format, "F1 telemetry in a format this version does not read (2025, 2026): relayed, not read");
                         }
                         *s = now;
                         true
