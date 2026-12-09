@@ -72,8 +72,21 @@ impl Shared {
     }
 
     /// The next press for the game's input callback.
+    /// Presses the game did not ask for within [`PRESS_MAX_AGE`] are
+    /// dropped and logged.
     pub fn next_input(&self, first_in_frame: bool) -> Option<(usize, bool)> {
-        lock(&self.inputs).next(first_in_frame)
+        let (next, dropped) = {
+            let mut q = lock(&self.inputs);
+            let next = q.next(first_in_frame);
+            (next, q.take_dropped())
+        };
+        if dropped > 0 {
+            self.log(format!(
+                "{dropped} press(es) dropped: the game asked for them more than {} ms later (not in front?)",
+                PRESS_MAX_AGE.as_millis()
+            ));
+        }
+        next
     }
 
     pub fn stop(&self) {
@@ -90,32 +103,73 @@ impl Shared {
     }
 }
 
+/// A press older than this when the game asks for it is dropped, with
+/// its release: ETS2 keeps the device active while it is not in front
+/// and only stops asking, so a press made meanwhile would otherwise be
+/// performed when the game comes back (a horn 30 s later, Windows test
+/// plan 38.4). Long enough for a few slow frames (loading).
+pub const PRESS_MAX_AGE: Duration = Duration::from_millis(500);
+
 /// Presses waiting for the game, each input changing at most once a
 /// frame (a down and its up in the same frame could be missed).
 #[derive(Debug, Default)]
 pub struct InputQueue {
-    events: VecDeque<(usize, bool)>,
+    events: VecDeque<(usize, bool, Instant)>,
     /// Inputs already changed in this frame (bit = index in [`INPUTS`]).
     this_frame: u64,
+    /// Inputs whose down was dropped as too old: their up is dropped too.
+    dropped: u64,
+    /// Presses dropped since [`InputQueue::take_dropped`].
+    dropped_count: u32,
 }
 
 impl InputQueue {
     pub fn push(&mut self, index: usize, down: bool) {
-        self.events.push_back((index, down));
+        self.push_at(index, down, Instant::now());
+    }
+
+    pub fn push_at(&mut self, index: usize, down: bool, at: Instant) {
+        self.events.push_back((index, down, at));
     }
 
     pub fn next(&mut self, first_in_frame: bool) -> Option<(usize, bool)> {
+        self.next_at(first_in_frame, Instant::now())
+    }
+
+    /// The next change for the game at `now`. A down older than
+    /// [`PRESS_MAX_AGE`] is dropped with its up; an up whose down was
+    /// given to the game is always given, however late, so no input is
+    /// ever left held.
+    pub fn next_at(&mut self, first_in_frame: bool, now: Instant) -> Option<(usize, bool)> {
         if first_in_frame {
             self.this_frame = 0;
         }
-        let &(index, down) = self.events.front()?;
-        let bit = 1u64 << index;
-        if self.this_frame & bit != 0 {
-            return None; // next frame
+        loop {
+            let &(index, down, at) = self.events.front()?;
+            let bit = 1u64 << index;
+            if down && now.saturating_duration_since(at) > PRESS_MAX_AGE {
+                self.events.pop_front();
+                self.dropped |= bit;
+                self.dropped_count += 1;
+                continue;
+            }
+            if !down && self.dropped & bit != 0 {
+                self.events.pop_front();
+                self.dropped &= !bit;
+                continue;
+            }
+            if self.this_frame & bit != 0 {
+                return None; // next frame
+            }
+            self.this_frame |= bit;
+            self.events.pop_front();
+            return Some((index, down));
         }
-        self.this_frame |= bit;
-        self.events.pop_front();
-        Some((index, down))
+    }
+
+    /// How many presses were dropped as too old since the last call.
+    pub fn take_dropped(&mut self) -> u32 {
+        std::mem::take(&mut self.dropped_count)
     }
 }
 
@@ -353,6 +407,53 @@ mod tests {
         assert_eq!(q.next(false), Some((5, false)));
         assert_eq!(q.next(false), None);
         assert_eq!(q.next(true), None);
+    }
+
+    #[test]
+    fn a_press_the_game_reads_late_is_dropped_with_its_release() {
+        // ETS2 behind another window: still "active", it only stops
+        // asking. The horn pressed meanwhile must not sound when the
+        // game comes back 30 s later.
+        let t0 = Instant::now();
+        let mut q = InputQueue::default();
+        q.push_at(3, true, t0);
+        q.push_at(3, false, t0 + Duration::from_millis(100));
+        q.push_at(5, true, t0 + Duration::from_millis(200));
+        q.push_at(5, false, t0 + Duration::from_millis(300));
+        let back = t0 + Duration::from_secs(30);
+        assert_eq!(q.next_at(true, back), None);
+        assert_eq!(q.take_dropped(), 2);
+        assert!(q.events.is_empty());
+        // A fresh press after that goes through.
+        q.push_at(3, true, back);
+        assert_eq!(q.next_at(true, back), Some((3, true)));
+    }
+
+    #[test]
+    fn a_release_whose_press_was_given_is_always_given() {
+        let t0 = Instant::now();
+        let mut q = InputQueue::default();
+        q.push_at(4, true, t0);
+        assert_eq!(q.next_at(true, t0), Some((4, true)));
+        // Held, then the game goes behind; released meanwhile.
+        q.push_at(4, false, t0 + Duration::from_secs(1));
+        assert_eq!(
+            q.next_at(true, t0 + Duration::from_secs(40)),
+            Some((4, false))
+        );
+        assert_eq!(q.take_dropped(), 0);
+    }
+
+    #[test]
+    fn a_press_within_the_limit_is_given() {
+        let t0 = Instant::now();
+        let mut q = InputQueue::default();
+        q.push_at(2, true, t0);
+        q.push_at(2, false, t0 + Duration::from_millis(100));
+        assert_eq!(q.next_at(true, t0 + PRESS_MAX_AGE), Some((2, true)));
+        // Its release, older than the limit by now, still goes.
+        let late = t0 + PRESS_MAX_AGE * 3;
+        assert_eq!(q.next_at(true, late), Some((2, false)));
     }
 
     #[test]
