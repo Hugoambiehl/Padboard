@@ -26,11 +26,16 @@ use tokio::sync::watch;
 use crate::appearance::{Observed, SystemState};
 
 pub mod discord;
+pub mod f1;
 pub mod trucks;
 
 /// Every integration this version knows, for the library and the button
 /// looks (whether it runs or not).
-pub const ALL: &[&Declaration] = &[&discord::DECLARATION, &trucks::DECLARATION];
+pub const ALL: &[&Declaration] = &[
+    &discord::DECLARATION,
+    &f1::DECLARATION,
+    &trucks::DECLARATION,
+];
 
 /// The declaration of `id`, if this version knows it.
 #[must_use]
@@ -58,7 +63,8 @@ impl Declaration {
 #[derive(Debug)]
 pub struct ActionDecl {
     pub id: &'static str,
-    /// Shows a value and does nothing when pressed (#82: speed, fuel…).
+    /// Shows a value or a state and does nothing when pressed (#82:
+    /// speed, fuel…; #40: F1's flags).
     pub display: bool,
     /// Can be held (down while the finger is).
     pub holdable: bool,
@@ -255,7 +261,7 @@ mod tests {
                 actions.push(a.id);
                 assert!(!(a.display && a.holdable), "{}.{}", d.id, a.id);
                 assert!(
-                    !a.display || a.value.is_some(),
+                    !a.display || a.value.is_some() || a.state.is_some(),
                     "{}.{} shows nothing",
                     d.id,
                     a.id

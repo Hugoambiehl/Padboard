@@ -277,6 +277,15 @@ export function install() {
           };
         case "authorize_discord":
           return null;
+        case "get_f1":
+        case "set_f1":
+          return {
+            live: true,
+            enabled: true,
+            port: 20777,
+            forward: [20778],
+            status: { state: "receiving", format: 2025, supported: true },
+          };
         case "get_trucks":
           return {
             games: [

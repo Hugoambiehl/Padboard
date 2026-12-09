@@ -1,0 +1,171 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { Flag } from "lucide-vue-next";
+import BaseCard from "./BaseCard.vue";
+import { getF1, openHelp, setF1 } from "../commands";
+import { F1_GAME_PORT, F1_POLL_MS, dot, parsePort, parsePorts, statusKey } from "../f1";
+import type { F1SettingsError, F1View } from "../types/f1";
+
+const { t } = useI18n();
+const view = ref<F1View | null>(null);
+const port = ref(String(F1_GAME_PORT));
+const forward = ref("");
+const busy = ref(false);
+const error = ref<string | null>(null);
+
+let unlisten: UnlistenFn | undefined;
+let timer: ReturnType<typeof setInterval> | undefined;
+onMounted(async () => {
+  unlisten = await listen("f1", () => void refresh());
+  timer = setInterval(() => void refresh(), F1_POLL_MS);
+  window.addEventListener("focus", onFocus);
+  await refresh();
+  reset();
+});
+onUnmounted(() => {
+  unlisten?.();
+  clearInterval(timer);
+  window.removeEventListener("focus", onFocus);
+});
+const onFocus = () => void refresh();
+
+async function refresh() {
+  try {
+    view.value = await getF1();
+  } catch (e) {
+    console.error("cannot read the F1 telemetry status", e);
+  }
+}
+
+/** The fields back to the saved settings. */
+function reset() {
+  if (!view.value) return;
+  port.value = String(view.value.port);
+  forward.value = view.value.forward.join(", ");
+}
+
+const parsedPort = computed(() => parsePort(port.value));
+const parsedForward = computed(() => parsePorts(forward.value));
+const changed = computed(
+  () =>
+    view.value !== null &&
+    // Something unreadable counts as a change: saving says what is wrong.
+    (parsedPort.value !== view.value.port ||
+      parsedForward.value === null ||
+      parsedForward.value.join(",") !== view.value.forward.join(",")),
+);
+
+async function save(enabled: boolean) {
+  if (!view.value) return;
+  if (parsedPort.value === null || parsedForward.value === null) {
+    error.value = t("f1.errors.port");
+    return;
+  }
+  busy.value = true;
+  error.value = null;
+  try {
+    view.value = await setF1({
+      enabled,
+      port: parsedPort.value,
+      forward: parsedForward.value,
+    });
+    reset();
+  } catch (e) {
+    error.value = t(`f1.errors.${e as F1SettingsError}`);
+  } finally {
+    busy.value = false;
+  }
+}
+</script>
+
+<template>
+  <BaseCard :title="t('f1.title')" :icon="Flag">
+    <p class="text-xs leading-relaxed text-muted">{{ t("f1.intro") }}</p>
+    <template v-if="view">
+      <div class="flex items-center gap-2 text-sm">
+        <span class="size-2 shrink-0 rounded-full" :class="dot(view.status)" />
+        <span data-f1-status>{{
+          t(`f1.status.${statusKey(view.status)}`, {
+            port: view.port,
+            format: view.status.state === "receiving" ? view.status.format : "",
+          })
+        }}</span>
+      </div>
+      <p v-if="!view.live" class="text-xs text-muted">{{ t("f1.simulated") }}</p>
+
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="accent-accent"
+          :checked="view.enabled"
+          :disabled="busy"
+          data-f1-enabled
+          @change="save(($event.target as HTMLInputElement).checked)"
+        />
+        {{ t("f1.enabled") }}
+      </label>
+
+      <form class="flex flex-col gap-3" @submit.prevent="save(view.enabled)">
+        <label class="flex flex-col gap-1.5 text-xs text-muted">
+          {{ t("f1.port") }}
+          <input
+            v-model="port"
+            class="field w-32"
+            inputmode="numeric"
+            maxlength="5"
+            autocomplete="off"
+            data-f1-port
+          />
+        </label>
+        <label class="flex flex-col gap-1.5 text-xs text-muted">
+          {{ t("f1.forward") }}
+          <input
+            v-model="forward"
+            class="field"
+            :placeholder="t('f1.forwardPlaceholder')"
+            autocomplete="off"
+            data-f1-forward
+          />
+        </label>
+        <p class="text-xs leading-relaxed text-muted-2">{{ t("f1.forwardHint") }}</p>
+        <div v-if="changed" class="flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            class="rounded-[10px] bg-accent px-3.5 py-2 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-50"
+            :disabled="busy"
+            data-f1-save
+          >
+            {{ t("f1.save") }}
+          </button>
+          <button
+            type="button"
+            class="rounded-[10px] border border-line-2 px-3 py-2 text-sm hover:bg-surface-active"
+            @click="reset"
+          >
+            {{ t("f1.cancel") }}
+          </button>
+        </div>
+      </form>
+      <p class="text-xs leading-relaxed text-muted">
+        {{ t("f1.gameSettings", { port: view.port }) }}
+      </p>
+      <span v-if="error" class="text-xs text-cat-red" data-f1-error>{{ error }}</span>
+      <button
+        type="button"
+        class="self-start text-xs text-accent hover:underline"
+        @click="openHelp('f1')"
+      >
+        {{ t("f1.guide") }}
+      </button>
+    </template>
+  </BaseCard>
+</template>
+
+<style scoped>
+@reference "../style.css";
+.field {
+  @apply rounded-[10px] border border-[#2A2D36] bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-accent;
+}
+</style>
