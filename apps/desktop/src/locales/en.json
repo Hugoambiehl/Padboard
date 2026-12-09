@@ -1085,6 +1085,7 @@
     "authorize": "Authorize",
     "problems": {
       "cancelled": "Authorization refused, or the window closed in Discord.",
+      "timedOut": "Timed out (no answer in Discord’s window within 2 minutes): start again with « Authorize ».",
       "secret": "Discord refuses the secret: copy it again (« Edit the application »).",
       "clientId": "Discord does not know this Client ID: check it (« Edit the application »).",
       "network": "discord.com cannot be reached: check the Internet connection, then try again.",

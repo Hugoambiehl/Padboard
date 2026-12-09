@@ -1085,6 +1085,7 @@
     "authorize": "Autoriser",
     "problems": {
       "cancelled": "Autorisation refusée ou fenêtre fermée dans Discord.",
+      "timedOut": "Délai dépassé (2 minutes sans réponse dans la fenêtre de Discord) : recommence avec « Autoriser ».",
       "secret": "Discord refuse le secret : copie-le à nouveau (« Modifier l’application »).",
       "clientId": "Discord ne connaît pas ce Client ID : vérifie-le (« Modifier l’application »).",
       "network": "discord.com injoignable : vérifie la connexion à Internet, puis réessaie.",

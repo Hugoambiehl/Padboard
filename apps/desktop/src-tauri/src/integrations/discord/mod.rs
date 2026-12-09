@@ -65,9 +65,20 @@ const SCOPES: [&str; 3] = ["rpc", "rpc.voice.read", "rpc.voice.write"];
 /// Between two looks for a running Discord (as OBS).
 const RETRY: Duration = Duration::from_secs(3);
 /// Discord answers a command within this.
-const ANSWER: Duration = Duration::from_secs(10);
+const ANSWER: Duration = if cfg!(test) {
+    Duration::from_millis(400)
+} else {
+    Duration::from_secs(10)
+};
 /// The user answers Discord's dialog within this.
-const DIALOG: Duration = Duration::from_secs(120);
+const DIALOG: Duration = if cfg!(test) {
+    Duration::from_millis(600)
+} else {
+    Duration::from_secs(120)
+};
+/// After a connection that ended without the user (Discord starting,
+/// closing): as long as when Discord is not running.
+const AGAIN: Duration = RETRY;
 
 /// `discord.json` (owner-only: the application's secret and the tokens).
 /// `Debug` redacts both.
@@ -122,6 +133,8 @@ pub fn valid_client_id(id: &str) -> bool {
 pub enum AuthProblem {
     /// The user closed Discord's dialog.
     Cancelled,
+    /// Nobody answered Discord's dialog in time.
+    TimedOut,
     /// Discord refused the application's secret.
     Secret,
     /// Discord does not know this application id.
@@ -408,12 +421,16 @@ impl Discord {
                         )
                         .await;
                     publisher.publish(Observed::Unavailable);
-                    self.status.send_replace(DiscordStatus::Closed);
                     tracing::info!("Discord connection ended: {end}");
-                    if end.wait_for_settings {
-                        self.wait(&mut settings, &mut rx, None).await;
-                    } else {
-                        tokio::time::sleep(Duration::from_millis(500)).await;
+                    match end.then {
+                        // The card says the new state at once (never
+                        // « not running » meanwhile).
+                        Then::Now => {}
+                        Then::Settings => self.wait(&mut settings, &mut rx, None).await,
+                        Then::Again => {
+                            self.status.send_replace(DiscordStatus::Closed);
+                            self.wait(&mut settings, &mut rx, Some(AGAIN)).await;
+                        }
                     }
                 }
             }
@@ -521,7 +538,7 @@ impl Discord {
                 }
                 changed = settings.changed() => {
                     if changed.is_err() || settings.borrow_and_update().key() != key {
-                        return End::retry("settings changed".into());
+                        return End::changed();
                     }
                 }
                 Some(request) = rx.recv() => match request {
@@ -590,7 +607,7 @@ impl Discord {
                     }
                     let now = settings.borrow_and_update().clone();
                     if now.key() != key || now.tokens.is_none() {
-                        return End::retry("settings changed".into());
+                        return End::changed();
                     }
                 }
                 Some(request) = rx.recv() => match request {
@@ -664,7 +681,13 @@ impl Discord {
         {
             Ok(data) => data,
             Err(CallError::Closed(e)) => return Err(AuthorizeEnd::Closed(e)),
-            Err(CallError::Timeout) => return Err(AuthorizeEnd::Problem(AuthProblem::Cancelled)),
+            Err(CallError::Timeout) => {
+                tracing::info!(
+                    "Discord: authorization not answered within {} s, asked again with « Autoriser »",
+                    DIALOG.as_secs()
+                );
+                return Err(AuthorizeEnd::Problem(AuthProblem::TimedOut));
+            }
             Err(CallError::Refused { code, message }) => {
                 tracing::info!(code, "Discord: authorization refused: {message}");
                 return Err(AuthorizeEnd::Problem(AuthProblem::Cancelled));
@@ -760,22 +783,39 @@ fn problem_of(e: &ExchangeError) -> AuthProblem {
 #[derive(Debug)]
 struct End {
     why: String,
-    /// Nothing changes until the user changes the settings (no retry).
-    wait_for_settings: bool,
+    then: Then,
+}
+
+/// What follows the end of a connection.
+#[derive(Debug)]
+enum Then {
+    /// Connect again at once (new settings).
+    Now,
+    /// After [`AGAIN`], on a new connection.
+    Again,
+    /// Nothing changes until the user changes the settings.
+    Settings,
 }
 
 impl End {
     fn retry(why: String) -> Self {
         Self {
             why,
-            wait_for_settings: false,
+            then: Then::Again,
+        }
+    }
+
+    fn changed() -> Self {
+        Self {
+            why: "settings changed".into(),
+            then: Then::Now,
         }
     }
 
     fn settings(why: String) -> Self {
         Self {
             why,
-            wait_for_settings: true,
+            then: Then::Settings,
         }
     }
 }

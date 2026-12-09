@@ -129,13 +129,24 @@ impl std::fmt::Display for CallError {
 }
 
 /// One connection: frames are read by their own task (so waiting for one
-/// can be abandoned without losing half a frame), written here.
+/// can be abandoned without losing half a frame), written here. Dropping
+/// it closes the pipe: the reading task is stopped too (it held the pipe
+/// open while Discord sent nothing, and every unanswered attempt left
+/// one connection open until Padboard quit: Windows test plan 40.4,
+/// rc.2, Discord no longer answered that process's handshakes).
 pub struct Conn {
     write: WriteHalf<Box<dyn Pipe>>,
+    reader: tokio::task::JoinHandle<()>,
     frames: mpsc::Receiver<Result<(u32, Value), String>>,
     nonce: u64,
     /// Events read while waiting for an answer, handled afterwards.
     pending_events: Vec<Value>,
+}
+
+impl Drop for Conn {
+    fn drop(&mut self) {
+        self.reader.abort();
+    }
 }
 
 impl Conn {
@@ -143,7 +154,7 @@ impl Conn {
     pub fn new(pipe: Box<dyn Pipe>) -> Self {
         let (mut read, write) = tokio::io::split(pipe);
         let (tx, frames) = mpsc::channel(32);
-        tokio::spawn(async move {
+        let reader = tokio::spawn(async move {
             loop {
                 let frame = read_frame(&mut read).await;
                 let end = frame.is_err();
@@ -154,6 +165,7 @@ impl Conn {
         });
         Self {
             write,
+            reader,
             frames,
             nonce: 0,
             pending_events: Vec::new(),
