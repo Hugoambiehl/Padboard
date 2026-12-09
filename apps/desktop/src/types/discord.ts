@@ -1,6 +1,7 @@
 // Mirrors integrations/discord/mod.rs (`DiscordView`) by hand (#92).
 
-export type AuthProblem = "cancelled" | "secret" | "clientId" | "network" | "expired" | "refused";
+export type AuthProblem =
+  "cancelled" | "timedOut" | "secret" | "clientId" | "network" | "expired" | "refused";
 
 export type DiscordStatus =
   | { state: "notSetUp" }

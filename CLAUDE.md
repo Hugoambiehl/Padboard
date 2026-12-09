@@ -343,14 +343,21 @@ add/adjust round-trip serialization tests.
   `snap.discord`, `app/com.discordapp.Discord`, `.flatpak/…/xdg-run`
   subfolders (Hugo's Discord is a snap), `\\.\pipe\discord-ipc-N` on
   Windows; `Conn::call` matches answers by nonce, events read meanwhile
-  kept. `oauth.rs`: code / refresh token exchange at discord.com
+  kept; dropping a `Conn` aborts its reading task, which held the pipe
+  open (rc.2, Windows test plan 40.4: after Discord's « User logged
+  out » closes at its start, each unanswered handshake left a
+  connection open and Discord ignored that process until it restarted;
+  `discord_starting_then_answering_a_new_connection`). `oauth.rs`: code / refresh token exchange at discord.com
   (`TokenEndpoint`, faked in tests). `discord.json` (owner-only, `Debug`
   redacted): client id, secret (never sent back to the page), tokens
   (kept and renewed: Discord's dialog once). One task like OBS: looks
   for Discord every 3 s (buttons unavailable meanwhile), handshake,
   AUTHENTICATE with the saved token (renewed once if refused), else
   waits for « Autoriser » (AUTHORIZE, 120 s), then GET_VOICE_SETTINGS +
-  SUBSCRIBE VOICE_SETTINGS_UPDATE (no polling). Discord's link
+  SUBSCRIBE VOICE_SETTINGS_UPDATE (no polling). A connection ended
+  without the user waits 3 s; new settings reconnect at once (never
+  « not running » meanwhile); the dialog unanswered in 120 s is
+  `AuthProblem::TimedOut`, said apart from a refusal. Discord's link
   (trial): the mic cannot be muted while deafened, unmuting undeafens;
   states `muted` = mute || deaf, `deafened`; *mute* while deafened sends
   `{mute: false, deaf: false}`; every field asked is checked in the

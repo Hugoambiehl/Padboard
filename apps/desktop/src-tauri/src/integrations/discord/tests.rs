@@ -20,6 +20,17 @@ struct Fake {
     authorizations: usize,
     /// Sends this event at the next frame it reads.
     push: Option<Voice>,
+    /// Discord starting (Windows test plan 40.4, rc.2): it closes this
+    /// many connections with « User logged out »…
+    logged_out: usize,
+    /// … then ignores the handshake of this many, and serves one
+    /// connection at a time: the next waits until the ignored one is
+    /// closed by Padboard.
+    ignored: usize,
+    /// Never answers the authorization dialog.
+    silent_dialog: bool,
+    connections: usize,
+    gate: Option<Arc<tokio::sync::Semaphore>>,
 }
 
 fn voice_json(v: Voice) -> Value {
@@ -50,6 +61,30 @@ async fn serve(pipe: tokio::io::DuplexStream, fake: Arc<Mutex<Fake>>) {
     };
     assert_eq!(op, OP_HANDSHAKE);
     assert_eq!(hello["client_id"], CLIENT);
+    let (logged_out, ignored, gate) = {
+        let mut f = fake.lock().unwrap();
+        f.connections += 1;
+        let n = f.connections;
+        (
+            n <= f.logged_out,
+            n > f.logged_out && n <= f.logged_out + f.ignored,
+            f.gate.clone(),
+        )
+    };
+    if logged_out {
+        let close = json!({ "code": 1000, "message": "User logged out" });
+        let _ = write.write_all(&ipc::frame(ipc::OP_CLOSE, &close)).await;
+        return;
+    }
+    let _permit = match gate {
+        Some(gate) => Some(gate.acquire_owned().await.unwrap()),
+        None => None,
+    };
+    if ignored {
+        // Holds its turn until Padboard closes the connection.
+        while ipc::read_frame(&mut read).await.is_ok() {}
+        return;
+    }
     let ready = json!({ "cmd": "DISPATCH", "evt": "READY", "data": { "v": 1 } });
     let _ = write.write_all(&ipc::frame(ipc::OP_FRAME, &ready)).await;
     while let Ok((_, msg)) = ipc::read_frame(&mut read).await {
@@ -66,6 +101,7 @@ async fn serve(pipe: tokio::io::DuplexStream, fake: Arc<Mutex<Fake>>) {
                         "data": { "code": code, "message": "nope" } })
             };
             let answer = match msg["cmd"].as_str().unwrap_or("") {
+                "AUTHORIZE" if f.silent_dialog => continue,
                 "AUTHORIZE" => {
                     f.authorizations += 1;
                     ok(json!({ "code": "code1" }))
@@ -438,6 +474,103 @@ async fn a_wrong_secret_is_said() {
         )
     })
     .await;
+}
+
+#[tokio::test]
+async fn a_dialog_left_unanswered_is_said_apart_from_a_refusal() {
+    let r = rig(
+        configured(None),
+        Fake {
+            silent_dialog: true,
+            ..Fake::default()
+        },
+    );
+    status_is(&r, |s| {
+        matches!(s, DiscordStatus::NeedsAuthorization { .. })
+    })
+    .await;
+    r.discord.authorize();
+    status_is(&r, |s| {
+        matches!(
+            s,
+            DiscordStatus::NeedsAuthorization {
+                problem: Some(AuthProblem::TimedOut)
+            }
+        )
+    })
+    .await;
+}
+
+/// Windows test plan 40.4 (rc.2): Discord restarted closed the first
+/// connections with « User logged out », then never answered that
+/// Padboard's handshakes until it was restarted. Each unanswered
+/// connection stayed open; every attempt must start afresh.
+#[tokio::test]
+async fn discord_starting_then_answering_a_new_connection() {
+    let mut r = rig(
+        configured(Some(Tokens {
+            access: "a1".into(),
+            refresh: None,
+            expires_at: oauth::now() + 3600,
+        })),
+        Fake {
+            valid: vec!["a1".into()],
+            logged_out: 3,
+            ignored: 1,
+            gate: Some(Arc::new(tokio::sync::Semaphore::new(1))),
+            ..Fake::default()
+        },
+    );
+    // 3 closes, one ignored handshake (ANSWER), each followed by AGAIN.
+    let mut status = r.discord.status();
+    tokio::time::timeout(
+        AGAIN * 5 + ANSWER * 2,
+        status.wait_for(|s| *s == DiscordStatus::Connected),
+    )
+    .await
+    .unwrap_or_else(|_| {
+        panic!(
+            "status stayed {:?} after {} connections",
+            r.discord.view().status,
+            r.fake.lock().unwrap().connections
+        )
+    })
+    .unwrap();
+    states_are(&mut r, false, false).await;
+    assert_eq!(r.fake.lock().unwrap().authorizations, 0);
+}
+
+#[test]
+fn new_settings_never_show_discord_closed() {
+    let r = tauri::async_runtime::block_on(async {
+        let r = rig(configured(None), Fake::default());
+        status_is(&r, |s| {
+            matches!(s, DiscordStatus::NeedsAuthorization { .. })
+        })
+        .await;
+        r
+    });
+    let mut status = r.discord.status();
+    status.borrow_and_update();
+    r.discord.set(CLIENT, Some("other")).unwrap();
+    tauri::async_runtime::block_on(async {
+        let seen = tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                if status.changed().await.is_err() {
+                    return None;
+                }
+                let s = status.borrow_and_update().clone();
+                if s == DiscordStatus::Closed {
+                    return Some(s);
+                }
+            }
+        })
+        .await;
+        assert!(
+            !matches!(seen, Ok(Some(_))),
+            "« not running » shown after new settings"
+        );
+    });
 }
 
 #[tokio::test]

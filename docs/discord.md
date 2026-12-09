@@ -51,6 +51,8 @@ id and secret, and authorize it once.
 
 - **Discord refuses the secret**: copy it again (*Edit the
   application*); after **Reset Secret** the old one no longer works.
+- **Timed out**: nobody answered Discord's window within 2 minutes;
+  click **Authorize** again and accept in Discord.
 - **Discord does not know this Client ID**: check the number (OAuth2 →
   Client ID).
 - **The saved authorization is no longer valid**: you removed it in
