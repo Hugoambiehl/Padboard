@@ -100,18 +100,18 @@ mod tests {
     fn values_are_kept_by_id_and_never_printed() {
         let dir = tempfile::tempdir().unwrap();
         let secrets = Secrets::load(ConfigDir::open(dir.path()).unwrap());
-        let a = secrets.store("Bearer abc".into());
-        let b = secrets.store("Bearer def".into());
+        let a = secrets.store("Bearer zq-first-secret".into());
+        let b = secrets.store("Bearer zq-second-secret".into());
         assert_ne!(a, b);
-        assert_eq!(secrets.get(&a).as_deref(), Some("Bearer abc"));
+        assert_eq!(secrets.get(&a).as_deref(), Some("Bearer zq-first-secret"));
         // Never shown, even by a failed assertion.
         let printed = format!("{secrets:?}");
-        assert!(!printed.contains("abc"), "a value is printed");
+        assert!(!printed.contains("zq-first-secret"), "a value is printed");
         assert!(printed.contains(REDACTED), "not redacted");
 
         // Read again from the file.
         let again = Secrets::load(ConfigDir::open(dir.path()).unwrap());
-        assert_eq!(again.get(&b).as_deref(), Some("Bearer def"));
+        assert_eq!(again.get(&b).as_deref(), Some("Bearer zq-second-secret"));
         assert_eq!(again.keep_only(&HashSet::from([b.clone()])), 1);
         let again = Secrets::load(ConfigDir::open(dir.path()).unwrap());
         assert_eq!(again.get(&a), None);
