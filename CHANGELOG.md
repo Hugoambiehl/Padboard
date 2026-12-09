@@ -3,6 +3,26 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.7.0-rc.1 (2026-12-09)
+
+### Features
+
+- **actions**: Add a virtual game controller button on Linux
+- **trucks**: Add the ETS2 / ATS game module
+- **trucks**: Connect to the game module and set it up from the PC
+- **packs**: Drive the truck through the game module
+- **actions**: Drive a virtual Xbox 360 pad through ViGEmBus on Windows
+- **desktop**: Install and remove ViGEmBus on request on Windows
+- **editor**: Offer the game controller driver and grey out the pad without it
+- **about**: Link downloaded drivers to their project page
+- **installer**: Offer to remove ViGEmBus when uninstalling Padboard
+- **discord**: Drive Discord's microphone and sound through its local API
+
+### Fixes
+
+- **packs**: Give an imported profile or page a free name
+- **tablet**: Release a held button when the pager takes the swipe over
+
 ## 0.6.0 (2026-12-04)
 
 **Button gestures.** A button can run another action when it is held (half a second) or tapped twice. A keyboard shortcut can also stay down for as long as the button is held: push to talk, a horn in a game.
