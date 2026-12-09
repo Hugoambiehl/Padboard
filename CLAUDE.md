@@ -369,21 +369,36 @@ add/adjust round-trip serialization tests.
 - **F1 25** (#40, `integrations/f1/`): the game's UDP telemetry
   (one destination, 20777 by default), **off by default** (another
   program such as Project Aeternum may hold the port; « port busy »
-  said, tried again every 3 s), bound to `127.0.0.1` only; every
-  datagram is relayed untouched to up to 4 local ports
-  (`f1.json`: `enabled`, `port`, `forward`; no loop, ≥ 1024) from a
-  second socket (on Windows a relay to a closed port would make the
-  listening socket's next receive fail). `packets.rs` reads format
-  2025 only (offsets from EA's spec, packet sizes checked: Session 753,
-  Lap 1285, CarTelemetry 1352, CarStatus 1239; another format relayed,
-  said in the card, not read), the player's car: flags (CarStatus FIA
-  flag), safety car / VSC (Session), lap, position, DRS open / allowed,
-  fuel in laps (text from `locale.rs`). All actions are `display`: no
-  `Integration` impl, not in `running_integrations`. 5 s without a
-  packet = buttons unavailable; a new session UID starts blank. Card
-  `F1Card.vue` (event `f1`, read every 3 s and on focus), pack `f1`.
-  Simulated test mode: no socket, settings only. Guide `docs/f1.md`;
-  Windows test plan section 41 (real game + Aeternum).
+  said, tried again every 3 s), bound to `127.0.0.1`, or `0.0.0.0`
+  with « Recevoir aussi la diffusion » (`broadcast`, off by default:
+  the game's « Mode Diffusion UDP » reached nothing on `127.0.0.1`,
+  test plan 41.1); every datagram is relayed untouched to up to 4
+  local ports (`f1.json`: `enabled`, `port`, `forward`, `broadcast`;
+  no loop, ≥ 1024) from a second socket (on Windows a relay to a closed
+  port would make the listening socket's next receive fail). **Never
+  shares the port**: Windows let `127.0.0.1:20777` bind beside
+  Aeternum's `0.0.0.0:20777` (41.2) and would hand Padboard its
+  packets; `SO_EXCLUSIVEADDRUSE` does not stop that (Microsoft's
+  table), so `port_owner.rs` reads the UDP table
+  (`GetExtendedUdpTable`) before binding and every 3 s while
+  listening, and steps aside (another pid on the port = busy; Linux
+  refuses the bind itself). `packets.rs` reads formats 2025 and 2026
+  (`Layout`: 22 / 24 cars, Session 753 / 926, Lap 1285 / 1399,
+  CarTelemetry 1352 / 1448, CarStatus 1239 / 1445; the fields read sit
+  at the same offsets; 2026 from MacManley/f1-26-udp, checked with the
+  real game's packets in `fixtures/f1-25-format-2026.txt`, no
+  Participants packet: it holds the players' names; another format
+  relayed, said in the card, not read), the player's car: flags
+  (CarStatus FIA flag: never an event, even in 2026), safety car / VSC
+  (Session), lap, position, DRS open / allowed, fuel in laps (text from
+  `locale.rs`). All actions are `display`: no `Integration` impl, not
+  in `running_integrations`. 5 s without a packet = buttons
+  unavailable; a new session UID starts blank. Card `F1Card.vue`
+  (event `f1`, read every 3 s and on focus; the game's menu names,
+  Aeternum's own relay recommended: Aeternum on 20777 forwarding to
+  20778, Padboard on 20778), pack `f1`. Simulated test mode: no socket,
+  settings only. Guide `docs/f1.md`; Windows test plan section 41
+  (real game + Aeternum).
 
 ## Design
 
