@@ -359,6 +359,24 @@ add/adjust round-trip serialization tests.
   `discord`, read every 3 s and on focus. Pack `discord` has no
   shortcut. Simulated test mode: no connection, settings only. Guide
   `docs/discord.md`; Windows test plan section 40.
+- **F1 25** (#40, `integrations/f1/`): the game's UDP telemetry
+  (one destination, 20777 by default), **off by default** (another
+  program such as Project Aeternum may hold the port; « port busy »
+  said, tried again every 3 s), bound to `127.0.0.1` only; every
+  datagram is relayed untouched to up to 4 local ports
+  (`f1.json`: `enabled`, `port`, `forward`; no loop, ≥ 1024) from a
+  second socket (on Windows a relay to a closed port would make the
+  listening socket's next receive fail). `packets.rs` reads format
+  2025 only (offsets from EA's spec, packet sizes checked: Session 753,
+  Lap 1285, CarTelemetry 1352, CarStatus 1239; another format relayed,
+  said in the card, not read), the player's car: flags (CarStatus FIA
+  flag), safety car / VSC (Session), lap, position, DRS open / allowed,
+  fuel in laps (text from `locale.rs`). All actions are `display`: no
+  `Integration` impl, not in `running_integrations`. 5 s without a
+  packet = buttons unavailable; a new session UID starts blank. Card
+  `F1Card.vue` (event `f1`, read every 3 s and on focus), pack `f1`.
+  Simulated test mode: no socket, settings only. Guide `docs/f1.md`;
+  Windows test plan section 41 (real game + Aeternum).
 
 ## Design
 

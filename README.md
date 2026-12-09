@@ -72,14 +72,15 @@ Ethernet cable, or put both on the same access point. Details:
 | OBS Studio | Switch scenes, start or stop recording and streaming, mute an audio input |
 | Euro Truck Simulator 2 / American Truck Simulator | The truck's controls (indicators, lights, horn, cruise control, engine…) and its speed, fuel and navigation, through Padboard's own game module: no shortcut to set up ([guide](docs/ets2-ats.md)) |
 | Discord | Mute the microphone or Discord's sound, with their real state, through Discord's local API and your own Discord application: no shortcut ([guide](docs/discord.md)) |
+| F1 25 | Flags, safety car / VSC, lap, position, DRS and fuel read from the game's telemetry, relayed untouched to Project Aeternum or another program ([guide](docs/f1.md)) |
 | Second screen | The tablet shows the PC and works as a touch mouse: an extra screen on Linux (GNOME; other desktops with screen sharing should work, a mirror where no virtual screen is available), the main monitor mirrored on Windows. The PC asks before a device shows its screen for the first time |
 
 Buttons show the PC's state live: the microphone or the sound muted, the
-media playing, the active OBS scene, REC and LIVE, Discord's microphone and sound, the truck's lights. Each button has a label,
+media playing, the active OBS scene, REC and LIVE, Discord's microphone and sound, the truck's lights, F1 25's flags and laps. Each button has a label,
 an icon (from [Lucide](https://lucide.dev)) and a color; profiles keep
 several sets of pages, and the tablet shows the one you pick. Packs
 share them: Padboard comes with packs for Euro Truck Simulator 2 /
-American Truck Simulator, Discord, OBS and Project Aeternum, and any
+American Truck Simulator, Discord, F1 25, OBS and Project Aeternum, and any
 profile or page can be exported to a file and imported on another PC
 ([packs/](packs/README.md)).
 

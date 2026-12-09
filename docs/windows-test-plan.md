@@ -3752,6 +3752,68 @@ left) are the reference.
 | File | `Get-Content "$env:TEMP\padboard-test-discord\config\discord.json"` | No `secret`, no `tokens` (do not paste it otherwise) |
 | Discord side | Discord → User Settings → Authorized Apps | « Padboard test » still listed: *Deauthorize* by hand (Padboard says so in the guide) |
 
+## 41. With 0.7.0-rc.2, on site: F1 25 telemetry (#40)
+
+Padboard reads F1 25's UDP telemetry and relays it untouched to other
+local ports, so Project Aeternum keeps working (guide: [f1.md](f1.md)).
+Format and offsets come from EA's F1 25 specification, checked only
+against fake packets: this section is the first real game. About
+40 min: F1 25, Project Aeternum, the tablet connected.
+
+**Build**: the rc.2 installer, or `padboard-desktop.exe` extracted from
+it into `C:\PadboardTest`. **Test mode with real actions**
+(`PADBOARD_TEST_SYSTEM=1`: Padboard really listens; configuration in
+the test folder, `f1.json` there); ask Hugo to quit the installed
+Padboard first.
+
+```powershell
+$env:PADBOARD_TEST_DIR = "$env:TEMP\padboard-test-f1"
+$env:PADBOARD_TEST_SYSTEM = '1'
+& C:\PadboardTest\padboard-desktop.exe
+```
+
+`app.log` of the test folder: lines with `F1` (`listening to F1
+telemetry`, `F1 telemetry received`, `no F1 telemetry for 5 s`,
+`cannot listen to F1 telemetry`, `another format than 2025`).
+
+Note Aeternum's own telemetry settings first (port, relay if it has
+one, format) in the report: Padboard's docs do not know them yet.
+
+### 41.1 Alone (Aeternum closed)
+
+| Step | Do | Expected |
+|---|---|---|
+| Card | *Connexions*, card *F1 25* | « Télémétrie non écoutée », grey dot; port 20777, no relay; the game settings line |
+| On | Tick « Écouter la télémétrie de F1 25 » | « En attente du jeu sur le port 20777 », orange dot |
+| Firewall | Watch for a Windows Firewall prompt | None expected (`127.0.0.1` only); note it if one comes |
+| Game settings | F1 25: Telemetry Settings: UDP on, broadcast off, IP `127.0.0.1`, port 20777, send rate 60 Hz, format 2025 | Note the exact menu names (the guide uses them) |
+| Pack | Import the *F1 25* pack, show its page on the tablet | Ten buttons, greyed out |
+| Drive | A Grand Prix or a quick race, on track | Card « Télémétrie reçue », teal dot; buttons lit up within a second |
+| Position, lap | Compare with the game's HUD | *Position* `P..` and *Tour* `n/total` the same as the game, changing at the line |
+| Fuel | Compare with the wheel's fuel MFD | Same value and sign (`+0,4 tours`) |
+| DRS | In a DRS zone with DRS allowed, open it | *DRS autorisé* lit when the game says DRS available; *DRS* lit while open |
+| Flags | Yellow flag (a car off ahead), blue flag (lapped by the leader, or a long race) | *Drapeau jaune* / *Drapeau bleu* lit while the game shows it |
+| Safety car | Race with safety car on (Standard), wait for an incident or cause one | *Safety car* lit while it is out; *VSC* for a virtual one |
+| Menus | Pause, then back to the main menu | Buttons greyed out 5 s after the game stops sending (« En attente du jeu »), back when driving |
+| Format | Set the game's UDP format to 2024, drive | « Télémétrie au format 2024 : relayée, mais Padboard ne lit que le format 2025 », orange; buttons stay as they were; set 2025 again |
+
+### 41.2 With Project Aeternum
+
+| Step | Do | Expected |
+|---|---|---|
+| Busy port | Padboard off; start Aeternum on 20777 (its default); then tick « Écouter » in Padboard | « Port 20777 déjà utilisé par un autre programme », red dot; Aeternum unaffected |
+| Aeternum moved | In Aeternum's settings, set its port to 20778 (note where); in Padboard type `20778` in « Relayer vers les ports », *Enregistrer* | Padboard: « En attente » then « Télémétrie reçue » while driving |
+| Both | Drive with Aeternum's overlays on (Leaderboard, Delta, Track Map) | Aeternum's overlays live and smooth, like without Padboard; Padboard's buttons live |
+| Padboard closed | Quit Padboard while driving | Aeternum stops receiving (expected: nothing relays); start Padboard again: both live again |
+| Aeternum's relay | If Aeternum relays the telemetry itself (to 20778 for example): Aeternum back on 20777, Padboard listening on Aeternum's relay port, no relay in Padboard | Both live; note which setup Hugo prefers |
+| Errors | Relay `20777` (the listening port), then `80`, then five ports | Red message each time, nothing saved |
+
+### 41.3 Report
+
+The game's exact menu names, Aeternum's telemetry settings (port,
+relay, format), CPU of Padboard while driving (Task Manager, should
+stay under 1 %), anything that disagrees with the game's HUD.
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
