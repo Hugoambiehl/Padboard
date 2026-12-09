@@ -27,6 +27,7 @@ impl<T: AsyncRead + AsyncWrite + Unpin + Send> Pipe for T {}
 /// Flatpak or Snap package (`/run/user/1000/snap.discord/discord-ipc-0`
 /// on Hugo's PC), then the temporary folders.
 #[must_use]
+#[cfg_attr(not(unix), allow(dead_code))] // tested on every system
 pub fn unix_candidates(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let mut bases: Vec<PathBuf> = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
         .into_iter()
