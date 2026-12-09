@@ -3,7 +3,7 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.7.0-rc.2 (2026-12-09)
+## 0.7.0-rc.3 (2026-12-09)
 
 ### Features
 
@@ -18,11 +18,15 @@ Notable changes of Padboard, generated from the commit history with
 - **installer**: Offer to remove ViGEmBus when uninstalling Padboard
 - **discord**: Drive Discord's microphone and sound through its local API
 - **f1**: Show F1 25's race from its telemetry and relay it to other programs
+- **f1**: Read the 2026 format, never share the port, receive the broadcast
 
 ### Fixes
 
 - **packs**: Give an imported profile or page a free name
 - **tablet**: Release a held button when the pager takes the swipe over
+- **scs**: Drop presses the game asks for too late
+- **discord**: Close the pipe of every ended connection
+- **installer**: Make no desktop shortcut in an update without one
 
 ## 0.6.0 (2026-12-04)
 
