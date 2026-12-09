@@ -63,6 +63,9 @@ pub struct Texts {
     /// An OBS source shown (`source_visibility`).
     pub visible: &'static str,
     volume: &'static str,
+    /// F1 fuel in laps (#40): "{n}" is signed, one decimal.
+    fuel_laps: &'static str,
+    decimal_comma: bool,
     folder: &'static str,
     folder_empty: &'static str,
     folder_one: &'static str,
@@ -74,6 +77,19 @@ impl Texts {
     #[must_use]
     pub fn volume(&self, percent: u32) -> String {
         self.volume.replace("{n}", &percent.to_string())
+    }
+
+    /// F1 fuel left in laps: "+1,2 tours" / "-0.4 laps".
+    #[must_use]
+    pub fn fuel_laps(&self, laps: f32) -> String {
+        let mut n = format!("{laps:+.1}");
+        if n == "-0.0" {
+            n = "+0.0".to_owned();
+        }
+        if self.decimal_comma {
+            n = n.replace('.', ",");
+        }
+        self.fuel_laps.replace("{n}", &n)
     }
 
     /// Default subtitle of a folder button: "Dossier · 3 boutons".
@@ -96,6 +112,8 @@ const FR: Texts = Texts {
     output_muted: "Coupé",
     visible: "Visible",
     volume: "Volume {n} %",
+    fuel_laps: "{n} tours",
+    decimal_comma: true,
     folder: "Dossier",
     folder_empty: "vide",
     folder_one: "1 bouton",
@@ -110,6 +128,8 @@ const EN: Texts = Texts {
     output_muted: "Muted",
     visible: "Visible",
     volume: "Volume {n}%",
+    fuel_laps: "{n} laps",
+    decimal_comma: false,
     folder: "Folder",
     folder_empty: "empty",
     folder_one: "1 button",

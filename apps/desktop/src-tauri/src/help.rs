@@ -34,6 +34,8 @@ pub enum HelpTopic {
     Discord,
     /// Discord's developer portal, where the user creates the application.
     DiscordPortal,
+    /// The F1 25 telemetry guide (#40).
+    F1,
 }
 
 /// Where Discord applications are created.
@@ -66,6 +68,7 @@ impl HelpTopic {
             Self::GamepadDriver => "install-windows.md#the-virtual-game-controller",
             Self::Discord => "discord.md",
             Self::DiscordPortal => return DISCORD_PORTAL.to_owned(),
+            Self::F1 => "f1.md",
         };
         format!("{DOCS}/{page}")
     }
@@ -79,6 +82,8 @@ mod tests {
     fn discord_guide_exists() {
         assert!(include_str!("../../../../docs/discord.md").starts_with("# Discord"));
         assert!(HelpTopic::Discord.url().ends_with("/discord.md"));
+        assert!(include_str!("../../../../docs/f1.md").starts_with("# F1 25"));
+        assert!(HelpTopic::F1.url().ends_with("/f1.md"));
     }
 
     /// The anchors are the headings of docs/install-windows.md.

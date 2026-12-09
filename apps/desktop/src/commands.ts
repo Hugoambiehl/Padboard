@@ -15,6 +15,7 @@ import type { ScreenSide, VddInfo } from "./types/vdd";
 import type { GamepadDriverInfo } from "./types/gamepadDriver";
 import type { TrucksView } from "./types/trucks";
 import type { DiscordView } from "./types/discord";
+import type { F1Settings, F1View } from "./types/f1";
 
 export const startPairing = () => invoke<PairingView>("start_pairing");
 export const cancelPairing = () => invoke<void>("cancel_pairing");
@@ -116,6 +117,10 @@ export const setDiscord = (clientId: string, secret?: string) =>
 export const authorizeDiscord = () => invoke<void>("authorize_discord");
 export const forgetDiscord = () => invoke<DiscordView>("forget_discord");
 
+// F1 25 telemetry (#40). Errors are `F1SettingsError` codes.
+export const getF1 = () => invoke<F1View>("get_f1");
+export const setF1 = (settings: F1Settings) => invoke<F1View>("set_f1", { settings });
+
 // ETS2 / ATS (#93). Errors are `InstallError`s (types/trucks.ts).
 /** `fromEvent`: read because of the `trucks` event (logged by the PC). */
 export const getTrucks = (fromEvent = false) => invoke<TrucksView>("get_trucks", { fromEvent });
@@ -164,7 +169,8 @@ export type HelpTopic =
   | "vigemLicense"
   | "gamepadDriver"
   | "discord"
-  | "discordPortal";
+  | "discordPortal"
+  | "f1";
 export const openHelp = (topic: HelpTopic) => invoke<void>("open_help", { topic });
 
 /** Google's Platform-Tools, downloaded on request (Windows). */

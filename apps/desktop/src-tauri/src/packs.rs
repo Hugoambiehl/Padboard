@@ -502,6 +502,7 @@ macro_rules! builtin_pack {
 const BUILTIN: &[(&str, &str, &str)] = &[
     builtin_pack!("trucks"),
     builtin_pack!("discord"),
+    builtin_pack!("f1"),
     builtin_pack!("obs"),
     builtin_pack!("aeternum"),
 ];

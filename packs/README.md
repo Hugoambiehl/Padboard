@@ -9,6 +9,7 @@ menu), offline. Any other pack is imported from a file.
 |---|---|---|
 | `trucks` | profile | Euro Truck Simulator 2 / American Truck Simulator: the truck's controls and a dashboard through Padboard's game module (no shortcut), shown when the game is in front |
 | `discord` | page | Discord's microphone and sound with their real state, through the Discord integration (no shortcut, #92), and the PC microphone |
+| `f1` | page | F1 25's race read from the game's telemetry (#40): position, lap, fuel, DRS, flags, safety car / VSC; no shortcut (the game takes no commands) |
 | `obs` | page | Record, stream, a scene, two audio inputs (OBS WebSocket) |
 | `aeternum` | profile | Project Aeternum's 35 overlay shortcuts on four pages, on F13–F24 alone, with Ctrl and with Shift (to record once in Aeternum's General Settings) |
 

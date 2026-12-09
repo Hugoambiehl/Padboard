@@ -617,6 +617,48 @@
           "label": "Son Discord",
           "desc": "Coupe ou rétablit le son de Discord (et ton micro, comme Discord) ; allumé quand il est coupé"
         }
+      },
+      "f1": {
+        "yellow_flag": {
+          "label": "Drapeau jaune",
+          "desc": "Allumé sous drapeau jaune"
+        },
+        "blue_flag": {
+          "label": "Drapeau bleu",
+          "desc": "Allumé quand tu dois laisser passer"
+        },
+        "red_flag": {
+          "label": "Drapeau rouge",
+          "desc": "Allumé quand la séance est interrompue"
+        },
+        "safety_car": {
+          "label": "Safety car",
+          "desc": "Allumé pendant la voiture de sécurité"
+        },
+        "vsc": {
+          "label": "VSC",
+          "desc": "Allumé pendant la voiture de sécurité virtuelle"
+        },
+        "drs": {
+          "label": "DRS",
+          "desc": "Allumé quand ton DRS est ouvert"
+        },
+        "drs_allowed": {
+          "label": "DRS autorisé",
+          "desc": "Allumé quand tu peux ouvrir le DRS"
+        },
+        "lap": {
+          "label": "Tour",
+          "desc": "Tour en cours sur le total (12/58)"
+        },
+        "position": {
+          "label": "Position",
+          "desc": "Ta position (P4)"
+        },
+        "fuel": {
+          "label": "Carburant",
+          "desc": "Tours d’essence en plus ou en moins, comme sur le volant"
+        }
       }
     },
     "screen": {
@@ -627,11 +669,13 @@
     },
     "integrations": {
       "trucks": "Euro Truck Simulator 2 / ATS",
-      "discord": "Discord"
+      "discord": "Discord",
+      "f1": "F1 25"
     },
     "integrationHints": {
       "trucks": "Commande directe du jeu par le module Padboard pour ETS2 / ATS : rien à régler dans les commandes du jeu. Le bouton montre l’état réel du camion.",
-      "discord": "Commande directe de Discord par son API locale, avec ta propre application Discord (carte « Discord », vue Connexions) : aucun raccourci. Les boutons montrent l’état réel."
+      "discord": "Commande directe de Discord par son API locale, avec ta propre application Discord (carte « Discord », vue Connexions) : aucun raccourci. Les boutons montrent l’état réel.",
+      "f1": "Lecture de la télémétrie du jeu (carte « F1 25 », vue Connexions) : le bouton montre l’état réel de la course et ne fait rien quand on le touche."
     },
     "gamepad": {
       "noDriver": "Indisponible sur ce PC : installe le pilote de manette (carte « Manette virtuelle », vue Connexions).",
@@ -1052,6 +1096,32 @@
     "readyHint": "Les boutons Discord de la tablette suivent ton micro et ton son, même changés dans Discord. Comme dans Discord, le micro est coupé tant que le son l’est, et le rétablir rétablit aussi le son.",
     "edit": "Modifier l’application",
     "forget": "Oublier l’application",
+    "guide": "Guide détaillé"
+  },
+  "f1": {
+    "title": "F1 25",
+    "intro": "Les actions « F1 25 » de la bibliothèque montrent la course sur la tablette : drapeaux, voiture de sécurité, tour, position, DRS, carburant. Padboard lit la télémétrie que le jeu envoie sur ce PC et la relaie telle quelle aux autres programmes qui la lisent (Project Aeternum…).",
+    "status": {
+      "off": "Télémétrie non écoutée",
+      "portBusy": "Port {port} déjà utilisé par un autre programme",
+      "waiting": "En attente du jeu sur le port {port}",
+      "receiving": "Télémétrie reçue",
+      "otherFormat": "Télémétrie au format {format} : relayée, mais Padboard ne lit que le format 2025"
+    },
+    "simulated": "Mode test : aucune écoute, réglages seulement.",
+    "enabled": "Écouter la télémétrie de F1 25",
+    "port": "Port d’écoute (celui réglé dans le jeu)",
+    "forward": "Relayer vers les ports",
+    "forwardPlaceholder": "Aucun, ou par exemple 20778",
+    "forwardHint": "Un autre programme lit aussi la télémétrie (Project Aeternum…) ? Règle-le sur un autre port, par exemple 20778, et ajoute ce port ici : Padboard lui renvoie chaque paquet tel quel. Sur ce PC seulement, quatre ports au plus.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "gameSettings": "Dans F1 25 : Réglages → Télémétrie. Télémétrie UDP : activée, diffusion : désactivée, adresse IP : 127.0.0.1, port : {port}, format UDP : 2025.",
+    "errors": {
+      "port": "Un port est un nombre de 1024 à 65535.",
+      "tooManyForwards": "Quatre ports de relais au plus.",
+      "forwardLoop": "Un port de relais ne peut être ni le port d’écoute ni répété."
+    },
     "guide": "Guide détaillé"
   },
   "trucks": {

@@ -617,6 +617,48 @@
           "label": "Discord sound",
           "desc": "Deafens or undeafens Discord (and your microphone, as Discord does); lit while deafened"
         }
+      },
+      "f1": {
+        "yellow_flag": {
+          "label": "Yellow flag",
+          "desc": "On under a yellow flag"
+        },
+        "blue_flag": {
+          "label": "Blue flag",
+          "desc": "On when you must let a car through"
+        },
+        "red_flag": {
+          "label": "Red flag",
+          "desc": "On while the session is stopped"
+        },
+        "safety_car": {
+          "label": "Safety car",
+          "desc": "On while the safety car is out"
+        },
+        "vsc": {
+          "label": "VSC",
+          "desc": "On during a virtual safety car"
+        },
+        "drs": {
+          "label": "DRS",
+          "desc": "On while your DRS is open"
+        },
+        "drs_allowed": {
+          "label": "DRS allowed",
+          "desc": "On when you may open the DRS"
+        },
+        "lap": {
+          "label": "Lap",
+          "desc": "Current lap out of the total (12/58)"
+        },
+        "position": {
+          "label": "Position",
+          "desc": "Your position (P4)"
+        },
+        "fuel": {
+          "label": "Fuel",
+          "desc": "Laps of fuel over or under, as on the wheel"
+        }
       }
     },
     "screen": {
@@ -627,11 +669,13 @@
     },
     "integrations": {
       "trucks": "Euro Truck Simulator 2 / ATS",
-      "discord": "Discord"
+      "discord": "Discord",
+      "f1": "F1 25"
     },
     "integrationHints": {
       "trucks": "Drives the game directly through Padboard's ETS2 / ATS module: nothing to set in the game's controls. The button shows the truck's real state.",
-      "discord": "Drives Discord through its local API, with your own Discord application (« Discord » card, Connections view): no shortcut. Buttons show the real state."
+      "discord": "Drives Discord through its local API, with your own Discord application (« Discord » card, Connections view): no shortcut. Buttons show the real state.",
+      "f1": "Reads the game's telemetry (« F1 25 » card, Connections view): the button shows the race's real state and does nothing when touched."
     },
     "gamepad": {
       "noDriver": "Unavailable on this PC: install the game controller driver (« Virtual game controller » card, Connections view).",
@@ -1052,6 +1096,32 @@
     "readyHint": "The tablet’s Discord buttons follow your microphone and sound, even when changed in Discord. As in Discord, the microphone is muted while the sound is, and unmuting it also turns the sound back on.",
     "edit": "Edit the application",
     "forget": "Forget the application",
+    "guide": "Detailed guide"
+  },
+  "f1": {
+    "title": "F1 25",
+    "intro": "The library's « F1 25 » actions show the race on the tablet: flags, safety car, lap, position, DRS, fuel. Padboard reads the telemetry the game sends on this PC and relays it untouched to the other programs that read it (Project Aeternum…).",
+    "status": {
+      "off": "Telemetry not listened to",
+      "portBusy": "Port {port} already used by another program",
+      "waiting": "Waiting for the game on port {port}",
+      "receiving": "Telemetry received",
+      "otherFormat": "Telemetry in format {format}: relayed, but Padboard only reads format 2025"
+    },
+    "simulated": "Test mode: nothing listened to, settings only.",
+    "enabled": "Listen to F1 25's telemetry",
+    "port": "Listening port (the one set in the game)",
+    "forward": "Relay to ports",
+    "forwardPlaceholder": "None, or for example 20778",
+    "forwardHint": "Another program reads the telemetry too (Project Aeternum…)? Set it to another port, for example 20778, and add that port here: Padboard sends it every packet untouched. On this PC only, four ports at most.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "gameSettings": "In F1 25: Settings → Telemetry. UDP telemetry: on, broadcast mode: off, IP address: 127.0.0.1, port: {port}, UDP format: 2025.",
+    "errors": {
+      "port": "A port is a number from 1024 to 65535.",
+      "tooManyForwards": "Four relay ports at most.",
+      "forwardLoop": "A relay port can be neither the listening port nor repeated."
+    },
     "guide": "Detailed guide"
   },
   "trucks": {

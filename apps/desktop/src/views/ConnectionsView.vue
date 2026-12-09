@@ -11,6 +11,7 @@ import GamepadDriverCard from "../components/GamepadDriverCard.vue";
 import ObsCard from "../components/ObsCard.vue";
 import TrucksCard from "../components/TrucksCard.vue";
 import DiscordCard from "../components/DiscordCard.vue";
+import F1Card from "../components/F1Card.vue";
 import ScreensaverCard from "../components/ScreensaverCard.vue";
 import ActivityCard from "../components/ActivityCard.vue";
 import StartupCard from "../components/StartupCard.vue";
@@ -63,6 +64,7 @@ const { t } = useI18n();
       />
       <ObsCard />
       <DiscordCard />
+      <F1Card />
       <TrucksCard />
       <GamepadDriverCard />
       <ScreensaverCard />

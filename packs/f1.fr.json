@@ -1,0 +1,240 @@
+{
+  "padboardPack": 1,
+  "name": "F1 25",
+  "description": "La course de F1 25 sur la tablette : position, tour, carburant, DRS, drapeaux et voiture de sécurité, lus dans la télémétrie du jeu. Aucun raccourci.",
+  "setup": "Active d'abord la télémétrie : vue Connexions → carte « F1 25 » → « Écouter la télémétrie de F1 25 ». Dans le jeu : Réglages → Télémétrie, télémétrie UDP activée, diffusion désactivée, adresse IP 127.0.0.1, port 20777, format UDP 2025.\nProject Aeternum ou un autre programme lit aussi la télémétrie ? Règle-le sur un autre port (par exemple 20778) et ajoute ce port dans « Relayer vers les ports » de la carte : Padboard lui renvoie chaque paquet tel quel.\nLes boutons montrent la course et ne font rien quand on les touche (le jeu ne prend aucune commande). Ils sont grisés tant que le jeu n'envoie rien, par exemple dans ses menus.\nProfil lié au jeu : importe aussi la page dans un profil lié à F1_25.exe (menu du profil → « Applications liées… »).",
+  "author": "Padboard",
+  "kind": "page",
+  "grid": {
+    "cols": 5,
+    "rows": 3
+  },
+  "page": {
+    "id": "f1-page",
+    "name": "F1 25",
+    "buttons": [
+      {
+        "id": "f1-position",
+        "row": 0,
+        "col": 0,
+        "label": "Position",
+        "icon": {
+          "name": "Trophy",
+          "paths": [
+            "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2",
+            "M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2",
+            "M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3",
+            "M4 22h16",
+            "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
+            "M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "position"
+          }
+        }
+      },
+      {
+        "id": "f1-lap",
+        "row": 0,
+        "col": 1,
+        "label": "Tour",
+        "icon": {
+          "name": "Repeat",
+          "paths": [
+            "m17 2 4 4-4 4",
+            "M3 11v-1a4 4 0 0 1 4-4h14",
+            "m7 22-4-4 4-4",
+            "M21 13v1a4 4 0 0 1-4 4H3"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "lap"
+          }
+        }
+      },
+      {
+        "id": "f1-fuel",
+        "row": 0,
+        "col": 2,
+        "label": "Carburant",
+        "icon": {
+          "name": "Fuel",
+          "paths": [
+            "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5",
+            "M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16",
+            "M2 21h13",
+            "M3 9h11"
+          ]
+        },
+        "color": "grey",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "fuel"
+          }
+        }
+      },
+      {
+        "id": "f1-drs-allowed",
+        "row": 0,
+        "col": 3,
+        "label": "DRS autorisé",
+        "icon": {
+          "name": "Wind",
+          "paths": [
+            "M12.8 19.6A2 2 0 1 0 14 16H2",
+            "M17.5 8a2.5 2.5 0 1 1 2 4H2",
+            "M9.8 4.4A2 2 0 1 1 11 8H2"
+          ]
+        },
+        "color": "violet",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "drs_allowed"
+          }
+        }
+      },
+      {
+        "id": "f1-drs",
+        "row": 0,
+        "col": 4,
+        "label": "DRS",
+        "icon": {
+          "name": "Wind",
+          "paths": [
+            "M12.8 19.6A2 2 0 1 0 14 16H2",
+            "M17.5 8a2.5 2.5 0 1 1 2 4H2",
+            "M9.8 4.4A2 2 0 1 1 11 8H2"
+          ]
+        },
+        "color": "teal",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "drs"
+          }
+        }
+      },
+      {
+        "id": "f1-yellow-flag",
+        "row": 1,
+        "col": 0,
+        "label": "Drapeau jaune",
+        "icon": {
+          "name": "Flag",
+          "paths": [
+            "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"
+          ]
+        },
+        "color": "orange",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "yellow_flag"
+          }
+        }
+      },
+      {
+        "id": "f1-blue-flag",
+        "row": 1,
+        "col": 1,
+        "label": "Drapeau bleu",
+        "icon": {
+          "name": "Flag",
+          "paths": [
+            "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"
+          ]
+        },
+        "color": "blue",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "blue_flag"
+          }
+        }
+      },
+      {
+        "id": "f1-red-flag",
+        "row": 1,
+        "col": 2,
+        "label": "Drapeau rouge",
+        "icon": {
+          "name": "Flag",
+          "paths": [
+            "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"
+          ]
+        },
+        "color": "red",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "red_flag"
+          }
+        }
+      },
+      {
+        "id": "f1-safety-car",
+        "row": 1,
+        "col": 3,
+        "label": "Safety car",
+        "icon": {
+          "name": "CarFront",
+          "paths": [
+            "m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8",
+            "M7 14h.01",
+            "M17 14h.01",
+            "M5 10H19A2 2 0 0 1 21 12V16A2 2 0 0 1 19 18H5A2 2 0 0 1 3 16V12A2 2 0 0 1 5 10z",
+            "M5 18v2",
+            "M19 18v2"
+          ]
+        },
+        "color": "orange",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "safety_car"
+          }
+        }
+      },
+      {
+        "id": "f1-vsc",
+        "row": 1,
+        "col": 4,
+        "label": "VSC",
+        "icon": {
+          "name": "Gauge",
+          "paths": [
+            "m12 14 4-4",
+            "M3.34 19a10 10 0 1 1 17.32 0"
+          ]
+        },
+        "color": "orange",
+        "action": {
+          "type": "integration",
+          "params": {
+            "integration": "f1",
+            "action": "vsc"
+          }
+        }
+      }
+    ]
+  },
+  "folders": []
+}

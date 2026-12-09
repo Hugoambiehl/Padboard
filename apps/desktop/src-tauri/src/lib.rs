@@ -80,6 +80,8 @@ const UPDATES_EVENT: &str = "updates";
 const TRUCKS_EVENT: &str = "trucks";
 /// Discord's status changed (the card reads `get_discord` again).
 const DISCORD_EVENT: &str = "discord";
+/// The F1 telemetry listener's status changed (#40).
+const F1_EVENT: &str = "f1";
 
 type SharedSnapshot = Arc<Mutex<Snapshot>>;
 
@@ -115,6 +117,8 @@ struct Backend {
     trucks: Arc<integrations::trucks::setup::Setup>,
     /// Discord's microphone and sound (#92).
     discord: Arc<integrations::discord::Discord>,
+    /// F1 25's telemetry, relayed to other local ports (#40).
+    f1: Arc<integrations::f1::F1>,
 }
 
 impl Backend {
@@ -1059,6 +1063,22 @@ fn forget_discord(backend: tauri::State<'_, Backend>) -> integrations::discord::
     backend.discord.view()
 }
 
+/// The F1 telemetry settings and status (#40).
+#[tauri::command]
+fn get_f1(backend: tauri::State<'_, Backend>) -> integrations::f1::F1View {
+    backend.f1.view()
+}
+
+/// Saves and applies the F1 telemetry settings.
+#[tauri::command]
+fn set_f1(
+    backend: tauri::State<'_, Backend>,
+    settings: integrations::f1::F1Settings,
+) -> Result<integrations::f1::F1View, integrations::f1::SettingsError> {
+    backend.f1.set(settings)?;
+    Ok(backend.f1.view())
+}
+
 /// The ETS2 / ATS games found and our module in each (#93).
 #[tauri::command]
 async fn get_trucks(
@@ -1586,6 +1606,8 @@ pub fn run() {
             set_discord,
             authorize_discord,
             forget_discord,
+            get_f1,
+            set_f1,
             install_trucks_module,
             remove_trucks_module,
             add_trucks_folder,
@@ -1814,6 +1836,31 @@ pub fn run() {
                         .add(Arc::clone(&discord) as Arc<dyn integrations::Integration>);
                 }
                 discord
+            };
+            // F1 25 (#40): never listens in simulated test mode (states
+            // from state.json); the card still saves its settings there.
+            let f1 = {
+                use integrations::f1;
+                let save_config = config.clone();
+                let f1 = f1::F1::start(
+                    config.load_or_init(f1::F1Settings::default),
+                    integrations::StatePublisher::new(f1::ID, state_tx.clone()),
+                    locale::texts(),
+                    !simulated_mode,
+                    Box::new(move |settings: &f1::F1Settings| {
+                        if let Err(e) = save_config.save(settings) {
+                            tracing::error!("cannot save the F1 settings: {e}");
+                        }
+                    }),
+                );
+                let mut status = f1.status();
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    while status.changed().await.is_ok() {
+                        let _ = handle.emit(F1_EVENT, ());
+                    }
+                });
+                f1
             };
             let ctx = Arc::new(ServerContext {
                 server_name,
@@ -2048,6 +2095,7 @@ pub fn run() {
                 usb_updating: Mutex::default(),
                 trucks: Arc::new(trucks_setup),
                 discord,
+                f1,
             });
 
             // Quitting from a signal (session logout, Ctrl+C in a terminal)
