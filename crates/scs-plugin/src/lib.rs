@@ -455,9 +455,10 @@ fn device() -> &'static Device {
     })
 }
 
-/// The game starts or stops reading Padboard's device. Logged: Windows
-/// test plan 38.4 saw presses lost while the game was not in front (not
-/// done later), as for the keyboard; this says whether the game tells.
+/// The game starts or stops reading Padboard's device. Logged only: ETS2
+/// never calls it with 0 when it leaves the front (Windows test plan
+/// 38.4, rc.2), it just stops asking; presses made meanwhile are dropped
+/// by their age instead ([`link::PRESS_MAX_AGE`]).
 unsafe extern "system" fn input_active(active: u8, _ctx: *mut c_void) {
     guarded((), || {
         let guard = running();
