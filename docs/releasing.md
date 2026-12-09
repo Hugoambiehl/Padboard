@@ -335,7 +335,10 @@ After `scripts/sign-release.sh`, before publishing:
   the directory page (*Choose Install Location*) is skipped when Padboard
   is installed, whatever the reinstall page's choice (`PadboardSkipDirectory`,
   `$PadboardInstalled` read in `.onInit`), and still shown for a first
-  installation;
+  installation; in an update the finish page's *Create a desktop
+  shortcut* is ticked only when the desktop already has Padboard's
+  shortcut (`PadboardFinishShow`; passive and silent installs follow the
+  same rule);
   Tauri's French strings with typos (`alreadyInstalled`,
   `alreadyInstalledLong`, `newerVersionInstalled`, `older`, `unknown`,
   `choowHowToInstall`, `webview2AbortError`) are replaced by our

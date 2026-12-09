@@ -19,7 +19,8 @@
 ;
 ; Also: the directory page is skipped when Padboard is installed (choosing
 ; another folder in an update left the shortcuts, the taskbar pin and the
-; antivirus rules on the old one, issue #12), and Tauri's French texts
+; antivirus rules on the old one, issue #12), an update makes no desktop
+; shortcut the user did not have (PadboardFinishShow), and Tauri's French texts
 ; with typos are replaced by corrected ones (padboard* LangStrings, #10).
 
 Unicode true
@@ -446,7 +447,19 @@ Var AppStartMenuFolder
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+; Padboard: in an update, "Créer un raccourci sur le bureau" is ticked only
+; when the desktop already has Padboard's shortcut (0.7.0-rc.2, Windows test
+; plan 1.1: it was always ticked and made one the user never had).
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW PadboardFinishShow
 !insertmacro MUI_PAGE_FINISH
+
+; Padboard: see the finish page above.
+Function PadboardFinishShow
+  ${If} $PadboardInstalled = 1
+  ${AndIfNot} ${FileExists} "$DESKTOP\${PRODUCTNAME}.lnk"
+    SendMessage $mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_UNCHECKED} 0
+  ${EndIf}
+FunctionEnd
 
 Function RunMainBinary
   nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
@@ -873,9 +886,13 @@ Section Install
 
   ; Create desktop shortcut for silent and passive installers
   ; because finish page will be skipped
+  ; Padboard: not in an update without one (see PadboardFinishShow).
   ${If} $PassiveMode = 1
   ${OrIf} ${Silent}
-    Call CreateOrUpdateDesktopShortcut
+    ${If} $PadboardInstalled <> 1
+    ${OrIf} ${FileExists} "$DESKTOP\${PRODUCTNAME}.lnk"
+      Call CreateOrUpdateDesktopShortcut
+    ${EndIf}
   ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTINSTALL
