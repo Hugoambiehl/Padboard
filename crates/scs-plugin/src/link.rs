@@ -80,11 +80,8 @@ impl Shared {
             let next = q.next(first_in_frame);
             (next, q.take_dropped())
         };
-        if dropped > 0 {
-            self.log(format!(
-                "{dropped} press(es) dropped: the game asked for them more than {} ms later (not in front?)",
-                PRESS_MAX_AGE.as_millis()
-            ));
+        if !dropped.is_empty() {
+            self.log(dropped_line(&dropped));
         }
         next
     }
@@ -101,6 +98,33 @@ impl Shared {
     pub fn take_logs(&self) -> Vec<String> {
         std::mem::take(&mut *lock(&self.logs))
     }
+}
+
+/// What [`InputQueue::take_dropped`] gave, for the game's log: each
+/// press by its input's name and how late the game asked for it.
+fn dropped_line(dropped: &[Dropped]) -> String {
+    let presses: Vec<String> = dropped
+        .iter()
+        .map(|d| {
+            let name = INPUTS.get(d.index).map_or("?", |&(name, _)| name);
+            format!("{name} ({} ms)", d.late.as_millis())
+        })
+        .collect();
+    format!(
+        "{} press(es) dropped with their release, the game asked for them more than {} ms later (not in front?): {}",
+        dropped.len(),
+        PRESS_MAX_AGE.as_millis(),
+        presses.join(", ")
+    )
+}
+
+/// A press dropped as too old.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dropped {
+    /// Index in [`INPUTS`].
+    pub index: usize,
+    /// How long it waited for the game.
+    pub late: Duration,
 }
 
 /// A press older than this when the game asks for it is dropped, with
@@ -120,7 +144,7 @@ pub struct InputQueue {
     /// Inputs whose down was dropped as too old: their up is dropped too.
     dropped: u64,
     /// Presses dropped since [`InputQueue::take_dropped`].
-    dropped_count: u32,
+    dropped_presses: Vec<Dropped>,
 }
 
 impl InputQueue {
@@ -147,10 +171,11 @@ impl InputQueue {
         loop {
             let &(index, down, at) = self.events.front()?;
             let bit = 1u64 << index;
-            if down && now.saturating_duration_since(at) > PRESS_MAX_AGE {
+            let late = now.saturating_duration_since(at);
+            if down && late > PRESS_MAX_AGE {
                 self.events.pop_front();
                 self.dropped |= bit;
-                self.dropped_count += 1;
+                self.dropped_presses.push(Dropped { index, late });
                 continue;
             }
             if !down && self.dropped & bit != 0 {
@@ -167,9 +192,10 @@ impl InputQueue {
         }
     }
 
-    /// How many presses were dropped as too old since the last call.
-    pub fn take_dropped(&mut self) -> u32 {
-        std::mem::take(&mut self.dropped_count)
+    /// The presses dropped as too old since the last call (their
+    /// releases are not counted: one press is one entry).
+    pub fn take_dropped(&mut self) -> Vec<Dropped> {
+        std::mem::take(&mut self.dropped_presses)
     }
 }
 
@@ -422,7 +448,27 @@ mod tests {
         q.push_at(5, false, t0 + Duration::from_millis(300));
         let back = t0 + Duration::from_secs(30);
         assert_eq!(q.next_at(true, back), None);
-        assert_eq!(q.take_dropped(), 2);
+        let dropped = q.take_dropped();
+        assert_eq!(
+            dropped,
+            [
+                Dropped {
+                    index: 3,
+                    late: Duration::from_secs(30)
+                },
+                Dropped {
+                    index: 5,
+                    late: Duration::from_millis(29_800)
+                },
+            ]
+        );
+        assert_eq!(
+            dropped_line(&dropped),
+            format!(
+                "2 press(es) dropped with their release, the game asked for them more than 500 ms later (not in front?): {} (30000 ms), {} (29800 ms)",
+                INPUTS[3].0, INPUTS[5].0
+            )
+        );
         assert!(q.events.is_empty());
         // A fresh press after that goes through.
         q.push_at(3, true, back);
@@ -441,7 +487,7 @@ mod tests {
             q.next_at(true, t0 + Duration::from_secs(40)),
             Some((4, false))
         );
-        assert_eq!(q.take_dropped(), 0);
+        assert!(q.take_dropped().is_empty());
     }
 
     #[test]
