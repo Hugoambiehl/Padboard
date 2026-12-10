@@ -1120,7 +1120,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "gameSettings": "In F1 25: Telemetry Settings, « UDP Telemetry » section. « UDP Telemetry »: On; « UDP Broadcast Mode »: Off; « UDP IP Address »: 127.0.0.1; « UDP Port »: {port}; « UDP Send Rate »: 60 Hz; « UDP Format »: 2025 or 2026.",
-    "aeternum": "With Project Aeternum, the simplest: let Aeternum listen to the game on 20777, turn on its built-in UDP forwarding to 127.0.0.1, port 20778, and set the listening port here to 20778, without relay. Aeternum keeps its telemetry even when Padboard is closed.",
+    "aeternum": "With Project Aeternum, the simplest: let Aeternum listen to the game on 20777, turn on its built-in UDP forwarding to 127.0.0.1, port 20778, and set the listening port here to 20778, without relay. Aeternum keeps its telemetry even when Padboard is closed, but its relay stops then: after starting Padboard again, turn Aeternum’s forwarding off and on again.",
     "errors": {
       "port": "A port is a number from 1024 to 65535.",
       "tooManyForwards": "Four relay ports at most.",
