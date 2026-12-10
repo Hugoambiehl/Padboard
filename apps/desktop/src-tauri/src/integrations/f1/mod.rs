@@ -367,6 +367,12 @@ async fn listen(
     let mut buf = vec![0; BUFFER];
     let mut look = tokio::time::interval(RETRY);
     look.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // From the last packet, whatever else the loop does: a timeout made
+    // again at each turn was put off by every look at the port (rc.3,
+    // the buttons never greyed out).
+    let silence = tokio::time::sleep(SILENCE);
+    tokio::pin!(silence);
+    let mut quiet = true;
     loop {
         tokio::select! {
             changed = changes.changed() => {
@@ -378,17 +384,18 @@ async fn listen(
                     return Ended::Busy;
                 }
             }
-            got = tokio::time::timeout(SILENCE, socket.recv_from(&mut buf)) => match got {
-                Err(_) => {
-                    if *status.borrow() != F1Status::Waiting {
-                        tracing::info!("no F1 telemetry for 5 s");
-                        status.send_replace(F1Status::Waiting);
-                        publisher.publish(Observed::Unavailable);
-                    }
-                    car = Car::default();
-                }
-                Ok(Err(e)) => tracing::debug!("F1 telemetry receive: {e}"),
-                Ok(Ok((len, _))) => {
+            () = &mut silence, if !quiet => {
+                quiet = true;
+                tracing::info!("no F1 telemetry for 5 s");
+                status.send_replace(F1Status::Waiting);
+                publisher.publish(Observed::Unavailable);
+                car = Car::default();
+            }
+            got = socket.recv_from(&mut buf) => match got {
+                Err(e) => tracing::debug!("F1 telemetry receive: {e}"),
+                Ok((len, _)) => {
+                    silence.as_mut().reset(tokio::time::Instant::now() + SILENCE);
+                    quiet = false;
                     let bytes = &buf[..len];
                     if let Some(relay) = &relay {
                         for target in &targets {
