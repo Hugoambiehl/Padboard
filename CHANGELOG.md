@@ -3,7 +3,7 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.7.0-rc.3 (2026-12-09)
+## 0.7.0-rc.4 (2026-12-10)
 
 ### Features
 
@@ -27,6 +27,9 @@ Notable changes of Padboard, generated from the commit history with
 - **scs**: Drop presses the game asks for too late
 - **discord**: Close the pipe of every ended connection
 - **installer**: Make no desktop shortcut in an update without one
+- **f1**: Grey the buttons 5 s after the last packet
+- **f1**: Show the card's error right under its buttons
+- **scs**: Name each dropped press in the game's log
 
 ## 0.6.0 (2026-12-04)
 
