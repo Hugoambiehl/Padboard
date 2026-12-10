@@ -424,3 +424,39 @@ async fn broadcast_listens_on_every_address() {
     r.settings.send_modify(|s| s.broadcast = false);
     until(&mut r.status, |s| *s == F1Status::Waiting).await;
 }
+
+#[tokio::test]
+async fn silence_greys_the_buttons_while_the_port_is_watched() {
+    let port = free_port().await;
+    let mut r = start(F1Settings {
+        enabled: true,
+        port,
+        forward: vec![],
+        broadcast: false,
+    });
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+    let game = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    game.send_to(
+        &fake::lap(&packets::FORMAT_2026, 1, 0, 4, 2),
+        (Ipv4Addr::LOCALHOST, port),
+    )
+    .await
+    .unwrap();
+    until(&mut r.state, |s| known(s).is_some()).await;
+    assert!(matches!(*r.status.borrow(), F1Status::Receiving { .. }));
+    // The game stops sending (menus, closed). The port is looked at
+    // every 3 s meanwhile, which must not put the silence off (rc.3:
+    // the buttons never greyed out).
+    let started = tokio::time::Instant::now();
+    until(&mut r.status, |s| *s == F1Status::Waiting).await;
+    let state = until(&mut r.state, |s| {
+        s.integrations.get(ID) == Some(&Observed::Unavailable)
+    })
+    .await;
+    assert!(known(&state).is_none());
+    let took = started.elapsed();
+    assert!(
+        took >= SILENCE - Duration::from_millis(500) && took < SILENCE + Duration::from_secs(2),
+        "greyed after {took:?}"
+    );
+}
