@@ -3477,7 +3477,7 @@ game by Padboard.
 | Toggles | Tablet: *Moteur*, *Frein de parking*, *Feux*, *Pleins phares*, *Clignotant gauche/droit*, *Warnings*, *Gyrophares*, *Essuie-glaces*, *Régulateur* (driving) | The game does it once per press (never twice), the button follows |
 | Held | Hold *Klaxon* 2 s, then *Klaxon pneumatique* | Sounds while held, stops at release. Held, then swiped to the next page before lifting: `held keys released` as the page starts to move, **before** the lift (tablet 0.7.0-rc.1 or later) |
 | Others | *Remorque* (near a trailer), *Carte*, *Capture* | Hook / unhook, map opens / closes, screenshot taken (`Documents\Euro Truck Simulator 2\screenshot`) |
-| Window not in front | Alt+Tab to Padboard, press *Feux*, wait 10 s, Alt+Tab back to the game | The game does nothing, **not even when it comes back** (module 0.7.0-rc.3 or later: a press the game asks for more than 0.5 s late is dropped with its release; rc.2 performed it on return). `game.log.txt`: `[padboard] 1 press(es) dropped: the game asked for them more than 500 ms later`. ETS2 never writes `the game stopped reading Padboard's controls` (rc.2) |
+| Window not in front | Alt+Tab to Padboard, press *Feux*, wait 10 s, Alt+Tab back to the game | The game does nothing, **not even when it comes back** (module 0.7.0-rc.3 or later: a press the game asks for more than 0.5 s late is dropped with its release; rc.2 performed it on return). `game.log.txt`: `[padboard] 1 press(es) dropped…` (rc.4 and later: `… with their release, the game asked for them more than 500 ms later (not in front?): light (9812 ms)`, each press named with its delay). ETS2 never writes `the game stopped reading Padboard's controls` (rc.2) |
 | Held, then behind | Hold *Klaxon*, Alt+Tab away while holding, release, come back | The horn never stays on: a release whose press reached the game always does |
 | Game quits | Quit ETS2, with *Connexions* open (and after a *Retirer* refused while it ran) | Within ~2 s: the card shows *Lance le jeu…* again, the red « Le jeu est lancé… » gone, every button unavailable; a press on a dimmed button sends nothing and shows nothing (as with OBS closed); `app.log`: *ETS2 / ATS connection ended* |
 
@@ -3567,6 +3567,22 @@ toggles one by one from the tablet (high beams, blinkers, hazards,
 beacon, wipers, parking brake), *Remorque* / *Carte* / *Capture*, 38.5
 (removal), and 38.4 *Window not in front* / *Held, then behind* with
 rc.3 and a real Alt+Tab.
+
+### 38 results with 0.7.0-rc.3 (2026-12-10, on site)
+
+The module of the rc.3 release (hash checked), installed from the card
+in place of rc.2. **OK.**
+
+| Part | Result |
+|---|---|
+| 38.4 *Window not in front* | **OK.** Nothing performed, even back in the game; `game.log.txt`: `2 press(es) dropped` for one press on *Feux* (see the finding) |
+| 38.4 *Held, then behind* | **OK.** The horn never stayed on; `1 press(es) dropped` |
+| Still to do from rc.2 | **OK.** Horns' sound, *Vitesse* while driving, the toggles one by one, *Remorque*, *Carte*, *Capture* |
+| 38.5 | **OK.** *In use*, *On quit* (3.4 ms), *Remove*, the game clean afterwards; the module installed again and left in place |
+
+| Finding | Fix (0.7.0-rc.4, #117) |
+|---|---|
+| One press on *Feux* logged « 2 press(es) dropped »: the count holds presses only (never releases), so the line could not say what the second one was | The line names each press dropped with its delay (`light (9812 ms)`); to read again at the next run |
 
 ## 39. Before 0.7.0-rc.1, on site: the virtual game controller in Padboard (#41)
 
@@ -3681,6 +3697,16 @@ ViGEmBus checkbox, no administrator prompt, driver `OK`, marker and
 finish page of an update offered « Créer un raccourci sur le bureau »
 ticked; since rc.3 it is ticked in an update only when the desktop
 already has Padboard's shortcut (#112).
+
+**Result with 0.7.0-rc.3 (2026-12-10, on site): *Update* OK.** rc.2 →
+rc.3 by *Rechercher* / *Télécharger* (saved in 2 s, hash checked, the
+Explorer on the file) / *Quitter Padboard* and the installer: no
+administrator prompt, no ViGEmBus checkbox, no Bitdefender alert;
+« Créer un raccourci sur le bureau » **unticked** on the finish page
+(no shortcut before), none made (#112 checked); `Run` value, ViGEmBus
+and its marker unchanged; the tablet updated to 70003 over USB, back in
+kiosk mode. The other case (a shortcut already there: ticked) was not
+tried.
 
 Afterwards, with Hugo's OK: delete `$env:TEMP\padboard-test-gamepad`,
 `C:\PadboardTest` and the installer in `Downloads`;
@@ -3812,6 +3838,16 @@ nor `tokens` left), « Padboard test » removed on Discord's side by Hugo.
 To redo with rc.3: 40.2 *No answer*, 40.4 *Restart* (several times,
 watching for `no answer to the handshake`) and *Settings*.
 
+### 40 results, 0.7.0-rc.3 (2026-12-10, on site)
+
+**OK, no finding** (#92 closed). 40.1 card, the secret hidden; 40.2
+accept, kept, *No answer* (« Délai dépassé… » after 120 s), wrong
+secret (`invalid_client`) and the right one back; 40.4 *Quit* / *Press*,
+*Restart* three times, each connected again in under 2 s without the
+dialog and without `no answer to the handshake`, *Settings*; 40.5
+*Oublier*: straight to « Application à créer », no `secret` nor
+`tokens` left in `discord.json`.
+
 ## 41. With 0.7.0-rc.2 / rc.3, on site: F1 25 telemetry (#40)
 
 Padboard reads F1 25's UDP telemetry and relays it untouched to other
@@ -3857,7 +3893,7 @@ read at rc.2): `TelemetryPort` 20777, a built-in relay
 | DRS | In a DRS zone with DRS allowed, open it | *DRS autorisé* lit when the game says DRS available; *DRS* lit while open |
 | Flags | Yellow flag (a car off ahead), blue flag (lapped by the leader, or a long race) | *Drapeau jaune* / *Drapeau bleu* lit while the game shows it |
 | Safety car | Race with safety car on (Standard), wait for an incident or cause one | *Safety car* lit while it is out; *VSC* for a virtual one |
-| Menus | Pause, then back to the main menu | Buttons greyed out 5 s after the game stops sending (« En attente du jeu »), back when driving |
+| Menus | Pause, then back to the main menu; then quit the game | Buttons greyed out 5 s after the game stops sending, the card back to « En attente du jeu »; lit again when driving (rc.4: rc.3 never greyed them out) |
 | Format | « Format UDP » 2025, drive, then 2026 again | Both read (rc.3), the same values on the buttons. Another format (if the game offers one): « … ne lit que les formats 2025 et 2026 », orange |
 | Broadcast | « Mode Diffusion UDP » **Oui** (the game's default here) | Nothing received while « Recevoir aussi la diffusion » is unticked; ticked and saved (rc.3): received; note any firewall prompt (private network is enough). Back to Non, unticked |
 
@@ -3870,7 +3906,7 @@ read at rc.2): `TelemetryPort` 20777, a built-in relay
 | Aeternum's relay (recommended) | Aeternum on 20777 with `UdpForwardingEnabled` true to `127.0.0.1:20778` (note where its UI sets it); Padboard listening on 20778, no relay | Both live while driving; quit Padboard: Aeternum unaffected |
 | Aeternum moved | Instead: Aeternum on 20778, Padboard on 20777 relaying to `20778` | Padboard: « En attente » then « Télémétrie reçue » while driving |
 | Both | Drive with Aeternum's overlays on (Leaderboard, Delta, Track Map) | Aeternum's overlays live and smooth, like without Padboard; Padboard's buttons live |
-| Padboard closed | Quit Padboard while driving | Aeternum stops receiving (expected: nothing relays); start Padboard again: both live again |
+| Padboard closed | Quit Padboard while driving | Aeternum stops receiving (expected: nothing relays); start Padboard again: both live again. With Aeternum's own relay (recommended setup), Aeternum keeps its telemetry but its relay stops, and comes back only once turned off and on again in Aeternum (rc.3 run; said in the card and the guide since rc.4) |
 | Aeternum's relay | If Aeternum relays the telemetry itself (to 20778 for example): Aeternum back on 20777, Padboard listening on Aeternum's relay port, no relay in Padboard | Both live; note which setup Hugo prefers |
 | Errors | Relay `20777` (the listening port), then `80`, then five ports | Red message each time, nothing saved |
 
@@ -3902,6 +3938,26 @@ listening beside it.
 **Still to do on site, with rc.3**: every row of 41.1 against the HUD
 (position, lap, fuel, DRS, flags, safety car, menus), *Broadcast*, 41.2
 *Busy port*, *Busy later*, *Aeternum's relay*, *Padboard closed*, CPU.
+
+### 41 results, 0.7.0-rc.3 (2026-12-10, on site)
+
+Same game, Aeternum relaying to `127.0.0.1:20778`, the test app on
+20778. **F1 25 works with Hugo's game**, except the greying out.
+
+| Part | Result |
+|---|---|
+| 41.1 | **OK except *Menus*.** *Position*, *Tour*, fuel, *DRS* / *DRS autorisé*, flags the same as the HUD; formats 2025 then 2026 both read; *Broadcast*: nothing while unticked, received once ticked, no firewall prompt |
+| 41.2 | **OK.** *Busy port*: the red message, `app.log` names *Project Aeternum.exe*; *Busy later* OK; Aeternum's relay: both live; *Errors*: relay 20777, port 80 and five ports refused in red, nothing saved |
+| 41.3 | Padboard at 0.47 % of a core while driving |
+
+| Finding | Fix (0.7.0-rc.4) |
+|---|---|
+| The buttons never greyed out (menus, game closed) and the card stayed on « Télémétrie reçue »: the port check every 3 s made the 5 s silence timeout again | The silence runs from the last packet (#115, `silence_greys_the_buttons_while_the_port_is_watched` fails without it) |
+| The card's error was shown below two paragraphs, out of view: « Enregistrer » seemed to do nothing | Right under the buttons (#116, checked by `e2e/f1`) |
+| Padboard closed: Aeternum's relay stopped, and came back only once turned off and on in Aeternum | Said in the card and in `docs/f1.md` (#116) |
+
+**To check with rc.4**: 41.1 *Menus* (pause, main menu, game closed)
+and the card's error placement.
 
 ## Known Windows limits
 
