@@ -62,6 +62,19 @@ describe("the F1 25 card", () => {
     await app.session.click(await app.session.find("[data-f1-save]"));
     await until((s) => s.includes(t("f1.errors.port")), "a bad port refused");
     expect((await config()).forward).toEqual([]);
+    // Right under the buttons, in view (test plan 41: further down it
+    // was out of sight and « Enregistrer » seemed to do nothing).
+    const placed = await app.session.execute<{ follows: boolean; visible: boolean }>(
+      `const error = document.querySelector("[data-f1-error]");
+       const save = document.querySelector("[data-f1-save]");
+       const r = error.getBoundingClientRect();
+       return {
+         follows: error.previousElementSibling === save.parentElement,
+         visible: r.top >= 0 && r.bottom <= window.innerHeight,
+       };`,
+    );
+    expect(placed).toEqual({ follows: true, visible: true });
+    await app.shot("f1 card error");
   });
 
   it("saves the relay ports", async () => {

@@ -163,6 +163,9 @@ async function save(enabled: boolean) {
             {{ t("f1.cancel") }}
           </button>
         </div>
+        <!-- Right under the buttons: further down it was out of view, and
+             « Enregistrer » looked like it did nothing (test plan 41). -->
+        <p v-if="error" class="text-xs text-cat-red" role="alert" data-f1-error>{{ error }}</p>
       </form>
       <p class="text-xs leading-relaxed text-muted" data-f1-game-settings>
         {{ t("f1.gameSettings", { port: view.port }) }}
@@ -170,7 +173,6 @@ async function save(enabled: boolean) {
       <p class="text-xs leading-relaxed text-muted" data-f1-aeternum>
         {{ t("f1.aeternum") }}
       </p>
-      <span v-if="error" class="text-xs text-cat-red" data-f1-error>{{ error }}</span>
       <button
         type="button"
         class="self-start text-xs text-accent hover:underline"
