@@ -8,6 +8,10 @@ export interface PlatformToolsInfo {
   version: string;
   /** `adb` of the downloaded copy, when there is one. */
   installed: string | null;
+  /** The version of that copy, when known. */
+  installedVersion: string | null;
+  /** That copy is older than `version`: « Mettre à jour adb ». */
+  outdated: boolean;
   /** That copy is not the pinned archive: Google republished it, and it was
    * accepted from Google's index (same version, size and SHA-1; #18). */
   fromIndex: FromIndex | null;

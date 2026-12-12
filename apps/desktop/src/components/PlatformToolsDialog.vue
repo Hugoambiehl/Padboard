@@ -2,15 +2,17 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ExternalLink, FolderOpen } from "lucide-vue-next";
-import { installPlatformTools, openHelp } from "../commands";
+import { installPlatformTools, openHelp, updatePlatformTools } from "../commands";
 import type { PlatformToolsError, PlatformToolsInfo } from "../types/platformTools";
 
 /**
  * "Installer adb" (Windows): Google's Platform-Tools are not free software,
  * so the user reads what their license says and accepts it before Padboard
  * downloads them from Google. Optional: Wi-Fi works without adb.
+ * With `installed`, « Mettre à jour adb »: the same license, accepted
+ * again for the new version, then that copy replaced.
  */
-const props = defineProps<{ version: string }>();
+const props = defineProps<{ version: string; installed?: string | null }>();
 const emit = defineEmits<{
   close: [];
   installed: [info: PlatformToolsInfo];
@@ -66,7 +68,10 @@ async function install() {
   installing.value = true;
   failure.value = null;
   try {
-    emit("installed", await installPlatformTools(true));
+    emit(
+      "installed",
+      await (props.installed ? updatePlatformTools(true) : installPlatformTools(true)),
+    );
   } catch (e) {
     failure.value =
       typeof e === "object" && e !== null && "code" in e
@@ -87,11 +92,15 @@ async function install() {
     @cancel.prevent="close"
   >
     <h2 id="platform-tools-title" class="font-display text-lg font-semibold">
-      {{ t("platformTools.title") }}
+      {{ installed ? t("platformTools.updateTitle") : t("platformTools.title") }}
     </h2>
     <p class="text-sm text-muted-2">{{ t("platformTools.optional") }}</p>
     <p class="text-sm text-muted-2">
-      {{ t("platformTools.what", { version }) }}
+      {{
+        installed
+          ? t("platformTools.updateWhat", { version, installed })
+          : t("platformTools.what", { version })
+      }}
     </p>
     <div class="flex flex-col gap-2 rounded-xl border border-line-2 bg-surface-2 p-3.5 text-sm">
       <p class="font-medium">{{ t("platformTools.licenseTitle") }}</p>
@@ -169,7 +178,13 @@ async function install() {
         data-platform-tools-install
         @click="install"
       >
-        {{ installing ? t("platformTools.installing") : t("platformTools.install") }}
+        {{
+          installing
+            ? t("platformTools.installing")
+            : installed
+              ? t("platformTools.update")
+              : t("platformTools.install")
+        }}
       </button>
     </div>
   </dialog>
