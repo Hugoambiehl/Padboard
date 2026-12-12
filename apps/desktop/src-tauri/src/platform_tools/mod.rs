@@ -37,13 +37,13 @@ use sha1::Sha1;
 use sha2::{Digest as _, Sha256};
 
 /// The version downloaded.
-pub const VERSION: &str = "37.0.3";
+pub const VERSION: &str = "37.0.4";
 /// Google's archive of that version (`repository2-3.xml`, Windows).
-pub const URL: &str = "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip";
+pub const URL: &str = "https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip";
 /// Its SHA-256 (Google publishes a SHA-1, checked when pinning).
-pub const SHA256: &str = "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d";
+pub const SHA256: &str = "03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a";
 /// Its size, in bytes; a download above twice that is cut short.
-pub const SIZE: u64 = 8_188_601;
+pub const SIZE: u64 = 8_186_951;
 /// The license the user accepts.
 pub const LICENSE_URL: &str = "https://developer.android.com/studio/terms";
 /// Google's page of the Platform-Tools (to download them by hand).
