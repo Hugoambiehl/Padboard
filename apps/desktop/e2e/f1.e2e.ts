@@ -77,6 +77,24 @@ describe("the F1 25 card", () => {
     await app.shot("f1 card error");
   });
 
+  it("clears the error on « Annuler » and when typing again", async () => {
+    const errorShown = () =>
+      app.session.execute<boolean>(`return document.querySelector("[data-f1-error]") !== null;`);
+    // Test plan 41 with rc.4: the red message stayed after « Annuler ».
+    expect(await errorShown()).toBe(true);
+    await app.session.click(await app.session.find("[data-f1-cancel]"));
+    await app.session.waitUntil(async () => !(await errorShown()), "error gone on cancel");
+    expect(
+      await app.session.property<string>(await app.session.find("[data-f1-forward]"), "value"),
+    ).toBe("");
+    await app.fill(await app.session.find("[data-f1-forward]"), "abc");
+    await app.session.click(await app.session.find("[data-f1-save]"));
+    await until((s) => s.includes(t("f1.errors.port")), "a bad port refused again");
+    await app.fill(await app.session.find("[data-f1-forward]"), "20778");
+    await app.session.waitUntil(async () => !(await errorShown()), "error gone when typing");
+    expect((await config()).forward).toEqual([]);
+  });
+
   it("saves the relay ports", async () => {
     await app.fill(await app.session.find("[data-f1-forward]"), "20778, 20779");
     await app.session.click(await app.session.find("[data-f1-save]"));

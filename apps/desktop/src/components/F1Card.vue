@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { Flag } from "lucide-vue-next";
@@ -40,13 +40,20 @@ async function refresh() {
   }
 }
 
-/** The fields back to the saved settings. */
+/** The fields back to the saved settings, without the last error. */
 function reset() {
+  error.value = null;
   if (!view.value) return;
   port.value = String(view.value.port);
   forward.value = view.value.forward.join(", ");
   broadcast.value = view.value.broadcast;
 }
+
+// The error is about what was typed: typing again clears it (test plan 41,
+// rc.4: it stayed after « Annuler »).
+watch([port, forward, broadcast], () => {
+  error.value = null;
+});
 
 const parsedPort = computed(() => parsePort(port.value));
 const parsedForward = computed(() => parsePorts(forward.value));
@@ -158,6 +165,7 @@ async function save(enabled: boolean) {
           <button
             type="button"
             class="rounded-[10px] border border-line-2 px-3 py-2 text-sm hover:bg-surface-active"
+            data-f1-cancel
             @click="reset"
           >
             {{ t("f1.cancel") }}
