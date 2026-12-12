@@ -3908,7 +3908,7 @@ read at rc.2): `TelemetryPort` 20777, a built-in relay
 | Both | Drive with Aeternum's overlays on (Leaderboard, Delta, Track Map) | Aeternum's overlays live and smooth, like without Padboard; Padboard's buttons live |
 | Padboard closed | Quit Padboard while driving | Aeternum stops receiving (expected: nothing relays); start Padboard again: both live again. With Aeternum's own relay (recommended setup), Aeternum keeps its telemetry but its relay stops, and comes back only once turned off and on again in Aeternum (rc.3 run; said in the card and the guide since rc.4) |
 | Aeternum's relay | If Aeternum relays the telemetry itself (to 20778 for example): Aeternum back on 20777, Padboard listening on Aeternum's relay port, no relay in Padboard | Both live; note which setup Hugo prefers |
-| Errors | Relay `20777` (the listening port), then `80`, then five ports | Red message each time, nothing saved |
+| Errors | Relay `20777` (the listening port), then `80`, then five ports; then « Annuler » | Red message each time, nothing saved; « Annuler » clears it (0.7.0) |
 
 ### 41.3 Report
 
@@ -3958,6 +3958,24 @@ Same game, Aeternum relaying to `127.0.0.1:20778`, the test app on
 
 **To check with rc.4**: 41.1 *Menus* (pause, main menu, game closed)
 and the card's error placement.
+
+### 41 with rc.4 (2026-12-12, on site)
+
+Same game (format 2026), Aeternum on 20777 relaying to `127.0.0.1:20778`,
+the test app on 20778 without a relay. **Both rc.4 fixes work**; no
+firewall prompt, no Bitdefender alert.
+
+| Case | Result |
+|---|---|
+| Race | OK: received, the tablet showed P5, 1/5, +2,6 tours, buttons lit |
+| Pause | OK: `no F1 telemetry for 5 s` about 5 s after the pause, buttons greyed out; lit again on resuming (P9) |
+| Main menu | OK: silence, then while loading short bursts of telemetry, each greyed out again 5 s later; the next race received |
+| Game closed | OK: silence logged, no `F1_25` process left, the card « En attente du jeu sur le port 20778 » in orange, the tablet greyed out |
+| Card error | OK: « 20778, abc » gives « Un port est un nombre de 1024 à 65535. » right under Enregistrer / Annuler, in view; Annuler saves nothing (`f1.json` still 20778, no relay) |
+
+| Finding | Fix (0.7.0) |
+|---|---|
+| The red message stayed after « Annuler » (the field was emptied) | « Annuler » and any new typing clear it (`e2e/f1` fails without it) |
 
 ## Known Windows limits
 
