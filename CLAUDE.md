@@ -103,7 +103,14 @@ Same WebSocket protocol over two transports:
   another version; Authenticode unchanged; logged at WARN ("NOT the pinned
   archive, accepted from Google's index", both SHA-256s, the SHA-1),
   recorded next to the tools (`padboard-from-index.json`) and shown in
-  orange in the USB card (`PlatformToolsInfo.fromIndex`). Linux: the `.deb` depends on the distribution's free `adb`
+  orange in the USB card (`PlatformToolsInfo.fromIndex`). The copy's
+  version is written beside it (`padboard-version.txt`; a copy from
+  before 0.7.1 asks `adb version` once, then writes it) and shown
+  (`installed_version`); older than the pin = `outdated`, « Mettre à
+  jour adb… » (`update_platform_tools`, license dialog again):
+  `download_checked` beside it while the old copy keeps working, then
+  the removal of « Supprimer adb » (`remove_held`), then `put_in_place`.
+  Linux: the `.deb` depends on the distribution's free `adb`
   package (`bundle.linux.deb.depends`), which recommends the udev rules.
   Windows drivers: not known whether Windows 11 needs one for the SM-T580
   (the test PC had Samsung's driver, installed by something else): the

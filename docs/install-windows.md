@@ -47,7 +47,11 @@ USB is optional: over Wi-Fi (section 3) you need nothing else.
      signatures, and say so in orange under the path.
      *Remove adb* deletes it, after stopping its adb server, only if that
      server was started from this copy: another program's adb server
-     (Touch Portal, Android Studio…) keeps running. If Google no longer
+     (Touch Portal, Android Studio…) keeps running. The card shows the
+     version of this copy; when a newer Padboard downloads a newer one,
+     **Update adb…** (from 0.7.1) downloads and checks it first, then
+     replaces the copy the same way (a failed download keeps the current
+     one). If Google no longer
      offers that version,
      Padboard says so: use the other way.
    - **By yourself**: `winget install Google.PlatformTools` (or the zip from
