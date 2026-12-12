@@ -3977,6 +3977,44 @@ firewall prompt, no Bitdefender alert.
 |---|---|
 | The red message stayed after « Annuler » (the field was emptied) | « Annuler » and any new typing clear it (`e2e/f1` fails without it) |
 
+## 42. 0.7.1: Platform-Tools 37.0.4
+
+Google published Platform-Tools 37.0.4 (`platform-tools_r37.0.4-win.zip`,
+8 186 951 bytes, SHA-1 `1f41bf0a…2b39e8` in its index, SHA-256
+`03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a`);
+0.7.1 pins it (`scripts/platform-tools-pin.sh`). 37.0.3 is still served,
+so 0.7.0 keeps working.
+
+### 42.1 The archive, before merging (no Padboard)
+
+In a scratch folder (`$env:TEMP\pt-37.0.4`, deleted at the end):
+
+```powershell
+$d = "$env:TEMP\pt-37.0.4"; New-Item -ItemType Directory $d | Out-Null
+Invoke-WebRequest https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip -OutFile "$d\pt.zip"
+(Get-Item "$d\pt.zip").Length; (Get-FileHash "$d\pt.zip" -Algorithm SHA256).Hash
+Expand-Archive "$d\pt.zip" "$d\x"
+Get-ChildItem "$d\x\platform-tools" -Include *.exe,*.dll -Recurse | Get-AuthenticodeSignature |
+  Format-Table Path, Status, @{n='Signer';e={$_.SignerCertificate.Subject}}, @{n='Issuer';e={$_.SignerCertificate.Issuer}} -AutoSize -Wrap
+& "$d\x\platform-tools\adb.exe" version
+```
+
+| Check | Expect |
+|---|---|
+| Size, SHA-256 | 8186951, `03970B47…2722A` (the pin) |
+| Signatures | Every `.exe` and `.dll` `Valid`, signer `CN=Google LLC`, issuer DigiCert (37.0.3: *DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1*); any other issuer noted |
+| `adb version` | *Version 37.0.4*, *Android Debug Bridge version 1.0.41* (the same server protocol as 37.0.3: both coexist) |
+
+### 42.2 In the app, with 0.7.1-rc.1
+
+| Step | Do | Expect |
+|---|---|---|
+| Existing copy | Update from 0.7.0 with Padboard's 37.0.3 copy installed | The tablet still connects over USB; note what the card says (it shows the pinned version, 37.0.4, whatever the copy) |
+| Install | *Supprimer adb*, then *Installer adb…*, tick, *Télécharger et installer* | *Platform-Tools 37.0.4 de Google, téléchargés par Padboard.*, no orange line; the tablet connects over USB |
+| Log | `padboard.log` | *the user accepted the Android SDK license*, *platform-tools installed*; neither *not the pinned archive* nor *accepted from Google's index* |
+| Signatures | As 12.2 (`Get-AuthenticodeSignature … *.exe, *.dll`) | `Valid`, `CN=Google LLC` for every file |
+| Licences | *À propos* → *Licences* | *Android SDK Platform-Tools 37.0.4 · Google LLC* |
+
 ## Known Windows limits
 
 - Keys cannot be sent to elevated (administrator) windows.
