@@ -3,7 +3,17 @@
 Notable changes of Padboard, generated from the commit history with
 [git-cliff](https://git-cliff.org). Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.7.0-rc.4 (2026-12-10)
+## 0.7.0 (2026-12-12)
+
+**Game controller.** A button can press a button of a virtual Xbox 360 controller, once or for as long as the finger is down. Linux: nothing to install. Windows: through ViGEmBus (a separate open source project, no longer maintained), downloaded on request and installed once with one administrator prompt; the uninstaller can remove it too. A ViGEmBus installed by another program is used, never removed.
+
+**Euro Truck Simulator 2 / American Truck Simulator.** Padboard installs its own module in the game from the *ETS2 / ATS* card (Steam libraries found by themselves, other folders can be added), and removes it. The pack drives the truck without any keyboard shortcut: indicators, lights, horns, wipers, cruise control, engine, parking brake… lit up with the truck's state, and shows the speed, the speed limit, the fuel and the navigation. The game takes its controls only while it is in front.
+
+**Discord.** The Discord pack mutes your microphone and deafens Discord through Discord's local API, with your own Discord application (the *Discord* card guides you; Discord asks once), lit up with Discord's state. No keyboard shortcut.
+
+**F1 25.** Padboard reads the game's UDP telemetry (off by default; formats 2025 and 2026, broadcast optional): the F1 25 pack shows the position, the lap, the fuel in laps, DRS, flags, safety car and VSC, greyed out a few seconds after the game stops sending. Padboard can relay the telemetry to other programs, and never shares a port another program listens on; with Project Aeternum, its own relay is recommended (the *F1 25* card says how).
+
+Update the PC first, then the tablet from the PC.
 
 ### Features
 
@@ -18,18 +28,12 @@ Notable changes of Padboard, generated from the commit history with
 - **installer**: Offer to remove ViGEmBus when uninstalling Padboard
 - **discord**: Drive Discord's microphone and sound through its local API
 - **f1**: Show F1 25's race from its telemetry and relay it to other programs
-- **f1**: Read the 2026 format, never share the port, receive the broadcast
 
 ### Fixes
 
 - **packs**: Give an imported profile or page a free name
 - **tablet**: Release a held button when the pager takes the swipe over
-- **scs**: Drop presses the game asks for too late
-- **discord**: Close the pipe of every ended connection
 - **installer**: Make no desktop shortcut in an update without one
-- **f1**: Grey the buttons 5 s after the last packet
-- **f1**: Show the card's error right under its buttons
-- **scs**: Name each dropped press in the game's log
 
 ## 0.6.0 (2026-12-04)
 
