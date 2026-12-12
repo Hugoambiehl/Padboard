@@ -122,12 +122,15 @@ const status: Snapshot = {
     // `truncated`, `changed` or `unexpected` for a download refused as such).
     // `&adb=conflict`: another adb's server; `&adb=unstable`: it keeps stopping;
     // `&adb=chosen`: a location chosen in the settings (automatic search offered).
+    // `&adb=old`: Padboard's own copy, older than the pinned version (« Mettre à jour adb »).
     adb:
       params.get("adb") === "missing"
         ? { state: "missing", chosen: null }
         : params.get("adb") === "conflict"
           ? { state: "conflict", path: "/usr/bin/adb", client: 41, server: 40 }
-          : { state: "ready", path: "/usr/bin/adb", version: "1.0.41" },
+          : params.get("adb") === "old"
+            ? { state: "ready", path: "C:\\platform-tools\\adb.exe", version: "1.0.41" }
+            : { state: "ready", path: "/usr/bin/adb", version: "1.0.41" },
     serverUnstable: params.get("adb") === "unstable",
     adbChosen: params.get("adb") === "chosen",
     devices:
@@ -377,12 +380,40 @@ export function install() {
         case "remove_gamepad_driver":
           return { ...gamepadDriver(), installed: false, byPadboard: false, restartPending: true };
         case "platform_tools_info":
-          return {
-            offered: params.has("adb"),
-            version: "37.0.3",
-            installed: null,
-            fromIndex: null,
-          };
+          return params.get("adb") === "old"
+            ? {
+                offered: true,
+                version: "37.0.4",
+                installed: "C:\\platform-tools\\adb.exe",
+                installedVersion: "37.0.3",
+                outdated: true,
+                fromIndex: null,
+              }
+            : {
+                offered: params.has("adb"),
+                version: "37.0.4",
+                installed: null,
+                installedVersion: null,
+                outdated: false,
+                fromIndex: null,
+              };
+        case "update_platform_tools":
+          return new Promise((resolve, reject) =>
+            setTimeout(
+              () =>
+                params.get("tools") === "busy"
+                  ? reject({ code: "inUse", detail: "adb.exe" })
+                  : resolve({
+                      offered: true,
+                      version: "37.0.4",
+                      installed: "C:\\platform-tools\\adb.exe",
+                      installedVersion: "37.0.4",
+                      outdated: false,
+                      fromIndex: null,
+                    }),
+              1200,
+            ),
+          );
         case "install_platform_tools":
           return new Promise((resolve, reject) =>
             setTimeout(
@@ -400,8 +431,10 @@ export function install() {
                       })
                     : resolve({
                         offered: true,
-                        version: "37.0.3",
+                        version: "37.0.4",
                         installed: "C:\\platform-tools\\adb.exe",
+                        installedVersion: "37.0.4",
+                        outdated: false,
                         fromIndex:
                           params.get("tools") === "index"
                             ? {

@@ -639,19 +639,27 @@ fn set_wifi_enabled(backend: tauri::State<'_, Backend>, enabled: bool) -> Result
     backend.set_wifi_enabled(enabled)
 }
 
-/// What the USB card shows about Google's Platform-Tools (Windows).
+/// What the USB card shows about Google's Platform-Tools (Windows). Off
+/// the main thread: a copy installed before 0.7.1 runs `adb version` once.
 #[tauri::command]
-fn platform_tools_info() -> platform_tools::PlatformToolsInfo {
-    platform_tools::info()
+async fn platform_tools_info() -> platform_tools::PlatformToolsInfo {
+    tokio::task::spawn_blocking(platform_tools::info)
+        .await
+        .unwrap_or(platform_tools::PlatformToolsInfo {
+            offered: cfg!(windows),
+            version: platform_tools::VERSION,
+            installed: None,
+            installed_version: None,
+            outdated: false,
+            from_index: None,
+        })
 }
 
-/// Downloads Google's Platform-Tools (Windows), once the user accepted
-/// their license in the dialog; then `adb` is found automatically.
-#[tauri::command]
-async fn install_platform_tools(
-    backend: tauri::State<'_, Backend>,
+/// What installing or updating needs: the license accepted, the folder,
+/// an HTTP client, the signature check.
+fn platform_tools_setup(
     license_accepted: bool,
-) -> Result<platform_tools::PlatformToolsInfo, platform_tools::PlatformToolsError> {
+) -> Result<(PathBuf, reqwest::Client), platform_tools::PlatformToolsError> {
     use platform_tools::PlatformToolsError;
     if !license_accepted {
         return Err(PlatformToolsError::NotAccepted);
@@ -664,16 +672,80 @@ async fn install_platform_tools(
             detail: "TLS unavailable".into(),
         });
     };
+    Ok((dir, http))
+}
+
+#[cfg(windows)]
+const PLATFORM_TOOLS_VERIFY: fn(&Path) -> Result<(), String> = platform_tools::verify_signature;
+#[cfg(not(windows))]
+const PLATFORM_TOOLS_VERIFY: fn(&Path) -> Result<(), String> = |_| Err("Windows only".into());
+
+/// Downloads Google's Platform-Tools (Windows), once the user accepted
+/// their license in the dialog; then `adb` is found automatically.
+#[tauri::command]
+async fn install_platform_tools(
+    backend: tauri::State<'_, Backend>,
+    license_accepted: bool,
+) -> Result<platform_tools::PlatformToolsInfo, platform_tools::PlatformToolsError> {
+    let (dir, http) = platform_tools_setup(license_accepted)?;
     tracing::info!(
         version = platform_tools::VERSION,
         "the user accepted the Android SDK license: downloading platform-tools"
     );
-    #[cfg(windows)]
-    let verify = platform_tools::verify_signature;
-    #[cfg(not(windows))]
-    let verify = |_: &std::path::Path| Err::<(), String>("Windows only".into());
-    platform_tools::install(&http, &platform_tools::Archive::pinned(), &dir, verify).await?;
+    platform_tools::install(
+        &http,
+        &platform_tools::Archive::pinned(),
+        &dir,
+        PLATFORM_TOOLS_VERIFY,
+    )
+    .await?;
     backend.rescan_adb();
+    Ok(platform_tools::info())
+}
+
+/// « Mettre à jour adb »: the pinned version downloaded and checked beside
+/// the installed copy (which keeps working meanwhile), then the old copy
+/// removed like « Supprimer adb » (adb on hold, our own server only
+/// stopped, retried while a file is in use) and the new one put in its
+/// place. Any failure before that leaves the old copy as it was.
+#[tauri::command]
+async fn update_platform_tools(
+    backend: tauri::State<'_, Backend>,
+    license_accepted: bool,
+) -> Result<platform_tools::PlatformToolsInfo, platform_tools::PlatformToolsError> {
+    let (dir, http) = platform_tools_setup(license_accepted)?;
+    let from = tokio::task::spawn_blocking(platform_tools::info)
+        .await
+        .ok()
+        .and_then(|info| info.installed_version);
+    tracing::info!(
+        from = from.as_deref().unwrap_or("unknown"),
+        to = platform_tools::VERSION,
+        "the user accepted the Android SDK license: updating platform-tools"
+    );
+    let staged = platform_tools::download_checked(
+        &http,
+        &platform_tools::Archive::pinned(),
+        &dir,
+        PLATFORM_TOOLS_VERIFY,
+    )
+    .await?;
+    if backend.adb_hold.send_replace(true) {
+        staged.discard();
+        return Err(platform_tools::PlatformToolsError::InUse {
+            detail: "already being removed".into(),
+        });
+    }
+    let outcome = match remove_held(&dir).await {
+        Ok(()) => platform_tools::put_in_place(staged, &dir).map(|_| ()),
+        Err(e) => {
+            staged.discard();
+            Err(e)
+        }
+    };
+    backend.adb_hold.send_replace(false);
+    backend.rescan_adb();
+    outcome?;
     Ok(platform_tools::info())
 }
 
@@ -1621,6 +1693,7 @@ pub fn run() {
             open_help,
             platform_tools_info,
             install_platform_tools,
+            update_platform_tools,
             remove_platform_tools,
             vdd_info,
             install_vdd,

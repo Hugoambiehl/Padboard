@@ -123,6 +123,8 @@ async function choose() {
 /** Google's Platform-Tools, offered on Windows when adb is missing. */
 const tools = ref<PlatformToolsInfo | null>(null);
 const toolsDialog = ref(false);
+/** The dialog replaces the installed copy (« Mettre à jour adb »). */
+const toolsUpdate = ref(false);
 const removing = ref(false);
 onMounted(async () => {
   try {
@@ -146,6 +148,11 @@ const usingTools = computed(
 function toolsInstalled(info: PlatformToolsInfo) {
   tools.value = info;
   toolsDialog.value = false;
+}
+
+function openTools(update: boolean) {
+  toolsUpdate.value = update;
+  toolsDialog.value = true;
 }
 
 async function chooseInstead() {
@@ -201,7 +208,7 @@ async function automatic() {
             type="button"
             class="flex items-center gap-1.5 self-start rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-[#0E0F12] transition-opacity hover:opacity-90"
             data-platform-tools-open
-            @click="toolsDialog = true"
+            @click="openTools(false)"
           >
             <Download :size="14" aria-hidden="true" />
             {{ t("platformTools.button") }}
@@ -225,7 +232,18 @@ async function automatic() {
         <span>{{ adb.version ?? "adb" }}</span>
         <span class="truncate font-mono text-xs" :title="adb.path">{{ adb.path }}</span>
         <span v-if="usingTools" class="text-xs" data-platform-tools-installed>
-          {{ t("platformTools.inUse", { version: tools!.version }) }}
+          {{
+            tools!.installedVersion
+              ? t("platformTools.inUse", { version: tools!.installedVersion })
+              : t("platformTools.inUseUnknown")
+          }}
+        </span>
+        <span
+          v-if="usingTools && tools!.outdated"
+          class="mt-1 text-xs text-cat-orange"
+          data-platform-tools-outdated
+        >
+          {{ t("platformTools.outdated", { version: tools!.version }) }}
         </span>
         <span
           v-if="usingTools && tools!.fromIndex"
@@ -244,6 +262,17 @@ async function automatic() {
         >
           <FolderOpen :size="14" aria-hidden="true" />
           {{ t("usbDevices.choose") }}
+        </button>
+        <button
+          v-if="usingTools && tools!.outdated"
+          type="button"
+          class="flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-[#0E0F12] transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-50"
+          :disabled="removing"
+          data-platform-tools-update
+          @click="openTools(true)"
+        >
+          <Download :size="14" aria-hidden="true" />
+          {{ t("platformTools.updateButton") }}
         </button>
         <button
           v-if="usingTools"
@@ -408,6 +437,7 @@ async function automatic() {
     <PlatformToolsDialog
       v-if="toolsDialog && tools"
       :version="tools.version"
+      :installed="toolsUpdate ? (tools.installedVersion ?? '?') : null"
       @close="toolsDialog = false"
       @installed="toolsInstalled"
       @choose="chooseInstead"

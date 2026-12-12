@@ -60,6 +60,11 @@ const INDEX_LIMIT: usize = 8 << 20;
 /// Written into the installed folder when the archive was accepted from the
 /// index, read by [`info`].
 const FROM_INDEX_FILE: &str = "padboard-from-index.json";
+/// Written into the installed folder: the version of the archive, read by
+/// [`info`]. A copy installed before 0.7.1 has none: `adb version` tells.
+const VERSION_FILE: &str = "padboard-version.txt";
+/// `adb version` answers at once; never wait longer than this.
+const ADB_VERSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// The archive to download (the pinned one, or a test one).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,9 +170,14 @@ pub enum Mismatch {
 pub struct PlatformToolsInfo {
     /// "Installer adb" can be offered (Windows).
     pub offered: bool,
+    /// The version Padboard downloads (pinned).
     pub version: &'static str,
     /// `adb` of the downloaded copy, when there is one.
     pub installed: Option<String>,
+    /// The version of that copy, when known.
+    pub installed_version: Option<String>,
+    /// That copy is older than [`VERSION`]: « Mettre à jour adb ».
+    pub outdated: bool,
     /// That copy is not the pinned archive: Google republished it, and it
     /// was accepted from Google's index (#18).
     pub from_index: Option<FromIndex>,
@@ -195,17 +205,116 @@ pub fn installed_adb() -> Option<PathBuf> {
 }
 
 #[must_use]
+/// Blocking: a copy installed before 0.7.1 runs `adb version` once.
 pub fn info() -> PlatformToolsInfo {
     let installed = installed_adb();
+    let dir = installed.as_ref().and_then(|adb| adb.parent());
+    let installed_version = installed
+        .as_ref()
+        .zip(dir)
+        .and_then(|(adb, dir)| copy_version(dir, || adb_version(adb)));
     PlatformToolsInfo {
         offered: cfg!(windows),
         version: VERSION,
-        from_index: installed
-            .as_ref()
-            .and_then(|adb| adb.parent())
-            .and_then(read_from_index),
+        from_index: dir.and_then(read_from_index),
+        outdated: installed_version
+            .as_deref()
+            .is_some_and(|v| older(v, VERSION)),
+        installed_version,
         installed: installed.map(|adb| adb.display().to_string()),
     }
+}
+
+/// The version of the copy in `dir`: the one recorded at installation,
+/// else what `ask` (`adb version`) says, then recorded (a copy installed
+/// before 0.7.1).
+fn copy_version(dir: &Path, ask: impl FnOnce() -> Option<String>) -> Option<String> {
+    if let Ok(text) = std::fs::read_to_string(dir.join(VERSION_FILE)) {
+        let text = text.trim();
+        if !text.is_empty() {
+            return Some(text.to_owned());
+        }
+    }
+    let version = ask()?;
+    if let Err(e) = std::fs::write(dir.join(VERSION_FILE), &version) {
+        tracing::debug!(error = %e, "cannot record the platform-tools version");
+    }
+    tracing::info!(%version, "platform-tools version read with adb version");
+    Some(version)
+}
+
+/// `Version 37.0.3-14108814` in `adb version`'s output, as `37.0.3`.
+fn parse_adb_version(output: &str) -> Option<String> {
+    let version = output
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Version "))?
+        .split(['-', ' '])
+        .next()?;
+    let valid = !version.is_empty()
+        && version
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+    valid.then(|| version.to_owned())
+}
+
+/// `installed` is an older version than `pinned` (dotted numbers; anything
+/// else is never called older).
+fn older(installed: &str, pinned: &str) -> bool {
+    let parts = |v: &str| {
+        v.split('.')
+            .map(str::parse::<u32>)
+            .collect::<Result<Vec<_>, _>>()
+            .ok()
+    };
+    match (parts(installed), parts(pinned)) {
+        (Some(a), Some(b)) => a < b,
+        _ => false,
+    }
+}
+
+/// Runs `adb version` (it starts no server), at most
+/// [`ADB_VERSION_TIMEOUT`].
+fn adb_version(adb: &Path) -> Option<String> {
+    let mut command = std::process::Command::new(adb);
+    command
+        .arg("version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            tracing::warn!(error = %e, "cannot run adb version");
+            return None;
+        }
+    };
+    let deadline = std::time::Instant::now() + ADB_VERSION_TIMEOUT;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                tracing::warn!("adb version did not answer");
+                return None;
+            }
+        }
+    }
+    let mut output = String::new();
+    child.stdout.take()?.read_to_string(&mut output).ok()?;
+    let version = parse_adb_version(&output);
+    if version.is_none() {
+        tracing::warn!(%output, "no version in adb version's output");
+    }
+    version
 }
 
 /// How the copy in `dir` was accepted, when it came from the index.
@@ -229,6 +338,39 @@ pub async fn install(
     dir: &Path,
     verify: impl Fn(&Path) -> Result<(), String>,
 ) -> Result<(PathBuf, Option<FromIndex>), PlatformToolsError> {
+    let staged = download_checked(http, archive, dir, verify).await?;
+    put_in_place(staged, dir)
+}
+
+/// A downloaded and checked copy waiting next to the installed one
+/// (`platform-tools.new`), from [`download_checked`]: put in place with
+/// [`put_in_place`], or thrown away with [`Staged::discard`].
+#[derive(Debug)]
+#[must_use]
+pub struct Staged {
+    staging: PathBuf,
+    version: String,
+    from_index: Option<FromIndex>,
+}
+
+impl Staged {
+    pub fn discard(self) {
+        let _ = std::fs::remove_dir_all(&self.staging);
+    }
+}
+
+/// The first half of [`install`]: everything but replacing the installed
+/// copy, which keeps working meanwhile (« Mettre à jour adb » stops its
+/// server only once the new copy is checked).
+///
+/// # Errors
+/// See [`PlatformToolsError`]; nothing is left behind on failure.
+pub async fn download_checked(
+    http: &reqwest::Client,
+    archive: &Archive,
+    dir: &Path,
+    verify: impl Fn(&Path) -> Result<(), String>,
+) -> Result<Staged, PlatformToolsError> {
     discard_leftover(dir);
     let received = download(http, archive).await?;
     let sha256 = hex(&Sha256::digest(&received.bytes));
@@ -282,23 +424,53 @@ pub async fn install(
     let staging = sibling(dir, "new");
     let result = extract(&bytes, &staging)
         .and_then(|()| check_executables(&staging, &verify))
-        .and_then(|()| record_from_index(&staging, from_index.as_ref()));
+        .and_then(|()| record_from_index(&staging, from_index.as_ref()))
+        .and_then(|()| record_version(&staging, &archive.version));
     if let Err(e) = result {
         let _ = std::fs::remove_dir_all(&staging);
         return Err(e);
     }
+    Ok(Staged {
+        staging,
+        version: archive.version.clone(),
+        from_index,
+    })
+}
+
+/// The second half of [`install`]: the checked copy in place of `dir`.
+///
+/// # Errors
+/// [`PlatformToolsError::Install`] when the old copy cannot be moved
+/// aside (a file in use: stop its server first) or the new one moved in;
+/// the staged copy is then thrown away.
+pub fn put_in_place(
+    staged: Staged,
+    dir: &Path,
+) -> Result<(PathBuf, Option<FromIndex>), PlatformToolsError> {
+    let Staged {
+        staging,
+        version,
+        from_index,
+    } = staged;
     replace(&staging, dir)?;
     let adb = dir.join("adb.exe");
     if from_index.is_some() {
         tracing::warn!(
-            version = %archive.version,
+            %version,
             path = %adb.display(),
             "platform-tools installed from Google's index, not the pinned archive (signatures checked)"
         );
     } else {
-        tracing::info!(version = %archive.version, path = %adb.display(), "platform-tools installed");
+        tracing::info!(%version, path = %adb.display(), "platform-tools installed");
     }
     Ok((adb, from_index))
+}
+
+/// Keeps the archive's version next to the tools ([`info`]).
+fn record_version(dir: &Path, version: &str) -> Result<(), PlatformToolsError> {
+    std::fs::write(dir.join(VERSION_FILE), version).map_err(|e| PlatformToolsError::Install {
+        detail: e.to_string(),
+    })
 }
 
 /// Keeps how the archive was accepted, next to the tools ([`info`]).
@@ -1018,6 +1190,10 @@ mod tests {
         .unwrap();
         assert_eq!(from_index, None);
         assert_eq!(read_from_index(&dir), None);
+        assert_eq!(
+            std::fs::read_to_string(dir.join(VERSION_FILE)).unwrap(),
+            "37.0.3"
+        );
 
         assert_eq!(std::fs::read(&adb).unwrap(), b"adb");
         assert_eq!(std::fs::read(dir.join("NOTICE.txt")).unwrap(), b"notices");
@@ -1031,6 +1207,94 @@ mod tests {
             1,
             "no staging folder left"
         );
+    }
+
+    #[test]
+    fn reads_the_version_adb_prints() {
+        // 37.0.3 on Windows, and an older layout without the build number.
+        let output = "Android Debug Bridge version 1.0.41\r\nVersion 37.0.3-14108814\r\n\
+                      Installed as C:\\x\\platform-tools\\adb.exe\r\nRunning on Windows 10.0.26100\r\n";
+        assert_eq!(parse_adb_version(output).as_deref(), Some("37.0.3"));
+        assert_eq!(
+            parse_adb_version("Android Debug Bridge version 1.0.41\nVersion 35.0.2\n").as_deref(),
+            Some("35.0.2")
+        );
+        assert_eq!(
+            parse_adb_version("Android Debug Bridge version 1.0.41\n"),
+            None
+        );
+        assert_eq!(parse_adb_version("Version 37.x.3-1\n"), None);
+        assert_eq!(parse_adb_version(""), None);
+    }
+
+    #[test]
+    fn compares_versions_number_by_number() {
+        assert!(older("37.0.3", "37.0.4"));
+        assert!(older("9.0.0", "37.0.4"));
+        assert!(older("37.0", "37.0.4"));
+        assert!(!older("37.0.4", "37.0.4"));
+        assert!(!older("37.0.10", "37.0.4"));
+        assert!(!older("38.0.0", "37.0.4"));
+        assert!(!older("unknown", "37.0.4"));
+    }
+
+    #[test]
+    fn the_recorded_version_wins_else_adb_is_asked_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        // A copy from before 0.7.1: adb tells, and it is recorded.
+        assert_eq!(
+            copy_version(dir, || Some("37.0.3".into())).as_deref(),
+            Some("37.0.3")
+        );
+        assert_eq!(
+            copy_version(dir, || panic!("adb asked again")).as_deref(),
+            Some("37.0.3")
+        );
+        std::fs::write(dir.join(VERSION_FILE), " 37.0.4\n").unwrap();
+        assert_eq!(copy_version(dir, || None).as_deref(), Some("37.0.4"));
+        std::fs::write(dir.join(VERSION_FILE), "").unwrap();
+        assert_eq!(copy_version(dir, || None), None);
+    }
+
+    /// « Mettre à jour adb »: the old copy stays whole and usable until the
+    /// new one is checked, then is replaced; the version is recorded.
+    #[tokio::test]
+    async fn an_update_keeps_the_old_copy_until_the_new_one_is_checked() {
+        let bytes = archive_bytes(&[]);
+        let url = serve(200, bytes.clone()).await;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("platform-tools");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("adb.exe"), "old").unwrap();
+        let mut newer = archive(url, &bytes);
+        newer.version = "37.0.4".into();
+
+        // Refused by the signature check: nothing changes, nothing left.
+        let refused = download_checked(&http(), &newer, &dir, |_| Err("unsigned".into())).await;
+        assert!(
+            matches!(refused, Err(PlatformToolsError::Signature { .. })),
+            "{refused:?}"
+        );
+        assert_eq!(std::fs::read(dir.join("adb.exe")).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
+
+        let staged = download_checked(&http(), &newer, &dir, |_| Ok(()))
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(dir.join("adb.exe")).unwrap(), b"old");
+        // Thrown away (the old copy could not be removed): as before.
+        staged.discard();
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
+
+        let staged = download_checked(&http(), &newer, &dir, |_| Ok(()))
+            .await
+            .unwrap();
+        remove(&dir).unwrap();
+        let (adb, _) = put_in_place(staged, &dir).unwrap();
+        assert_eq!(std::fs::read(adb).unwrap(), b"adb");
+        assert_eq!(copy_version(&dir, || None).as_deref(), Some("37.0.4"));
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
     }
 
     #[tokio::test]

@@ -179,6 +179,10 @@ export const platformToolsInfo = () => invoke<PlatformToolsInfo>("platform_tools
 export const installPlatformTools = (licenseAccepted: boolean) =>
   invoke<PlatformToolsInfo>("install_platform_tools", { licenseAccepted });
 export const removePlatformTools = () => invoke<PlatformToolsInfo>("remove_platform_tools");
+/** « Mettre à jour adb »: rejects with a `PlatformToolsError`, the old copy then kept
+ * unless it was already removed. */
+export const updatePlatformTools = (licenseAccepted: boolean) =>
+  invoke<PlatformToolsInfo>("update_platform_tools", { licenseAccepted });
 
 /** Virtual Display Driver, the extended screen (Windows). */
 export const vddInfo = () => invoke<VddInfo>("vdd_info");
