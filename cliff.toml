@@ -114,6 +114,37 @@ greyed out on its own, instead of setting the whole configuration aside.
 
 Update the PC first, then the tablet from the PC.
 {% endif %}\
+{% if version is starting_with("v0.7.0") %}
+**Game controller.** A button can press a button of a virtual Xbox 360 \
+controller, once or for as long as the finger is down. Linux: nothing to \
+install. Windows: through ViGEmBus (a separate open source project, no \
+longer maintained), downloaded on request and installed once with one \
+administrator prompt; the uninstaller can remove it too. A ViGEmBus \
+installed by another program is used, never removed.
+
+**Euro Truck Simulator 2 / American Truck Simulator.** Padboard installs \
+its own module in the game from the *ETS2 / ATS* card (Steam libraries \
+found by themselves, other folders can be added), and removes it. The \
+pack drives the truck without any keyboard shortcut: indicators, lights, \
+horns, wipers, cruise control, engine, parking brake… lit up with the \
+truck's state, and shows the speed, the speed limit, the fuel and the \
+navigation. The game takes its controls only while it is in front.
+
+**Discord.** The Discord pack mutes your microphone and deafens Discord \
+through Discord's local API, with your own Discord application (the \
+*Discord* card guides you; Discord asks once), lit up with Discord's \
+state. No keyboard shortcut.
+
+**F1 25.** Padboard reads the game's UDP telemetry (off by default; \
+formats 2025 and 2026, broadcast optional): the F1 25 pack shows the \
+position, the lap, the fuel in laps, DRS, flags, safety car and VSC, \
+greyed out a few seconds after the game stops sending. Padboard can relay \
+the telemetry to other programs, and never shares a port another program \
+listens on; with Project Aeternum, its own relay is recommended (the \
+*F1 25* card says how).
+
+Update the PC first, then the tablet from the PC.
+{% endif %}\
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
@@ -198,8 +229,9 @@ commit_parsers = [
     # 0.6.0: an editor fix for the end-to-end tests, nothing users see.
     { sha = "8276bb47f7e3dadc33f246ea01ffbec37f05530e", skip = true },
     # 0.7.0: internal changes (integration interface, build fixes, a
-    # dependency) and fixes to the controller, ETS2 / ATS and Discord parts
-    # never released.
+    # dependency) and fixes to the controller, ETS2 / ATS, Discord and F1
+    # parts never released (the written summary above the list says what
+    # they do).
     { sha = "50d8e8f8e19ed08149b12d308e4f192a70c98c3b", skip = true },
     { sha = "805cedbceca061cca7ec3ebf90e28061057b40f1", skip = true },
     { sha = "ff8ff88748f5622dcc515a384984776ff05706cd", skip = true },
@@ -209,6 +241,13 @@ commit_parsers = [
     { sha = "f0eaee5ec649e5d9c3adc9462fc4b54068b6bc91", skip = true },
     { sha = "b408797745434d06c5400dbc0e7849479c2d62f3", skip = true },
     { sha = "8f82dc274b8c3ff7948271d74f207d1acff819ba", skip = true },
+    { sha = "14d5ca67105aa80f91f37d140ed47ee956b27490", skip = true },
+    { sha = "0dd500440d6e16c552022e8dc93d73bed3471330", skip = true },
+    { sha = "dfa0293710500f13b72dd0bcf619966d4f3721fe", skip = true },
+    { sha = "18fbf45a55c2d6beb746fd4fcf754ddd1adb706c", skip = true },
+    { sha = "5d66e13ed88445859680254911a5bff8125a6c61", skip = true },
+    { sha = "6134b8ff1a085d198c315a634f1c329a4efdc318", skip = true },
+    { sha = "b6c56afe483075ea7cf588a83c1cedd6e50af420", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
