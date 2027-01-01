@@ -18,7 +18,7 @@ crate-type = ["cdylib", "rlib"]
 padboard-scs-wire = { path = "../scs-wire" }
 serde_json.workspace = true
 # The session token, from the system's random generator.
-getrandom = "0.3.4"
+getrandom = "0.4.3"
 
 [lints]
 workspace = true
