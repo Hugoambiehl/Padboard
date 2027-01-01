@@ -11,7 +11,7 @@ okhttp = "5.5.1"
 # 1.9.x is the last line built with Kotlin 2.2 (1.10+ needs Kotlin 2.3).
 kotlinxSerialization = "1.9.0"
 kotlinxCoroutines = "1.11.0"
-ktlintGradle = "14.2.0"
+ktlintGradle = "15.0.1"
 # Third-party license check and in-app list (1.14.x: last line supporting Gradle 8, works with 9).
 licensee = "1.14.1"
 junit = "4.13.2"
