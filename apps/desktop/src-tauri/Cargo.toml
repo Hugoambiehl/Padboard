@@ -56,7 +56,7 @@ tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "process",
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["logging", "ring", "tls12"] }
 tokio-tungstenite = "0.30.0"
 futures-util = { version = "0.3.34", default-features = false, features = ["std", "sink"] }
-if-addrs = "0.15.0"
+if-addrs = "0.16.0"
 gethostname = "1.1.0"
 sys-locale = "0.3.2"
 uuid = { version = "1.26.1", features = ["v4"] }
